@@ -1,6 +1,17 @@
 {
   "preguntas": [
     {
+      "id": "que-es-somos-panas",
+      "pregunta": {
+        "es": "¿Qué es Somos Panas?",
+        "en": "What is Somos Panas?"
+      },
+      "respuesta": {
+        "es": "Es un sitio para organizar reuniones entre amigos conversando con la guía, que arma la invitación con fecha, lugar, cupo y cuota. Cada reunión tiene su dirección propia y un QR para compartir; los invitados confirman en un clic y la cuota se junta entre todos, fuera del sitio, sin cobro en línea.",
+        "en": "It is a site for organizing meetups among friends by talking with the guide, who builds the invitation with the date, place, capacity, and share. Every meetup has its own address and a QR code to share; guests confirm in one click, and everyone pools the share outside the site, with no online checkout."
+      }
+    },
+    {
       "id": "que-es-un-espacio",
       "pregunta": {
         "es": "¿Qué es un espacio en Somos Panas?",
@@ -227,8 +238,8 @@
         "en": "What can the avatar do?"
       },
       "respuesta": {
-        "es": "Explica Somos Panas, responde dudas, lista eventos públicos, abre uno de la última lista, prepara un espacio, resalta elementos, rellena el borrador de un evento, redacta recordatorios y muestra detalles o ajustes. Puede sugerir avatares por etiqueta para que elijas con quién conversar y quién recibirá a tus invitados. En la entrevista pregunta una por una el tipo de reunión, fecha, hora, lugar, cuántos van y cuota, y confirma cada sección. Se presenta con el nombre de la avatar elegida, nunca como «Pana».",
-        "en": "It explains Somos Panas, answers questions, lists public events, opens one from the last list, prepares a space, highlights elements, fills an event draft, writes reminders, and shows details or settings. It can suggest avatars by tag so you choose who to talk with and who will receive your guests. In the interview it asks one at a time for meetup type, date, time, place, how many are coming, and share, confirming each section. It introduces itself with the name of the chosen avatar, never as “Pana”."
+        "es": "Explica Somos Panas, responde dudas, lista eventos públicos, abre uno de la última lista, prepara un espacio, resalta elementos, rellena el borrador de un evento, redacta recordatorios y muestra detalles o ajustes. Puede sugerir avatares por etiqueta para que elijas con quién conversar y quién recibirá a tus invitados. En la entrevista pregunta una por una el tipo de reunión, fecha, hora, lugar, cuántos van y cuota, y confirma cada sección. Se presenta con el nombre de la avatar elegida, nunca con un apodo genérico.",
+        "en": "It explains Somos Panas, answers questions, lists public events, opens one from the last list, prepares a space, highlights elements, fills an event draft, writes reminders, and shows details or settings. It can suggest avatars by tag so you choose who to talk with and who will receive your guests. In the interview it asks one at a time for meetup type, date, time, place, how many are coming, and share, confirming each section. It introduces itself with the name of the chosen avatar, never with a generic nickname."
       }
     },
     {
