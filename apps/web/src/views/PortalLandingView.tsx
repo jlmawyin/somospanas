@@ -1,9 +1,10 @@
 /**
- * Portada de somospanas.com (NAP-U2): una presentación con un solo foco, «aquí
- * un agente te guía de principio a fin». Secciones ordenadas por
- * `contenido/paginas.json`. Depende de `contenido/portada.json`, tokens en
- * `estilos/tokens.css` y listado `GET /api/portal/events` (si no hay eventos,
- * la sección no se muestra). Sin menús: el único camino es el botón dorado.
+ * Portada de somospanas.com (NAP-U2, NAP-U10): presentación «aquí un agente te
+ * guía de principio a fin». Secciones ordenadas por `contenido/paginas.json`.
+ * Depende de `contenido/portada.json`, tokens en `estilos/tokens.css` y listado
+ * `GET /api/portal/events` (si no hay eventos, la sección no se muestra). El
+ * héroe trae dos botones: el dorado va a /create y «Conoce Somos Panas»
+ * arranca la avatar pública con NapsterAvatar en el lugar de la foto.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import '../../../../estilos/tokens.css';
@@ -16,6 +17,8 @@ import { api, type PortalListedEvent } from '../api/client';
 import { SiteLogo } from '../components/brand/SiteLogo';
 import { ThemeToggle } from '../components/theme/ThemeToggle';
 import { AvatarSpotlight } from '../components/portal/AvatarSpotlight';
+import { NapsterAvatar } from '../components/avatar/NapsterAvatar';
+import { openAvatar } from '../components/avatar/avatar-open';
 import { SampleInviteCard } from '../components/demo/SampleInviteCard';
 
 type LocaleKey = 'es' | 'en';
@@ -70,6 +73,19 @@ interface MuestraPortada {
   qrPie: Record<LocaleKey, string>;
 }
 
+/** Textos de «¿Qué es Somos Panas?» con el patrón de las secciones existentes. */
+interface TarjetaQueEs {
+  titulo: Record<LocaleKey, string>;
+  texto: Record<LocaleKey, string>;
+}
+
+interface QueEsPortada {
+  titulo: Record<LocaleKey, string>;
+  intro: Record<LocaleKey, string>;
+  tarjetas: TarjetaQueEs[];
+  cierre: Record<LocaleKey, string>;
+}
+
 /**
  * Vista principal de la raíz: monta bloques según `paginas.json` sin copiar textos en el componente.
  */
@@ -84,14 +100,17 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
 
   const [listedEvents, setListedEvents] = useState<PortalListedEvent[]>([]);
   const [activeStep, setActiveStep] = useState(0);
+  const [conocerActivo, setConocerActivo] = useState(false);
   const pasos = (portada.hero as { pasos?: PasoPortada[] }).pasos ?? [];
   const muestra = (portada.hero as { muestra?: MuestraPortada }).muestra;
   const pasosTitulo = (portada.hero as { pasosTitulo?: Record<LocaleKey, string> }).pasosTitulo;
   const muestraTitulo = (portada.hero as { muestraTitulo?: Record<LocaleKey, string> }).muestraTitulo;
-  const botonConversar = (portada.hero as { botonConversar?: Record<LocaleKey, string> }).botonConversar;
+  const botonCrear = (portada.hero as { botonCrear?: Record<LocaleKey, string> }).botonCrear;
+  const botonConocer = (portada.hero as { botonConocer?: Record<LocaleKey, string> }).botonConocer;
   const enlaceIdioma = (portada.hero as { enlaceIdioma?: Record<LocaleKey, string> }).enlaceIdioma;
   const notaPana = (portada.hero as { notaPana?: Record<LocaleKey, string> }).notaPana;
   const saludo = (portada.hero as { saludo?: Record<LocaleKey, string> }).saludo;
+  const queEs = (portada as { queEs?: QueEsPortada }).queEs;
 
   const loadEvents = useCallback(async () => {
     try {
@@ -123,6 +142,12 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
     };
   }, []);
 
+  // NAP-U10: «Conoce Somos Panas» monta NapsterAvatar en el héroe y la arranca
+  // con el mismo clic (el gesto sigue vigente; la hija ya escucha el aviso).
+  useEffect(() => {
+    if (conocerActivo) openAvatar();
+  }, [conocerActivo]);
+
   const sectionOrder = paginas.portadaRaiz.secciones;
 
   const blocks = useMemo(() => {
@@ -140,14 +165,24 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
             <p className="portal-hero-text">{pick(portada.hero.texto, lang)}</p>
             {lang === 'en' && notaPana ? <p className="portal-pana-note">{notaPana.en}</p> : null}
             <div className="portal-hero-actions">
-              {botonConversar ? (
+              {botonCrear ? (
                 <button
                   type="button"
                   className="portal-btn-gold"
                   data-testid="portal-hero-create"
                   onClick={onNavigateCreate}
                 >
-                  {pick(botonConversar, lang)}
+                  {pick(botonCrear, lang)}
+                </button>
+              ) : null}
+              {botonConocer ? (
+                <button
+                  type="button"
+                  className="portal-btn-secondary"
+                  data-testid="portal-hero-meet"
+                  onClick={() => setConocerActivo(true)}
+                >
+                  {pick(botonConocer, lang)}
                 </button>
               ) : null}
               {enlaceIdioma ? (
@@ -163,13 +198,36 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
             </div>
           </div>
           <div className="portal-hero-avatar">
-            {saludo ? <AvatarSpotlight saludo={pick(saludo, lang)} previewAlt={avatarTexts.previewAlt} /> : null}
-            <p className="portal-powered" data-testid="portal-powered">
-              {avatarTexts.poweredBy}
-            </p>
+            {conocerActivo ? (
+              <NapsterAvatar />
+            ) : (
+              <>
+                {saludo ? (
+                  <AvatarSpotlight saludo={pick(saludo, lang)} previewAlt={avatarTexts.previewAlt} />
+                ) : null}
+                <p className="portal-powered" data-testid="portal-powered">
+                  {avatarTexts.poweredBy}
+                </p>
+              </>
+            )}
           </div>
         </section>
       ),
+      'que-es': queEs ? (
+        <section className="portal-section portal-wrap" id="portal-section-que-es" data-testid="portal-que-es">
+          <h2>{pick(queEs.titulo, lang)}</h2>
+          <p className="portal-que-es-intro">{pick(queEs.intro, lang)}</p>
+          <ul className="portal-que-es-cards">
+            {queEs.tarjetas.map((tarjeta, index) => (
+              <li key={tarjeta.titulo.es} className="portal-que-es-card" data-testid={`portal-que-es-card-${index}`}>
+                <p className="portal-que-es-card-title">{pick(tarjeta.titulo, lang)}</p>
+                <p className="portal-que-es-card-text">{pick(tarjeta.texto, lang)}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="portal-que-es-cierre">{pick(queEs.cierre, lang)}</p>
+        </section>
+      ) : undefined,
       pasos: (
         <section className="portal-section portal-wrap" id="portal-section-pasos" data-testid="portal-steps">
           {pasosTitulo ? <h2>{pick(pasosTitulo, lang)}</h2> : null}
@@ -263,7 +321,9 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
   }, [
     activeStep,
     avatarTexts,
-    botonConversar,
+    botonConocer,
+    botonCrear,
+    conocerActivo,
     enlaceIdioma,
     lang,
     listedEvents,
@@ -275,6 +335,7 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
     onNavigateRegister,
     pasos,
     pasosTitulo,
+    queEs,
     saludo,
     setLocale,
   ]);

@@ -130,6 +130,24 @@
   background: #EAB54E;
 }
 
+/* Botón secundario del héroe (NAP-U10): contorno, sin dorado. */
+.portal-btn-secondary {
+  border: 1px solid var(--sp-color-border-dark);
+  border-radius: var(--sp-radius-md);
+  min-height: 48px;
+  padding: 0.7rem 1.5rem;
+  font-family: var(--sp-font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--sp-color-surface);
+  color: var(--sp-color-ink);
+}
+
+.portal-btn-secondary:hover:not(:disabled) {
+  border-color: var(--sp-color-ink-muted);
+}
+
 .portal-lang-link {
   border: none;
   background: none;
@@ -157,6 +175,12 @@
   font-size: 0.875rem;
   color: var(--sp-color-ink-muted);
   margin: 0;
+}
+
+/* NAP-U10: la sesión pública vive en el héroe, sin margen extra. */
+.portal-hero-avatar .napster-card {
+  margin: 0;
+  max-width: 100%;
 }
 
 /* La avatar «hablando»: globo de subtítulo sobre foto o loop. */
@@ -197,6 +221,57 @@
 
 .portal-section {
   padding: var(--sp-space-xl) 0;
+}
+
+/* NAP-U10: «¿Qué es Somos Panas?» para quien prefiere leer. */
+.portal-que-es-intro {
+  font-size: 1rem;
+  color: var(--sp-color-ink);
+  margin: 0 0 var(--sp-space-md);
+  max-width: 40rem;
+}
+
+.portal-que-es-cards {
+  list-style: none;
+  margin: 0 0 var(--sp-space-md);
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-space-md);
+}
+
+@media (min-width: 720px) {
+  .portal-que-es-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.portal-que-es-card {
+  background: var(--sp-color-surface);
+  border: 1px solid var(--sp-color-border);
+  border-radius: var(--sp-radius-md);
+  padding: var(--sp-space-md);
+  min-width: 0;
+}
+
+.portal-que-es-card-title {
+  font-weight: 800;
+  font-size: 1.0625rem;
+  color: var(--sp-color-ink);
+  margin: 0 0 var(--sp-space-xs);
+}
+
+.portal-que-es-card-text {
+  font-size: 0.9375rem;
+  color: var(--sp-color-ink-muted);
+  margin: 0;
+}
+
+.portal-que-es-cierre {
+  font-size: 0.9375rem;
+  color: var(--sp-color-ink-muted);
+  margin: 0;
+  max-width: 40rem;
 }
 
 /* Tres pasos seleccionables; el activo lleva el dorado. */

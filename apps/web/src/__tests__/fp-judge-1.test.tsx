@@ -369,7 +369,7 @@ describe('FP-JUDGE-1 English sampling without fixed Spanish', () => {
     'Usar mi foto',
     'Tipo de reunión',
     'Cuántos van',
-    'Colecta entre panas',
+    'Colecta del grupo',
     'Publicar mi reunión',
     'Tu dirección',
     'No compartas este QR',

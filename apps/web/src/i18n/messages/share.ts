@@ -8,7 +8,7 @@ import { defineCatalog } from '../catalog';
 export const shareCatalog = defineCatalog({
   es: {
     guestQrTitle: 'QR de invitados',
-    guestQrBody: 'Tus panas lo escanean y llegan a tu invitación.',
+    guestQrBody: 'Fácil de escanear: llegan directo a tu invitación.',
     adminQrTitle: 'QR de administrador',
     adminWarning: 'No compartas este QR: abre tu panel de organizador',
     downloadSquare: 'Descargar cuadrada (1080×1080)',
@@ -21,7 +21,7 @@ export const shareCatalog = defineCatalog({
   },
   en: {
     guestQrTitle: 'Guest QR',
-    guestQrBody: 'Your friends scan it and land on your invitation.',
+    guestQrBody: 'Easy to scan: they land straight on your invitation.',
     adminQrTitle: 'Organizer QR',
     adminWarning: 'Do not share this QR: it opens your organizer panel',
     downloadSquare: 'Download square (1080×1080)',

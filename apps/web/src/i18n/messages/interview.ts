@@ -3,7 +3,7 @@ import { defineCatalog } from '../catalog';
 /**
  * Textos de la entrevista de creación (NAP-U3): fila de avatares, pasos del
  * formulario y pantalla final. Catálogo suelto como el de la avatar, fuera de
- * los mapas con claves fijas. La cuota siempre es colecta entre panas.
+ * los mapas con claves fijas. La cuota siempre es colecta entre amigos.
  */
 export const interviewCatalog = defineCatalog({
   es: {
@@ -37,7 +37,7 @@ export const interviewCatalog = defineCatalog({
     placePlaceholder: 'Mi casa, el parque, un enlace…',
     headcountLabel: '¿Cuántos van, contigo?',
     quotaLabel: 'Cuota por persona (USD)',
-    quotaNote: 'Colecta entre panas: la cuota se recoge fuera del sitio, sin cobro en línea.',
+    quotaNote: 'Colecta entre amigos: la cuota se recoge fuera del sitio, sin cobro en línea.',
     // NAP-U9: privada o pública, con privada por defecto.
     visibilityTitle: '¿Quién puede ver tu reunión?',
     visibilityPrivate: 'Privada',
@@ -59,13 +59,13 @@ export const interviewCatalog = defineCatalog({
     draftFilled: (step: string) => `Tu guía completó «${step}». Revísalo y corrige si hace falta.`,
     reviewEmpty: 'Aún sin completar',
     finalTitle: '¡Tu reunión ya tiene casa!',
-    finalLead: 'Esta es tu invitación con su dirección propia. Compártela con tus panas.',
+    finalLead: 'Esta es tu invitación con su dirección propia. Compártela con tus grupos.',
     finalPreviewTitle: 'Tu invitación',
     finalAddressTitle: 'Tu dirección',
     finalGoDashboard: 'Ir al panel',
     finalPhotoTitle: 'Tu avatar con tu foto',
     finalEmailTitle: 'Correo para recuperar tu acceso (opcional)',
-    finalQuotaLine: (money: string) => `Colecta entre panas: ${money} por persona`,
+    finalQuotaLine: (money: string) => `Cuota de ${money} por persona, a juntar fuera del sitio`,
     // NAP-U5: saludo propio de la entrevista antes de empezar.
     interviewGreeting: 'Cuéntame de tu reunión y yo voy llenando la invitación',
     // NAP-U5: dirección pedida desde su subdominio.
@@ -132,13 +132,13 @@ export const interviewCatalog = defineCatalog({
     draftFilled: (step: string) => `Your guide filled in "${step}". Review it and fix anything.`,
     reviewEmpty: 'Not filled yet',
     finalTitle: 'Your gathering has a home!',
-    finalLead: 'This is your invitation with its own address. Share it with your friends.',
+    finalLead: 'This is your invitation with its own address. Share it with your groups.',
     finalPreviewTitle: 'Your invitation',
     finalAddressTitle: 'Your address',
     finalGoDashboard: 'Go to my panel',
     finalPhotoTitle: 'Your avatar with your photo',
     finalEmailTitle: 'Email to recover your access (optional)',
-    finalQuotaLine: (money: string) => `Chip in with friends: ${money} per person`,
+    finalQuotaLine: (money: string) => `${money} per person, to pool outside the site`,
     interviewGreeting: "Tell me about your gathering and I'll fill in the invitation as we talk",
     addressWillBe: (label: string) => `Your address will be ${label}.somospanas.com`,
     addressTakenNote: 'If taken, a number is added.',

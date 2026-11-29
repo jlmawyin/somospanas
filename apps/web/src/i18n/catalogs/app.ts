@@ -3,7 +3,7 @@ import { defineCatalog } from '../catalog';
 /** App shell: toasts, banners, and document title. Spanish stays identical. */
 export const appCatalog = defineCatalog({
   es: {
-    // NAP-U6: lema actual de la portada; las reuniones nuevas son colecta entre panas, sin cobro en línea.
+    // NAP-U6: lema actual de la portada; las reuniones nuevas son colecta entre amigos, sin cobro en línea.
     docTitle: 'Somos Panas — Organiza como panas',
     sessionFallback: 'No se pudo conectar con el servidor backend.',
     eventsFallback: 'No se pudieron cargar tus invitaciones.',
@@ -37,12 +37,12 @@ export const appCatalog = defineCatalog({
     themeToDay: 'Cambiar a modo día',
     themeToNight: 'Cambiar a modo noche',
     // NAP-U2: página de no encontrado.
-    notFoundTitle: 'Aquí no hay nada, pana',
+    notFoundTitle: 'Aquí no hay nada, amigo',
     notFoundBody: 'La dirección no existe o se movió. Vuelve a la portada y sigue desde ahí.',
     notFoundHome: 'Volver a la portada',
   },
   en: {
-    // NAP-U6: lema actual de la portada; las reuniones nuevas son colecta entre panas, sin cobro en línea.
+    // NAP-U6: lema actual de la portada; las reuniones nuevas son colecta entre amigos, sin cobro en línea.
     docTitle: 'Somos Panas — Plan it like friends do',
     sessionFallback: 'Could not reach the backend server.',
     eventsFallback: 'Your invitations could not be loaded.',
