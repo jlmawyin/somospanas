@@ -24,9 +24,14 @@ describe('contenido/tutorial.json', () => {
   it('nombra los pasos del plan Somos Panas en español', () => {
     const titulos = tutorial.pasos.map((p: { titulo: { es: string } }) => p.titulo.es);
     expect(titulos).toContain('Crea tu espacio');
-    expect(titulos).toContain('Invita a tus panas');
+    expect(titulos).toContain('Invita con confianza');
     expect(titulos).toContain('Organicen y junten fondos');
     expect(titulos).toContain('Cuentas claras');
+  });
+
+  it('traduce el paso 02 al inglés sin el «panas» genérico', () => {
+    const paso2 = tutorial.pasos.find((p: { numero: string }) => p.numero === '02');
+    expect(paso2.titulo.en).toBe('Invite with confidence');
   });
 
   it('menciona voz o texto en el paso 03', () => {
