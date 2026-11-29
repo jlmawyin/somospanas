@@ -54,6 +54,8 @@ export const eventInputSchema = z
     organizerName: z.string().trim().max(ORGANIZER_NAME_MAX).nullable().optional(),
     theme: z.string().trim().pipe(z.enum(THEME_KEYS)).optional(),
     accessCode: z.string().trim().min(4).max(64).nullable().optional(),
+    // NAP-S8: ausente mantiene el comportamiento histórico (`private` por defecto).
+    visibility: z.enum(['private', 'public']).optional(),
     // NAP-S3: avatar del catálogo elegida para recibir a los invitados.
     avatarId: z
       .string()

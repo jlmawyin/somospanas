@@ -74,6 +74,13 @@ export async function insertEvent(
     tenantMode?: EventTenantMode;
   },
 ): Promise<EventRow> {
+  // NAP-S8: el CHECK de 0013 rechaza access_code en eventos public; avisamos antes del INSERT.
+  const visibility = input.visibility ?? 'private';
+  if (visibility === 'public' && opts.accessCodeHash) {
+    throw badRequest(
+      'No se puede marcar público un evento con código de acceso. Quita el código antes de publicarlo en la portada.',
+    );
+  }
   // NAP-S2: reintenta si otro request ganó el mismo subdominio o el slug aleatorio.
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const slug = newSlug(input.template);
@@ -87,8 +94,8 @@ export async function insertEvent(
         `INSERT INTO events (id, slug, tenant_id, organizer_session_id, generation, title, template, meal, description,
            starts_at, ends_at, location, includes, agenda, price_cents, capacity, goal_cents, minimum_cents,
            is_demo, admin_key_hash, access_code_hash, funding_deadline_at, funding_status,
-           organizer_name, theme, subdomain, avatar_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14::jsonb,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)
+           organizer_name, theme, subdomain, avatar_id, visibility)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14::jsonb,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)
          RETURNING ${EVENT_COLUMNS}`,
         [
           newId(),
@@ -118,6 +125,7 @@ export async function insertEvent(
           presentation.theme,
           subdomain,
           input.avatarId ?? null,
+          visibility,
         ],
       );
       return rows[0]!;
