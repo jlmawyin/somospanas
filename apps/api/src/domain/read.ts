@@ -55,6 +55,8 @@ export interface EventRow {
   subdomain?: string | null;
   /** NAP-S3: avatar del catálogo que recibe a los invitados. */
   avatar_id?: string | null;
+  /** NAP-S8: visibilidad pública o privada (0013). */
+  visibility: 'private' | 'public';
 }
 
 export interface GuestRow {
@@ -74,7 +76,7 @@ export const EVENT_COLUMNS = `id, slug, organizer_session_id, generation, archiv
   description, starts_at, location, includes, agenda, price_cents, capacity, goal_cents, minimum_cents,
   confirmed, created_at, ends_at, closed_at, purged_at, is_demo, admin_key_hash, access_code_hash,
   funding_deadline_at, funding_status, funding_decided_at, funding_basis_cents,
-  organizer_name, theme, subdomain, avatar_id`;
+  organizer_name, theme, subdomain, avatar_id, visibility`;
 
 export const GUEST_COLUMNS =
   'id, event_id, session_id, name, status, companions, obligation_version, blocked_at, removed_at';
@@ -271,6 +273,7 @@ export function toFiestaEvent(
     subdomain: row.subdomain ?? null,
     publicUrl: eventPublicUrl(row.subdomain),
     avatarId: row.avatar_id ?? null,
+    visibility: row.visibility,
     ...(paymentProvider ? { paymentProvider } : {}),
   };
 }

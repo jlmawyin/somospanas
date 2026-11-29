@@ -56,6 +56,8 @@ export interface EventInput {
   theme?: ThemeKey;
   /** Write-only. The server stores a hash and never returns the code. */
   accessCode?: string | null;
+  /** NAP-S8: visibilidad al crear; ausente equivale a 'private'. Un evento public no admite código. */
+  visibility?: 'private' | 'public';
   /** NAP-S3: avatar del catálogo elegida para recibir a los invitados. */
   avatarId?: string | null;
   /** NAP-S2: etiqueta pedida para la dirección propia; el servidor aplica sufijo si está tomada. */
@@ -111,6 +113,8 @@ export interface FiestaEvent {
   publicUrl?: string | null;
   /** NAP-S3: avatar del catálogo que recibe a los invitados; null usa la default. */
   avatarId?: string | null;
+  /** NAP-S8: visibilidad pública o privada de la reunión. */
+  visibility?: 'private' | 'public';
 }
 export interface Guest {
   id: string;
