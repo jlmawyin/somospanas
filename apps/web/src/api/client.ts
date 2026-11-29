@@ -168,6 +168,24 @@ export interface CreateSiteResult {
   handoff: { code: string; expiresAt: string };
 }
 
+/**
+ * NAP-U9: visibilidad de la reunión. `private` (defecto) solo abre con el
+ * enlace; `public` la muestra en el directorio de la raíz. Pública con código
+ * de acceso no vacío responde 400.
+ */
+export type EventVisibility = 'private' | 'public';
+
+/** Cuerpo de creación: el EventInput más la visibilidad opcional. */
+export interface CreateEventInput extends EventInput {
+  visibility?: EventVisibility;
+}
+
+/** Respuesta de creación: la de siempre más el eco de `visibility`. */
+export interface CreateEventResult extends CreatedEvent {
+  visibility?: EventVisibility;
+  event: CreatedEvent['event'] & { visibility?: EventVisibility };
+}
+
 export const REQUEST_TIMEOUT_MS = 30_000;
 
 // NAP-F5b: AI_REQUEST_TIMEOUT_MS murió con las rutas de IA propias.
@@ -317,8 +335,8 @@ export const api = {
     return request<{ events: FiestaEvent[] }>('/api/events');
   },
 
-  async createEvent(input: EventInput): Promise<CreatedEvent> {
-    return request<CreatedEvent>('/api/events', {
+  async createEvent(input: CreateEventInput): Promise<CreateEventResult> {
+    return request<CreateEventResult>('/api/events', {
       method: 'POST',
       body: JSON.stringify(input),
     });

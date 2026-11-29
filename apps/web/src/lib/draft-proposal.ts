@@ -1,4 +1,4 @@
-import type { AvatarDraftStep, TemplateKind } from '@fiestapay/shared';
+import { AVATAR_DRAFT_STEPS, type AvatarDraftStep, type TemplateKind } from '@fiestapay/shared';
 
 /**
  * NAP-F5: borrador de evento como forma de datos de la avatar (antes en
@@ -84,12 +84,12 @@ export function isDraftEventProposal(value: unknown): value is DraftEventProposa
   ) {
     return false;
   }
-  // NAP-U3: el paso es opcional pero, si viaja, debe ser uno cerrado.
+  // NAP-U3: el paso es opcional pero, si viaja, debe ser uno cerrado
+  // (NAP-U9: la lista vive en el contrato; incluye 'visibility').
   const step = proposal.step;
   if (
     step !== undefined &&
-    (typeof step !== 'string' ||
-      !['template', 'date', 'startTime', 'location', 'headcount', 'perPersonCents'].includes(step))
+    (typeof step !== 'string' || !(AVATAR_DRAFT_STEPS as readonly string[]).includes(step))
   ) {
     return false;
   }

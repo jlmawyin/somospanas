@@ -53,7 +53,16 @@ describe('AVATAR_TOOLS (NAP-F2)', () => {
   it('NAP-S1: fill_event_draft acepta step opcional del enum cerrado de secciones', () => {
     const step = AVATAR_TOOLS.fill_event_draft.parameters.properties.step as { enum: string[] };
     expect(step.enum).toEqual([...AVATAR_DRAFT_STEPS]);
-    expect(step.enum).toEqual(['template', 'date', 'startTime', 'location', 'headcount', 'perPersonCents']);
+    // NAP-U9: la avatar pregunta privada o pública y resalta esa sección.
+    expect(step.enum).toEqual([
+      'template',
+      'date',
+      'startTime',
+      'location',
+      'headcount',
+      'perPersonCents',
+      'visibility',
+    ]);
     // NAP-U8: cada paso manda solo su campo; nada es obligatorio.
     expect(AVATAR_TOOLS.fill_event_draft.parameters.required).toEqual([]);
     const valido = {
@@ -66,6 +75,9 @@ describe('AVATAR_TOOLS (NAP-F2)', () => {
     expect(validate({ title: 'Cena', startsAt: '2026-12-01T19:00', step: 'headcount' })).toBe(true);
     expect(validate({ title: 'Cena', startsAt: '2026-12-01T19:00', step: 'otra' })).toBe(false);
     expect(validate({ title: 'Cena', startsAt: '2026-12-01T19:00' })).toBe(true);
+    // NAP-U9: el paso de visibilidad viaja con su valor.
+    expect(validate({ visibility: 'public', step: 'visibility' })).toBe(true);
+    expect(validate({ visibility: 'private', step: 'visibility' })).toBe(true);
   });
 
   it('NAP-U8: fill_event_draft trae cupo, cuota y visibilidad opcionales con los límites del formulario', () => {

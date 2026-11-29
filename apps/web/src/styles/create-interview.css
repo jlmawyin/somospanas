@@ -561,3 +561,23 @@
   outline: 3px solid var(--color-teal);
   outline-offset: 2px;
 }
+
+/* NAP-U9: privada o pública; reutiliza las tarjetas doradas de tipo. */
+.interview-visibility {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.interview-visibility-option {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+
+.interview-visibility-note {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--color-ink-muted);
+}

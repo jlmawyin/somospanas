@@ -9,7 +9,8 @@ import {
   type ThemeKey,
 } from '@fiestapay/shared';
 import type { DraftEventProposal } from '../../lib/draft-proposal';
-import type { AgendaItem, EventInput, TemplateKind } from '../../types';
+import type { AgendaItem, TemplateKind } from '../../types';
+import type { CreateEventInput } from '../../api/client';
 import { useI18n, useMessages } from '../../i18n/I18nContext';
 import { createEventCatalog } from '../../i18n/messages/organizerCreate';
 import {
@@ -52,7 +53,7 @@ import { NapsterAvatar } from '../avatar/NapsterAvatar';
 import { openAvatar } from '../avatar/avatar-open';
 
 interface CreateWizardProps {
-  onSubmit: (input: EventInput) => Promise<void>;
+  onSubmit: (input: CreateEventInput) => Promise<void>;
   onCancel: () => void;
   isLoading: boolean;
 }
@@ -224,6 +225,8 @@ export const CreateWizard: React.FC<CreateWizardProps> = ({
   const [deadlineTouched, setDeadlineTouched] = useState(false);
   const [accessCode, setAccessCode] = useState('');
   const [accessTouched, setAccessTouched] = useState(false);
+  // NAP-U9: privada por defecto; solo la propuesta explícita la vuelve pública.
+  const [visibility, setVisibility] = useState<'private' | 'public'>('private');
   const [theme, setTheme] = useState<ThemeKey>(defaultThemeFor('comida').key);
   const [themeTouched, setThemeTouched] = useState(false);
   // NAP-F5b: formulario manual; la avatar Napster arma el borrador por tool.
@@ -578,7 +581,7 @@ export const CreateWizard: React.FC<CreateWizardProps> = ({
     setOpenStep(step);
   };
 
-  const submitPayload = async (payload: EventInput) => {
+  const submitPayload = async (payload: CreateEventInput) => {
     if (posting.current || isLoading) return;
     posting.current = true;
     try {
@@ -605,7 +608,8 @@ export const CreateWizard: React.FC<CreateWizardProps> = ({
       exampleWarningRef.current?.focus();
       return;
     }
-    await submitPayload(builtLive.payload);
+    // NAP-U9: la visibilidad coherente con el mapeo U8 (privada por defecto).
+    await submitPayload({ ...builtLive.payload, visibility });
   };
 
   const handleReviseExamples = () => {
@@ -625,7 +629,7 @@ export const CreateWizard: React.FC<CreateWizardProps> = ({
       jumpToSection(target, inputIdForStep(target));
       return;
     }
-    await submitPayload(builtLive.payload);
+    await submitPayload({ ...builtLive.payload, visibility });
   };
 
   const handleApplyCalculator = () => {
@@ -788,9 +792,13 @@ export const CreateWizard: React.FC<CreateWizardProps> = ({
     // NAP-U8: visibilidad sobre #event-access («Solo si la invitación es
     // privada»). Pública quita el código; privada lleva a la persona al campo
     // para que lo escriba ella: la avatar nunca inventa códigos.
+    // NAP-U9: la propuesta fija la visibilidad que viaja al publicar.
     if (wants.has('visibility') && proposal.visibility === 'public') {
+      setVisibility('public');
       setAccessCode('');
       setAccessTouched(true);
+    } else if (wants.has('visibility') && proposal.visibility === 'private') {
+      setVisibility('private');
     }
 
     const isCompleteDraft =
@@ -1680,6 +1688,8 @@ export const CreateWizard: React.FC<CreateWizardProps> = ({
                 onChange={(e) => {
                   setAccessTouched(true);
                   setAccessCode(e.target.value);
+                  // NAP-U9: con código escrito la invitación es privada (pública + código responde 400).
+                  if (e.target.value.trim()) setVisibility('private');
                 }}
                 placeholder={m.accessPlaceholderCreate}
                 autoComplete="off"

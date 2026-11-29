@@ -61,6 +61,7 @@ const sinParametros: AvatarToolParameters = {
  * - location        → lugar (`location`; `#event-location`).
  * - headcount       → cuántos van (`headcount`; `#event-capacity`).
  * - perPersonCents  → cuota por persona (`perPersonCents`; `#event-price`, priceDollars).
+ * - visibility      → privada o pública (revisión; control de visibilidad).
  */
 export const AVATAR_DRAFT_STEPS = [
   'template',
@@ -69,6 +70,7 @@ export const AVATAR_DRAFT_STEPS = [
   'location',
   'headcount',
   'perPersonCents',
+  'visibility',
 ] as const;
 export type AvatarDraftStep = (typeof AVATAR_DRAFT_STEPS)[number];
 
