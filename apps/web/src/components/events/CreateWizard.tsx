@@ -669,7 +669,7 @@ export const CreateWizard: React.FC<CreateWizardProps> = ({
       handleSelectTemplate(proposal.template);
       marks.add('template');
     }
-    if (wants.has('title') && proposal.title.trim()) {
+    if (wants.has('title') && proposal.title?.trim()) {
       setTitle(proposal.title);
       marks.add('title');
     }
@@ -785,6 +785,13 @@ export const CreateWizard: React.FC<CreateWizardProps> = ({
       setPriceDollars(((proposal.perPersonCents as number) / 100).toFixed(2));
       marks.add('price');
     }
+    // NAP-U8: visibilidad sobre #event-access («Solo si la invitación es
+    // privada»). Pública quita el código; privada lleva a la persona al campo
+    // para que lo escriba ella: la avatar nunca inventa códigos.
+    if (wants.has('visibility') && proposal.visibility === 'public') {
+      setAccessCode('');
+      setAccessTouched(true);
+    }
 
     const isCompleteDraft =
       Boolean(referenceBlueprint) ||
@@ -829,10 +836,18 @@ export const CreateWizard: React.FC<CreateWizardProps> = ({
       proposal.source === 'rules' ? `${m.draftApplied} ${m.draftRules}.` : m.draftApplied,
     );
     // A draft always lands on the editable summary, never on a locked step 1.
+    // NAP-U8: privada aterriza en el paso de cuota con el campo de código
+    // enfocado, para que la persona lo escriba.
     setReviewVisited(true);
     setStepError(null);
     setErrorStep(null);
-    setOpenStep(6);
+    if (wants.has('visibility') && proposal.visibility === 'private') {
+      // #event-access vive en las opciones avanzadas del paso 4.
+      setAdvancedOpen(true);
+      jumpToSection(4, 'event-access');
+    } else {
+      setOpenStep(6);
+    }
   };
 
   const handleApplyReference = (ref: InvitationReferenceBlueprint) => {

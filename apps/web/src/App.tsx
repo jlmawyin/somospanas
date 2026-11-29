@@ -298,6 +298,14 @@ export const App: React.FC = () => {
       return;
     }
     if (IS_SOMOSPANAS_ROOT) {
+      // NAP-U8: la raíz también pide capabilities (la tarjeta de correo de
+      // /create depende de `email`), pero nunca los eventos del organizador.
+      try {
+        setCapabilities(await api.getCapabilities());
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : null;
+        setSessionError(message || copyRef.current.sessionFallback);
+      }
       return;
     }
     setSessionError(null);

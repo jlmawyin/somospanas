@@ -54,17 +54,49 @@ describe('AVATAR_TOOLS (NAP-F2)', () => {
     const step = AVATAR_TOOLS.fill_event_draft.parameters.properties.step as { enum: string[] };
     expect(step.enum).toEqual([...AVATAR_DRAFT_STEPS]);
     expect(step.enum).toEqual(['template', 'date', 'startTime', 'location', 'headcount', 'perPersonCents']);
-    expect(AVATAR_TOOLS.fill_event_draft.parameters.required).toEqual(['title', 'startsAt']);
+    // NAP-U8: cada paso manda solo su campo; nada es obligatorio.
+    expect(AVATAR_TOOLS.fill_event_draft.parameters.required).toEqual([]);
     const valido = {
       type: 'object',
       properties: AVATAR_TOOLS.fill_event_draft.parameters.properties,
-      required: ['title', 'startsAt'],
+      required: [],
       additionalProperties: false,
     };
     const validate = ajv.compile(valido);
     expect(validate({ title: 'Cena', startsAt: '2026-12-01T19:00', step: 'headcount' })).toBe(true);
     expect(validate({ title: 'Cena', startsAt: '2026-12-01T19:00', step: 'otra' })).toBe(false);
     expect(validate({ title: 'Cena', startsAt: '2026-12-01T19:00' })).toBe(true);
+  });
+
+  it('NAP-U8: fill_event_draft trae cupo, cuota y visibilidad opcionales con los límites del formulario', () => {
+    const props = AVATAR_TOOLS.fill_event_draft.parameters.properties as Record<string, unknown>;
+    expect(props.headcount).toMatchObject({ type: 'integer', minimum: 1, maximum: 500 });
+    expect(props.perPersonCents).toMatchObject({ type: 'integer', minimum: 1 });
+    expect(props.visibility).toMatchObject({ type: 'string', enum: ['public', 'private'] });
+    const validate = ajv.compile({
+      type: 'object',
+      properties: AVATAR_TOOLS.fill_event_draft.parameters.properties,
+      required: [],
+      additionalProperties: false,
+    });
+    // Cada paso manda solo su campo.
+    expect(validate({ headcount: 10, step: 'headcount' })).toBe(true);
+    expect(validate({ perPersonCents: 3000, step: 'perPersonCents' })).toBe(true);
+    expect(validate({ visibility: 'private' })).toBe(true);
+    expect(validate({})).toBe(true);
+    // Límites del formulario: entero, cupo 1..500, centavos ≥ 1, enum cerrado.
+    expect(validate({ headcount: 0 })).toBe(false);
+    expect(validate({ headcount: 501 })).toBe(false);
+    expect(validate({ headcount: 2.5 })).toBe(false);
+    expect(validate({ perPersonCents: 0 })).toBe(false);
+    expect(validate({ perPersonCents: 29.99 })).toBe(false);
+    expect(validate({ visibility: 'friends' })).toBe(false);
+    expect(validate({ headcount: 10, publish: true })).toBe(false);
+  });
+
+  it('NAP-U8: show_on_screen acepta recovery-email para resaltar la tarjeta de correo', () => {
+    const target = AVATAR_TOOLS.show_on_screen.parameters.properties.target as { enum: string[] };
+    expect(target.enum).toContain('recovery-email');
   });
 });
 

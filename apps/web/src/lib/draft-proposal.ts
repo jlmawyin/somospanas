@@ -7,7 +7,11 @@ import type { AvatarDraftStep, TemplateKind } from '@fiestapay/shared';
  */
 export interface DraftEventProposal {
   template: TemplateKind;
-  title: string;
+  /**
+   * NAP-U8: opcional porque cada paso de `fill_event_draft` manda solo su
+   * campo; la web fusiona con el borrador actual sin borrar lo ya lleno.
+   */
+  title?: string;
   meal?: 'desayuno' | 'almuerzo' | 'cena';
   /** YYYY-MM-DD en America/Guayaquil, solo si se dijo o se implicó claro. */
   date?: string;
@@ -23,8 +27,13 @@ export interface DraftEventProposal {
   budgetCents?: number;
   /** Parte explícita leída o calculada del presupuesto y el headcount. */
   perPersonCents?: number;
+  /**
+   * NAP-U8: visibilidad pedida (`public` sin código, `private` con código que
+   * escribe la persona en #event-access). Solo viaja cuando es válida.
+   */
+  visibility?: 'public' | 'private';
   /** Campos que rellenó la avatar, para marcarlos como sugeridos. */
-  suggested: Array<'template' | 'title' | 'meal' | 'date' | 'startTime' | 'durationMinutes' | 'location' | 'includes' | 'headcount' | 'budgetCents'>;
+  suggested: Array<'template' | 'title' | 'meal' | 'date' | 'startTime' | 'durationMinutes' | 'location' | 'includes' | 'headcount' | 'budgetCents' | 'visibility'>;
   source: 'ai' | 'rules';
   /**
    * NAP-U3: sección que la avatar está rellenando (`fill_event_draft` con
@@ -46,7 +55,13 @@ export function isDraftEventProposal(value: unknown): value is DraftEventProposa
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const proposal = value as Record<string, unknown>;
   if (!TEMPLATES.includes(proposal.template as (typeof TEMPLATES)[number])) return false;
-  if (typeof proposal.title !== 'string' || proposal.title.trim().length === 0) return false;
+  // NAP-U8: el título es opcional (paso parcial); si viaja, no es vacío.
+  if (
+    proposal.title !== undefined &&
+    (typeof proposal.title !== 'string' || proposal.title.trim().length === 0)
+  ) {
+    return false;
+  }
   if (!Array.isArray(proposal.suggested)) return false;
   if (!SOURCES.includes(proposal.source as (typeof SOURCES)[number])) return false;
   if (!Array.isArray(proposal.includes)) return false;
@@ -60,6 +75,14 @@ export function isDraftEventProposal(value: unknown): value is DraftEventProposa
   for (const key of optionalNumbers) {
     const current = proposal[key];
     if (current !== undefined && (typeof current !== 'number' || !Number.isFinite(current))) return false;
+  }
+  // NAP-U8: la visibilidad, si viaja, es del enum cerrado.
+  if (
+    proposal.visibility !== undefined &&
+    proposal.visibility !== 'public' &&
+    proposal.visibility !== 'private'
+  ) {
+    return false;
   }
   // NAP-U3: el paso es opcional pero, si viaja, debe ser uno cerrado.
   const step = proposal.step;

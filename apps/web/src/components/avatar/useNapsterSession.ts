@@ -73,6 +73,15 @@ function looksLikeJson(text: string): boolean {
 }
 
 /**
+ * NAP-U8: los parciales de voz parten palabras («el» + «12 de…» se pegan como
+ * «el12») mientras el final trae el espaciado correcto. La comparación ignora
+ * los espacios para no pegar el final tras lo acumulado.
+ */
+function withoutSpacing(text: string): string {
+  return text.replace(/\s+/g, '');
+}
+
+/**
  * Agrega un mensaje humano acotando el historial. Se ignoran los vacíos, el
  * JSON (salidas de función como {"events": []}) y los duplicados consecutivos
  * idénticos (eco del usuario, doble `completed`). Un `completed` con el texto
@@ -95,8 +104,14 @@ function appendCleanMessage(
       next[next.length - 1] = { ...last, done: true };
       return next;
     }
-    if (!delta && (text.includes(last.text) || last.text.includes(text))) {
-      // El final trae el texto completo: sustituye, no suma.
+    const resend =
+      text.includes(last.text) ||
+      last.text.includes(text) ||
+      withoutSpacing(text).includes(withoutSpacing(last.text)) ||
+      withoutSpacing(last.text).includes(withoutSpacing(text));
+    if (!delta && resend) {
+      // El final trae el texto completo: sustituye, no suma. En empate gana
+      // la versión final.
       next[next.length - 1] = {
         ...last,
         text: text.length >= last.text.length ? text : last.text,

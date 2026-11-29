@@ -94,6 +94,33 @@ describe('borrador con step en la entrevista (NAP-U3)', () => {
     expect(screen.getByTestId('interview-price')).toHaveValue(25);
   });
 
+  it('step headcount fusiona el cupo sin borrar el título (NAP-U8)', async () => {
+    renderInterview();
+    await screen.findByTestId('avatar-pick-elena');
+    fireEvent.change(screen.getByTestId('interview-title'), { target: { value: 'Asado' } });
+    // Paso parcial: solo cupo, sin título ni fecha.
+    document.dispatchEvent(
+      new CustomEvent(GUIDE_DRAFT_EVENT, {
+        detail: {
+          proposal: {
+            template: 'evento',
+            headcount: 10,
+            includes: [],
+            suggested: ['headcount'],
+            source: 'rules',
+            step: 'headcount',
+          },
+        },
+      }),
+    );
+
+    expect(await screen.findByTestId('interview-draft-notice')).toHaveTextContent('Cuántos van');
+    expect(screen.getByTestId('interview-step-5')).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByTestId('interview-capacity')).toHaveValue(10);
+    fireEvent.click(screen.getByTestId('interview-step-1'));
+    expect(screen.getByTestId('interview-title')).toHaveValue('Asado');
+  });
+
   it('la corrección manual no la pisa el borrador', async () => {
     renderInterview();
     await screen.findByTestId('avatar-pick-elena');

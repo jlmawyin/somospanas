@@ -301,7 +301,7 @@ describe('neutral presentation copy', () => {
     fireEvent.change(screen.getByLabelText('Identificador de la invitación'), { target: { value: 'ruta-banos' } });
     fireEvent.change(screen.getByLabelText('Correo verificado'), { target: { value: 'ana@example.test' } });
     fireEvent.click(screen.getByRole('button', { name: 'Solicitar enlace' }));
-    expect(await screen.findByText('Si el correo esta verificado para esa invitación, recibirás instrucciones.')).toBeInTheDocument();
+    expect(await screen.findByText('Si el correo está verificado para esa invitación, recibirás instrucciones.')).toBeInTheDocument();
     expect(screen.queryByText(/no existe|no está registrado|bandeja/i)).toBeNull();
   });
 

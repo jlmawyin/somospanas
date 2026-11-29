@@ -209,8 +209,8 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
   const applyProposal = (proposal: DraftEventProposal): void => {
     const wants = new Set(proposal.suggested ?? []);
     const touched = touchedRef.current;
-    if (wants.has('title') && proposal.title.trim() && !touched.has('title')) {
-      setTitle(proposal.title.trim().slice(0, 120));
+    if (wants.has('title') && proposal.title?.trim() && !touched.has('title')) {
+      setTitle((proposal.title as string).trim().slice(0, 120));
     }
     if (wants.has('date') && proposal.date && isRealDate(proposal.date) && !touched.has('date')) {
       setDate(proposal.date);

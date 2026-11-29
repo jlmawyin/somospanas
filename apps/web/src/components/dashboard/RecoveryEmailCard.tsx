@@ -71,7 +71,8 @@ export const RecoveryEmailCard: React.FC<RecoveryEmailCardProps> = ({ slug, avai
   };
 
   return (
-    <section className="panel" aria-label={m.panelAria}>
+    // NAP-U8: `show_on_screen{target:'recovery-email'}` la resalta; nadie escribe el correo.
+    <section className="panel" aria-label={m.panelAria} data-guide="recovery-email">
       <h2 style={{ fontSize: '1.15rem', marginBottom: '0.35rem' }}>{m.title}</h2>
       {!available ? (
         <p style={{ fontSize: '0.875rem', color: 'var(--color-ink-muted)' }}>

@@ -4,7 +4,7 @@
  * la web valida antes de actuar y nunca acepta URLs ni selectores generados por el modelo.
  */
 import { AVATAR_TAG_IDS } from './avatar-tags.js';
-import { ROOT_UI_TARGETS, UI_TARGET_IDS } from './ui-guide.js';
+import { CREATE_UI_TARGETS, ROOT_UI_TARGETS, UI_TARGET_IDS } from './ui-guide.js';
 
 export const AVATAR_TOOL_NAMES = [
   'list_open_events',
@@ -38,7 +38,11 @@ export interface AvatarToolDefinition {
  * Ids que `show_on_screen` puede nombrar: portada raíz (SP-10) más los controles cerrados ya
  * existentes. La lista raíz no incluye PayPal ni /demo.
  */
-export const AVATAR_SHOW_ON_SCREEN_TARGETS = [...ROOT_UI_TARGETS, ...UI_TARGET_IDS] as const;
+export const AVATAR_SHOW_ON_SCREEN_TARGETS = [
+  ...ROOT_UI_TARGETS,
+  ...CREATE_UI_TARGETS,
+  ...UI_TARGET_IDS,
+] as const;
 export type AvatarShowOnScreenTarget = (typeof AVATAR_SHOW_ON_SCREEN_TARGETS)[number];
 
 const sinParametros: AvatarToolParameters = {
@@ -158,8 +162,29 @@ export const AVATAR_TOOLS = {
           enum: [...AVATAR_DRAFT_STEPS],
           description: 'Sección del borrador que se está rellenando; la web la resalta.',
         },
+        /**
+         * NAP-U8: cada paso manda solo su campo (`required: []`) y la web lo
+         * fusiona con el borrador actual. Límites iguales a los del formulario:
+         * cupo entero 1..500, cuota en centavos enteros ≥ 1.
+         */
+        headcount: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 500,
+          description: 'Cupo: cuántas personas van, con el organizador.',
+        },
+        perPersonCents: {
+          type: 'integer',
+          minimum: 1,
+          description: 'Cuota por persona en centavos enteros (30 dólares = 3000).',
+        },
+        visibility: {
+          type: 'string',
+          enum: ['public', 'private'],
+          description: 'Visibilidad: pública sin código, o privada con código que escribe la persona.',
+        },
       },
-      required: ['title', 'startsAt'],
+      required: [],
       additionalProperties: false,
     },
   },
