@@ -3,6 +3,7 @@
     "secciones": [
       { "id": "barra", "bloque": "BarraMinima" },
       { "id": "hero", "bloque": "HeroPortada" },
+      { "id": "que-es", "bloque": "QueEsPortada" },
       { "id": "pasos", "bloque": "PasosPortada" },
       { "id": "ejemplo", "bloque": "MuestraInvitacion" },
       { "id": "eventos-publicos", "bloque": "EventosPublicos" },

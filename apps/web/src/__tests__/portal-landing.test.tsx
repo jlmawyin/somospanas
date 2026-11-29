@@ -1,7 +1,8 @@
 /**
- * NAP-U2 — portada de somospanas.com: primera pantalla con avatar, lema y un
- * solo botón dorado, sin menús ni tarjetas de tipo; pasos, muestra con QR,
- * eventos solo si hay y pie mínimo. Sin red real: API mockeada.
+ * NAP-U2 — portada de somospanas.com: primera pantalla con avatar, lema y
+ * botón dorado (NAP-U10 suma el secundario «Conoce Somos Panas» y la sección
+ * «¿Qué es Somos Panas?»); pasos, muestra con QR, eventos solo si hay y pie
+ * mínimo. Sin red real: API mockeada.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -78,7 +79,7 @@ describe('PortalLandingView (NAP-U2)', () => {
     expect(within(hero).getByRole('heading', { level: 1 })).toHaveTextContent(
       'Organiza como panas: un agente te guía de principio a fin',
     );
-    expect(within(hero).getByTestId('portal-hero-create')).toHaveTextContent('Conversa como pana');
+    expect(within(hero).getByTestId('portal-hero-create')).toHaveTextContent('Crea tu reunión');
     expect(within(hero).getByTestId('portal-language-link')).toHaveTextContent('Prefer English?');
     expect(within(hero).queryByRole('navigation')).toBeNull();
     expect(screen.queryByTestId('portal-bar-link-tutorial')).toBeNull();
@@ -93,21 +94,21 @@ describe('PortalLandingView (NAP-U2)', () => {
   it('el enlace de idioma cambia a inglés con nota pana', () => {
     mount();
     fireEvent.click(screen.getByTestId('portal-language-link'));
-    expect(screen.getByTestId('portal-hero-create')).toHaveTextContent('Talk like a pana');
+    expect(screen.getByTestId('portal-hero-create')).toHaveTextContent('Create your meetup');
     expect(screen.getByTestId('portal-language-link')).toHaveTextContent('¿Prefieres español?');
     expect(screen.getByText('pana = friend in Ecuador')).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Plan it like friends do, like a pana');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Plan it like friends do: a guide walks you through it');
   });
 
   it('en inglés se ve lema, nota, botón dorado y enlace a español', () => {
     localStorage.setItem('fp_locale', 'en');
     mount();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Plan it like friends do, like a pana');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Plan it like friends do: a guide walks you through it');
     expect(screen.getByText('pana = friend in Ecuador')).toBeTruthy();
-    expect(screen.getByTestId('portal-hero-create')).toHaveTextContent('Talk like a pana');
+    expect(screen.getByTestId('portal-hero-create')).toHaveTextContent('Create your meetup');
     expect(screen.getByTestId('portal-language-link')).toHaveTextContent('¿Prefieres español?');
     // NAP-U2: sin español mezclado en la primera pantalla inglesa.
-    for (const testigo of ['Organiza como panas', 'Conversa como pana', 'En tres pasos', 'Lo que obtienes']) {
+    for (const testigo of ['Organiza como panas', 'Crea tu reunión', 'Conoce Somos Panas', '¿Qué es Somos Panas?', 'En tres pasos', 'Lo que obtienes']) {
       expect(screen.queryByText(testigo)).toBeNull();
     }
   });
@@ -224,12 +225,15 @@ describe('PortalLandingView (NAP-U2)', () => {
     const baseline = JSON.parse(readFileSync(portadaJsonPath, 'utf8')) as typeof portada;
     portadaState.data = structuredClone(baseline);
     const hero = portadaState.data.hero as Record<string, unknown>;
-    delete hero.botonConversar;
+    delete hero.botonCrear;
+    delete hero.botonConocer;
     delete hero.enlaceIdioma;
     delete hero.pasos;
     delete hero.muestra;
+    delete (portadaState.data as Record<string, unknown>).queEs;
     mount();
     expect(screen.queryByTestId('portal-hero-create')).toBeNull();
+    expect(screen.queryByTestId('portal-hero-meet')).toBeNull();
     expect(screen.queryByTestId('portal-language-link')).toBeNull();
     expect(screen.queryByTestId('portal-sample-invite')).toBeNull();
     portadaState.data = structuredClone(baseline);

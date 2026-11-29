@@ -14,12 +14,14 @@ const paginas = JSON.parse(readFileSync(join(RAIZ, 'contenido', 'paginas.json'),
 describe('contenido/portada.json (portada NAP-U2)', () => {
   it('incluye el lema en español e inglés', () => {
     expect(portada.hero.titulo.es).toBe('Organiza como panas: un agente te guía de principio a fin');
-    expect(portada.hero.titulo.en).toBe('Plan it like friends do, like a pana');
+    expect(portada.hero.titulo.en).toBe('Plan it like friends do: a guide walks you through it');
   });
 
-  it('incluye el botón dorado en el idioma detectado', () => {
-    expect(portada.hero.botonConversar.es).toBe('Conversa como pana');
-    expect(portada.hero.botonConversar.en).toBe('Talk like a pana');
+  it('incluye los dos botones del héroe en el idioma detectado', () => {
+    expect(portada.hero.botonCrear.es).toBe('Crea tu reunión');
+    expect(portada.hero.botonCrear.en).toBe('Create your meetup');
+    expect(portada.hero.botonConocer.es).toBe('Conoce Somos Panas');
+    expect(portada.hero.botonConocer.en).toBe('Meet Somos Panas');
   });
 
   it('incluye el enlace de idioma cruzado y la nota pana en inglés', () => {
@@ -38,6 +40,14 @@ describe('contenido/portada.json (portada NAP-U2)', () => {
     const titulosEn = portada.hero.pasos.map((p: { titulo: { en: string } }) => p.titulo.en);
     expect(titulosEs).toEqual(['Conversa', 'Revisa', 'Comparte']);
     expect(titulosEn).toEqual(['Talk', 'Review', 'Share']);
+  });
+
+  it('trae «¿Qué es Somos Panas?» con frase, tres tarjetas y cierre', () => {
+    expect(portada.queEs.titulo.es).toBe('¿Qué es Somos Panas?');
+    expect(portada.queEs.titulo.en).toBe('What is Somos Panas?');
+    expect(portada.queEs.tarjetas).toHaveLength(3);
+    expect(portada.queEs.intro.es).toContain('entre amigos');
+    expect(portada.queEs.cierre.es).toContain('Sin cobro en línea');
   });
 
   it('trae la muestra con dirección de ejemplo', () => {
@@ -60,6 +70,6 @@ describe('contenido/paginas.json (orden de secciones)', () => {
 
   it('incluye las secciones de la portada NAP-U2 en orden', () => {
     const ids = paginas.portadaRaiz.secciones.map((s: { id: string }) => s.id);
-    expect(ids).toEqual(['barra', 'hero', 'pasos', 'ejemplo', 'eventos-publicos', 'pie']);
+    expect(ids).toEqual(['barra', 'hero', 'que-es', 'pasos', 'ejemplo', 'eventos-publicos', 'pie']);
   });
 });

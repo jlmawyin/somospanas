@@ -87,7 +87,7 @@ describe('panel de reunión sin PayPal (NAP-U3)', () => {
       />,
     );
 
-    expect(await screen.findByTestId('dashboard-colecta')).toHaveTextContent('Colecta entre panas');
+    expect(await screen.findByTestId('dashboard-colecta')).toHaveTextContent('Colecta del grupo');
     // NAP-U5: quién recibe a los invitados, con opción de cambiarla.
     expect(await screen.findByTestId('host-avatar')).toBeInTheDocument();
     expect(screen.getByTestId('host-avatar-name')).toHaveTextContent('Marco Paz');

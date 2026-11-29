@@ -43,11 +43,35 @@
         "ojo": { "$ref": "texto-bilingue.schema.json" },
         "titulo": { "$ref": "texto-bilingue.schema.json" },
         "texto": { "$ref": "texto-bilingue.schema.json" },
+        "botonCrear": { "$ref": "texto-bilingue.schema.json" },
+        "botonConocer": { "$ref": "texto-bilingue.schema.json" },
         "botonTutorial": { "$ref": "texto-bilingue.schema.json" },
         "botonCrearEspacio": { "$ref": "texto-bilingue.schema.json" },
         "enlaceRegistro": { "$ref": "texto-bilingue.schema.json" },
         "enlaceIniciarSesion": { "$ref": "texto-bilingue.schema.json" },
         "notaSubdominio": { "$ref": "texto-bilingue.schema.json" }
+      }
+    },
+    "queEs": {
+      "type": "object",
+      "required": ["titulo", "intro", "tarjetas", "cierre"],
+      "properties": {
+        "titulo": { "$ref": "texto-bilingue.schema.json" },
+        "intro": { "$ref": "texto-bilingue.schema.json" },
+        "tarjetas": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["titulo", "texto"],
+            "properties": {
+              "titulo": { "$ref": "texto-bilingue.schema.json" },
+              "texto": { "$ref": "texto-bilingue.schema.json" }
+            }
+          }
+        },
+        "cierre": { "$ref": "texto-bilingue.schema.json" }
       }
     },
     "fotoAmbiente": {

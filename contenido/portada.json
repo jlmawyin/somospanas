@@ -14,15 +14,16 @@
     "ojo": { "es": "SOMOSPANAS.COM", "en": "SOMOSPANAS.COM" },
     "titulo": {
       "es": "Organiza como panas: un agente te guía de principio a fin",
-      "en": "Plan it like friends do, like a pana"
+      "en": "Plan it like friends do: a guide walks you through it"
     },
     "texto": {
       "es": "Tu guía arma la invitación contigo; tú revisas y compartes.",
       "en": "Your guide builds the invitation with you; you review and share."
     },
-    "botonConversar": { "es": "Conversa como pana", "en": "Talk like a pana" },
+    "botonCrear": { "es": "Crea tu reunión", "en": "Create your meetup" },
+    "botonConocer": { "es": "Conoce Somos Panas", "en": "Meet Somos Panas" },
     "enlaceIdioma": { "es": "Prefer English?", "en": "¿Prefieres español?" },
-    "notaPana": { "es": "Entre panas nos entendemos.", "en": "pana = friend in Ecuador" },
+    "notaPana": { "es": "Pana = amigo, como decimos en Ecuador.", "en": "pana = friend in Ecuador" },
     "saludo": { "es": "¡Hola! Soy tu guía de Somos Panas.", "en": "Hi! I'm your Somos Panas guide." },
     "pasosTitulo": { "es": "En tres pasos", "en": "In three steps" },
     "muestraTitulo": { "es": "Lo que obtienes", "en": "What you get" },
@@ -37,7 +38,7 @@
       },
       {
         "titulo": { "es": "Comparte", "en": "Share" },
-        "texto": { "es": "Publica y pasa el enlace con QR a tus panas.", "en": "Publish and pass the link with QR to your friends." }
+        "texto": { "es": "Publica y comparte el enlace con un QR fácil de escanear.", "en": "Publish and share the link with an easy-to-scan QR." }
       }
     ],
     "muestra": {
@@ -60,6 +61,31 @@
     "notaSubdominio": {
       "es": "El espacio se crea desde la raíz, en un subdominio de somospanas.com.",
       "en": "The space is created from the root site, on a somospanas.com subdomain."
+    }
+  },
+  "queEs": {
+    "titulo": { "es": "¿Qué es Somos Panas?", "en": "What is Somos Panas?" },
+    "intro": {
+      "es": "Organiza reuniones entre amigos conversando con una guía con cara y voz.",
+      "en": "Plan meetups with friends by talking with a guide who has a face and voice."
+    },
+    "tarjetas": [
+      {
+        "titulo": { "es": "Curiosidad", "en": "Just looking" },
+        "texto": { "es": "Mira las reuniones abiertas y súmate a una.", "en": "Browse the open meetups and join one." }
+      },
+      {
+        "titulo": { "es": "Organizar", "en": "Organize" },
+        "texto": { "es": "Conversa con tu guía y arma la invitación con fecha, lugar, cupo y cuota.", "en": "Talk with your guide and build the invite with date, place, capacity and share." }
+      },
+      {
+        "titulo": { "es": "Te invitaron", "en": "You were invited" },
+        "texto": { "es": "Abre tu enlace; tu guía te recibe con el nombre de la reunión y confirmas en un clic.", "en": "Open your link; your guide greets you with the meetup name and you confirm in one click." }
+      }
+    ],
+    "cierre": {
+      "es": "Sin cobro en línea; la cuota se junta entre todos, fuera del sitio.",
+      "en": "No online checkout; everyone pools the share together, outside the site."
     }
   },
   "fotoAmbiente": {
@@ -107,7 +133,7 @@
       },
       {
         "id": "ejemplo-casa",
-        "titulo": { "es": "Noche de panas en casa", "en": "Friends' night at home" },
+        "titulo": { "es": "Noche de juegos en casa", "en": "Friends' night at home" },
         "badgeEjemplo": { "es": "Ejemplo", "en": "Sample" },
         "badgeEvento": { "es": "Evento público", "en": "Public event" }
       }

@@ -43,7 +43,7 @@ describe('NotFound (NAP-U2)', () => {
       </I18nProvider>,
     );
     expect(await screen.findByTestId('not-found')).toBeTruthy();
-    expect(screen.getByText('Aquí no hay nada, pana')).toBeTruthy();
+    expect(screen.getByText('Aquí no hay nada, amigo')).toBeTruthy();
     expect(screen.getByTestId('not-found-home')).toHaveTextContent('Volver a la portada');
   });
 
