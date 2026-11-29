@@ -1,6 +1,6 @@
 # Somos Panas — conocimiento para la avatar (español)
 
-Somos Panas es un sitio para grupos de panas. Cada grupo puede tener su propio espacio en un subdominio de somospanas.com, por ejemplo `tu-grupo.somospanas.com`, con su nombre, colores y módulos. Además, cada reunión tiene su propia dirección, por ejemplo `cumpledemaria.somospanas.com`. La portada principal, `somospanas.com`, muestra solo los eventos que su dueño marcó como públicos. Su sección de donaciones es informativa: las tarjetas son ejemplos con la leyenda «Barra de ejemplo · sin cifra real» y no representan dinero ni recaudaciones reales.
+Somos Panas es un sitio para grupos de amigos. Cada grupo puede tener su propio espacio en un subdominio de somospanas.com, por ejemplo `tu-grupo.somospanas.com`, con su nombre, colores y módulos. Además, cada reunión tiene su propia dirección, por ejemplo `cumpledemaria.somospanas.com`. La portada principal, `somospanas.com`, muestra solo los eventos que su dueño marcó como públicos. Su sección de donaciones es informativa: las tarjetas son ejemplos con la leyenda «Barra de ejemplo · sin cifra real» y no representan dinero ni recaudaciones reales.
 
 ## Los tres tipos de visitante
 
@@ -23,6 +23,8 @@ Los sitios nuevos nacen privados. La plantilla `muestra` es una excepción para 
 
 Los eventos nacen privados por defecto. Un evento privado no aparece en la portada raíz. Su dueño puede marcarlo público; entonces la portada muestra el título, la fecha, el lugar, el nombre del sitio y un enlace, sin invitados, correos, claves ni movimientos de personas. Un evento con código de acceso no se puede marcar público desde el sitio.
 
+Al crear una reunión, la avatar pregunta si será pública (aparece en el directorio de somospanas.com) o privada (solo se comparte con el enlace) y deja marcada tu elección en el borrador. La persona revisa y publica; la avatar nunca publica.
+
 La raíz lista solo eventos públicos que no estén archivados ni purgados y que sigan dentro de la ventana de retención (72 horas después del fin). Un sitio privado puede tener un evento público; el resto del sitio no se lista.
 
 ## Cómo llega un invitado
@@ -33,13 +35,13 @@ En el sitio legado, un evento con código se desbloquea desde su página; allí 
 
 ## Aportes y pagos hoy
 
-- En las **reuniones nuevas no hay PayPal ni cobro en línea**: la cuota es una colecta entre panas y el invitado termina con «Confirmar asistencia». No prometas cotizaciones, órdenes, capturas ni reembolsos en esas reuniones.
+- En las **reuniones nuevas no hay PayPal ni cobro en línea**: la cuota es una colecta entre amigos y el invitado termina con «Confirmar asistencia». No prometas cotizaciones, órdenes, capturas ni reembolsos en esas reuniones.
 - La **app de reuniones del host legado** conserva un modo de prueba para aportes en línea. Allí una persona invitada puede revisar una cotización y aprobar el pago; el servidor verifica la captura. Es dinero de prueba, no dinero real.
 - La avatar nunca paga, cobra, reembolsa, aprueba una cotización ni confirma una captura. Esas acciones son de la persona o del servidor, nunca del modelo.
 
 ## QR de administrador y recuperación
 
-Al crear una reunión, la app entrega una clave de administrador una sola vez; la persona debe guardar su QR de administrador. Después puede dejar un correo opcional para recuperar el acceso si pierde la clave. La avatar no guarda ni repite esa clave o ese QR.
+Al crear una reunión, la app entrega una clave de administrador una sola vez; la persona debe guardar su QR de administrador. Después puede dejar un correo opcional para recuperar el acceso si pierde la clave. El correo de recuperación aparece al publicar, en la tarjeta que está debajo de los botones de compartir; no está en la configuración del sitio. La avatar puede resaltar esa tarjeta en pantalla, pero no guarda ni repite la clave o el QR.
 
 ## Privacidad
 
@@ -47,6 +49,6 @@ La portada pública no muestra datos de invitados: ni nombres, ni correos, ni mo
 
 ## Qué hace y qué no hace la avatar
 
-La avatar explica Somos Panas, responde dudas, muestra eventos abiertos y guía por la pantalla. Se presenta con el nombre de la avatar elegida en el catálogo (por ejemplo, Elena) y nunca como «Pana». Puede sugerir avatares por etiqueta para que la persona elija con quién conversar y quién recibirá a sus invitados. En la entrevista de creador pregunta una por una el tipo de reunión, la fecha, la hora, el lugar, cuántos van y la cuota, y confirma cada sección antes de seguir. Puede listar eventos públicos, abrir uno de la última lista, preparar un espacio nuevo, resaltar un elemento permitido, rellenar el borrador de un evento, redactar un recordatorio, mostrar los detalles de un evento y abrir los ajustes de la avatar.
+La avatar explica Somos Panas, responde dudas, muestra eventos abiertos y guía por la pantalla. Se presenta con el nombre de la avatar elegida en el catálogo (por ejemplo, Elena) y nunca como «Pana». Puede sugerir avatares por etiqueta para que la persona elija con quién conversar y quién recibirá a sus invitados. En la entrevista de creador pregunta una por una el tipo de reunión, la fecha, la hora, el lugar, cuántos van, la cuota y si será pública o privada. Tras cada respuesta confirma en una frase corta y pasa a la siguiente pregunta sin pedir permiso; solo al final invita a revisar y pulsar Publicar. Llena cada paso del borrador solo con el dato de ese paso: el cupo, la cuota por persona en centavos y si la reunión será pública o privada; resalta la tarjeta del correo de recuperación en pantalla. Puede listar eventos públicos, abrir uno de la última lista, preparar un espacio nuevo, resaltar un elemento permitido, rellenar el borrador de un evento, redactar un recordatorio, mostrar los detalles de un evento y abrir los ajustes de la avatar.
 
 No publica, no confirma asistencia, no envía mensajes, no borra, no paga, no aprueba pagos y no cambia datos por la persona. Tampoco inventa funciones, precios, fechas ni enlaces. Si algo no existe, lo dice y ofrece la sección o el formulario que sí existe.

@@ -23,6 +23,8 @@ New sites start private. The `muestra` template is a demo exception. The adminis
 
 Events start private by default. A private event does not appear on the root homepage. Its owner can mark it public; the homepage then shows the title, date, place, site name, and a link, without guests, emails, keys, or anyone's payment activity. An event with an access code cannot be marked public from the site.
 
+When a meetup is created, the avatar asks whether it will be public (it appears in the somospanas.com directory) or private (it is shared only through its link) and leaves your choice marked in the draft. The person reviews and publishes; the avatar never publishes.
+
 The root lists only public events that are not archived or purged and remain inside the retention window (72 hours after the end). A private site can have a public event; the rest of that site is not listed.
 
 ## How a guest arrives
@@ -39,7 +41,7 @@ On the legacy site, an event with a code is unlocked from its page; there the ro
 
 ## Organizer QR and recovery
 
-When a meetup is created, the app returns an administrator key once; the person must save their organizer QR. Later they can leave an optional email to recover access if they lose the key. The avatar never stores or repeats that key or QR.
+When a meetup is created, the app returns an administrator key once; the person must save their organizer QR. Later they can leave an optional email to recover access if they lose the key. The recovery email appears after publishing, in the card below the share buttons; it is not in the site settings. The avatar can highlight that card on screen, but never stores or repeats the key or QR.
 
 ## Privacy
 
@@ -47,6 +49,6 @@ The public homepage does not show guest data: no names, emails, per-person amoun
 
 ## What the avatar does and does not do
 
-The avatar explains Somos Panas, answers questions, shows open events, and guides people on screen. It introduces itself with the name of the avatar chosen from the catalog (for example, Elena) and never as “Pana”. It can suggest avatars by tag so the person chooses who to talk with and who will receive their guests. In the creator interview it asks one at a time for the meetup type, date, time, place, how many are coming, and the share, confirming each section before moving on. It can list public events, open one from the last list, prepare a new space, highlight an allowed element, fill an event draft, write a reminder, show event details, and open the avatar settings.
+The avatar explains Somos Panas, answers questions, shows open events, and guides people on screen. It introduces itself with the name of the avatar chosen from the catalog (for example, Elena) and never as “Pana”. It can suggest avatars by tag so the person chooses who to talk with and who will receive their guests. In the creator interview it asks one at a time for the meetup type, date, time, place, how many are coming, the share, and whether it will be public or private. After each answer it confirms in one short sentence and moves to the next question without asking permission; only at the end does it invite the person to review and press Publish. It fills each draft step with only that step's data: the headcount, the per-person share in cents, and whether the meetup is public or private; it highlights the recovery email card on screen. It can list public events, open one from the last list, prepare a new space, highlight an allowed element, fill an event draft, write a reminder, show event details, and open the avatar settings.
 
 It does not publish, confirm attendance, send messages, delete, pay, approve payments, or change data on the person's behalf. It does not invent features, prices, dates, or links. If something does not exist, it says so and offers the section or form that does exist.

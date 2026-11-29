@@ -161,7 +161,7 @@
         "en": "How is the share paid in a new meetup?"
       },
       "respuesta": {
-        "es": "La cuota es una colecta entre panas y no hay PayPal ni cobro en línea en las reuniones nuevas. El invitado termina con «Confirmar asistencia»; el organizador coordina la colecta por fuera de la app.",
+        "es": "La cuota es una colecta entre amigos y no hay PayPal ni cobro en línea en las reuniones nuevas. El invitado termina con «Confirmar asistencia»; el organizador coordina la colecta por fuera de la app.",
         "en": "The share is a collection among friends and new meetups have no PayPal or online checkout. The guest finishes with “Confirm attendance”; the organizer coordinates the collection outside the app."
       }
     },
@@ -174,6 +174,28 @@
       "respuesta": {
         "es": "Al crear la reunión recibes una clave de administrador una sola vez; guarda su QR. Puedes dejar un correo opcional para recuperar el acceso. La avatar nunca guarda ni repite esa clave.",
         "en": "When you create the meetup you receive an administrator key once; save its QR. You can leave an optional email to recover access. The avatar never stores or repeats that key."
+      }
+    },
+    {
+      "id": "correo-recuperacion",
+      "pregunta": {
+        "es": "¿Dónde pongo el correo para recuperar el acceso?",
+        "en": "Where do I enter the recovery email?"
+      },
+      "respuesta": {
+        "es": "El correo de recuperación es opcional y aparece al publicar la reunión, en la tarjeta que está debajo de los botones de compartir; no está en la configuración del sitio. La avatar puede resaltar esa tarjeta en pantalla. Si no lo agregas, guarda igual tu QR de administrador.",
+        "en": "The recovery email is optional and appears after you publish the meetup, in the card below the share buttons; it is not in the site settings. The avatar can highlight that card on screen. If you skip it, still save your organizer QR."
+      }
+    },
+    {
+      "id": "reunion-publica-privada",
+      "pregunta": {
+        "es": "¿Mi reunión es pública o privada?",
+        "en": "Is my meetup public or private?"
+      },
+      "respuesta": {
+        "es": "Tú lo decides al crearla. Una reunión pública aparece en el directorio de somospanas.com y se puede abrir con el enlace; una privada solo se comparte con el enlace o el código de acceso. La avatar te pregunta si será pública o privada antes de terminar y deja marcada tu elección en el borrador; revisar y pulsar Publicar siempre es tu paso.",
+        "en": "You decide when you create it. A public meetup appears in the somospanas.com directory and can be opened with its link; a private one is shared only through its link or access code. The avatar asks whether it will be public or private before finishing and leaves your choice marked in the draft; reviewing and pressing Publish is always your step."
       }
     },
     {
