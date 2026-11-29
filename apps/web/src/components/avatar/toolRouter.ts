@@ -138,12 +138,16 @@ function validateToolArgs(
     case 'fill_event_draft': {
       for (const key of Object.keys(args)) {
         // NAP-U3: la entrevista trae step (sección en relleno).
+        // NAP-U8: cupo, cuota y visibilidad; cada paso manda solo su campo.
         if (
           key !== 'title' &&
           key !== 'startsAt' &&
           key !== 'place' &&
           key !== 'description' &&
-          key !== 'step'
+          key !== 'step' &&
+          key !== 'headcount' &&
+          key !== 'perPersonCents' &&
+          key !== 'visibility'
         ) {
           return { ok: false };
         }
@@ -154,10 +158,17 @@ function validateToolArgs(
       ) {
         return { ok: false };
       }
-      if (typeof args.title !== 'string' || args.title.length < 1 || args.title.length > 120) {
+      // NAP-U8: título e inicio opcionales pero estrictos cuando viajan.
+      if (
+        args.title !== undefined &&
+        (typeof args.title !== 'string' || args.title.length < 1 || args.title.length > 120)
+      ) {
         return { ok: false };
       }
-      if (typeof args.startsAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(args.startsAt)) {
+      if (
+        args.startsAt !== undefined &&
+        (typeof args.startsAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(args.startsAt))
+      ) {
         return { ok: false };
       }
       if (args.place !== undefined && (typeof args.place !== 'string' || args.place.length > 160)) {
@@ -169,6 +180,8 @@ function validateToolArgs(
       ) {
         return { ok: false };
       }
+      // NAP-U8: headcount/perPersonCents/visibility se validan al rellenar;
+      // un valor inválido se ignora sin romper el resto (nunca not_allowed).
       return { ok: true, args };
     }
     case 'draft_reminder': {
@@ -403,6 +416,13 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
       if (result.reason === 'unavailable_here') return { ok: false, error: 'unavailable' };
       return notAllowed();
     }
+    // NAP-U8: la tarjeta de correo de /create: scroll y resaltado; nunca se
+    // escribe el correo.
+    if (target === 'recovery-email') {
+      return flashSelector('[data-guide="recovery-email"]')
+        ? { ok: true, target }
+        : { ok: false, error: 'unavailable' };
+    }
     const sectionId = ROOT_SECTION_BY_TARGET[target];
     if (!sectionId) return notAllowed();
     return flashSection(sectionId) ? { ok: true, target } : { ok: false, error: 'unavailable' };
@@ -413,30 +433,67 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
    * Reutiliza el pending de un solo uso de `guide/showOnScreen`: si el
    * formulario ya está montado lo aplica por evento; si no, viaja a /create y
    * el formulario lo consume al montar. La persona revisa y publica.
+   * NAP-U8: cada paso manda solo su campo; la propuesta trae solo lo válido y
+   * el formulario lo fusiona sin borrar lo ya lleno. Un cupo, cuota o
+   * visibilidad inválidos se ignoran sin romper el resto.
    */
   async function fillEventDraft(args: Record<string, unknown>): Promise<AvatarToolOutput> {
-    const startsAt = args.startsAt as string;
-    const date = startsAt.slice(0, 10);
-    const startTime = startsAt.slice(11, 16);
-    if (!isRealDate(date) || !isRealTime(startTime)) return notAllowed();
-    const title = (args.title as string).trim();
-    if (title.length === 0) return notAllowed();
+    const suggested: DraftEventProposal['suggested'] = [];
+    let title: string | undefined;
+    if (typeof args.title === 'string') {
+      const clean = args.title.trim().slice(0, 120);
+      if (clean.length === 0) return notAllowed();
+      title = clean;
+      suggested.push('title');
+    }
+    let date: string | undefined;
+    let startTime: string | undefined;
+    if (typeof args.startsAt === 'string') {
+      const day = args.startsAt.slice(0, 10);
+      const hour = args.startsAt.slice(11, 16);
+      if (!isRealDate(day) || !isRealTime(hour)) return notAllowed();
+      date = day;
+      startTime = hour;
+      suggested.push('date', 'startTime');
+    }
     const place = typeof args.place === 'string' && args.place.trim().length > 0
       ? args.place.trim().slice(0, 160)
       : undefined;
+    if (place) suggested.push('location');
     const description =
       typeof args.description === 'string' && args.description.trim().length > 0
         ? args.description.trim().slice(0, 500)
         : undefined;
+    const headcount =
+      typeof args.headcount === 'number' &&
+      Number.isInteger(args.headcount) &&
+      args.headcount >= 1 &&
+      args.headcount <= 500
+        ? args.headcount
+        : undefined;
+    if (headcount !== undefined) suggested.push('headcount');
+    const perPersonCents =
+      typeof args.perPersonCents === 'number' &&
+      Number.isSafeInteger(args.perPersonCents) &&
+      args.perPersonCents >= 1
+        ? args.perPersonCents
+        : undefined;
+    // El formulario marca la cuota con 'budgetCents' (puerta histórica).
+    if (perPersonCents !== undefined) suggested.push('budgetCents');
+    const visibility = args.visibility === 'public' || args.visibility === 'private' ? args.visibility : undefined;
+    if (visibility !== undefined) suggested.push('visibility');
     const proposal: DraftEventProposal & { description?: string } = {
       template: 'evento',
-      title,
-      date,
-      startTime,
+      ...(title !== undefined ? { title } : {}),
+      ...(date !== undefined ? { date } : {}),
+      ...(startTime !== undefined ? { startTime } : {}),
       ...(place ? { location: place } : {}),
       ...(description ? { description } : {}),
+      ...(headcount !== undefined ? { headcount } : {}),
+      ...(perPersonCents !== undefined ? { perPersonCents } : {}),
+      ...(visibility !== undefined ? { visibility } : {}),
       includes: [],
-      suggested: ['title', 'date', 'startTime', ...(place ? (['location'] as const) : [])],
+      suggested,
       source: 'rules',
       // NAP-U3: el paso viaja validado; la entrevista lo activa y resalta.
       ...(typeof args.step === 'string' ? { step: args.step as AvatarDraftStep } : {}),

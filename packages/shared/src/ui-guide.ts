@@ -141,3 +141,11 @@ export const ROOT_UI_TARGETS = [
   'registro',
   'sesion',
 ] as const;
+
+/**
+ * NAP-U8: ids de /create que la avatar puede resaltar. La tarjeta de correo
+ * de recuperación se marca con `data-guide="recovery-email"`; la web hace
+ * scroll y la resalta, y nunca escribe el correo.
+ */
+export const CREATE_UI_TARGETS = ['recovery-email'] as const;
+export type CreateUiTarget = (typeof CREATE_UI_TARGETS)[number];

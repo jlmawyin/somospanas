@@ -2,7 +2,7 @@ import { defineCatalog } from '../catalog';
 
 /**
  * Recovery route: token states, request form, and statuses. Token logic is
- * untouched; server messages render verbatim. Spanish stays byte-identical.
+ * untouched; server messages render verbatim. NAP-U8 fixed Spanish accents.
  */
 export const recoveryCatalog = defineCatalog({
   es: {
@@ -10,15 +10,15 @@ export const recoveryCatalog = defineCatalog({
     title: 'Recuperar enlace',
     sub: 'El enlace de organizador sigue siendo el acceso principal.',
     tokenNote:
-      'El enlace ya esta solo en esta pagina. Recargar la pierde. Pulsa confirmar para usarlo. Abrir el correo no cambia nada por si solo.',
+      'El enlace ya está solo en esta página. Recargar la pierde. Pulsa confirmar para usarlo. Abrir el correo no cambia nada por sí solo.',
     confirm: 'Confirmar enlace',
     confirming: 'Confirmando...',
     verifiedLead: 'Correo guardado para',
-    verifyOk: 'El correo quedo verificado. Ya puede usarse para recuperar el enlace de organizador.',
+    verifyOk: 'El correo quedó verificado. Ya puede usarse para recuperar el enlace de organizador.',
     recoveredNote: 'Este es el enlace nuevo. El anterior ya no abre el panel.',
     consumeFail: 'El enlace no sirve. Solicita uno nuevo.',
     requestFail: 'No se pudo solicitar el enlace',
-    requestOk: 'Si el correo esta verificado para esa invitación, recibirás instrucciones.',
+    requestOk: 'Si el correo está verificado para esa invitación, recibirás instrucciones.',
     requestLead: 'Si perdiste el enlace, pide otro con el identificador de la invitación y el correo verificado.',
     slugLabel: 'Identificador de la invitación',
     emailLabel: 'Correo verificado',
@@ -26,7 +26,7 @@ export const recoveryCatalog = defineCatalog({
     sending: 'Enviando...',
     goDashboard: 'Ir al panel',
     unavailable:
-      'La recuperacion por correo no esta disponible en este servidor. Conserva el enlace de organizador; no hace falta un correo.',
+      'La recuperación por correo no está disponible en este servidor. Conserva el enlace de organizador; no hace falta un correo.',
   },
   en: {
     panelAria: 'Recover organizer link',
@@ -55,18 +55,18 @@ export const recoveryCatalog = defineCatalog({
 
 /**
  * Optional recovery email card. The SMTP-accepted note keeps its honest
- * wording: acceptance is not inbox delivery. Spanish stays byte-identical.
+ * wording: acceptance is not inbox delivery. NAP-U8 fixed Spanish accents.
  */
 export const recoveryEmailCatalog = defineCatalog({
   es: {
     panelAria: 'Correo opcional',
     title: 'Correo opcional',
     unavailable:
-      'El correo de recuperacion no esta disponible en este servidor. La invitación se crea igual y el enlace de organizador sigue siendo el acceso.',
-    lead: 'No hace falta un correo para crear la invitación. Si lo guardas, primero hay que confirmarlo. Despues puede servir para pedir un enlace nuevo.',
+      'El correo de recuperación no está disponible en este servidor. La invitación se crea igual y el enlace de organizador sigue siendo el acceso.',
+    lead: 'No hace falta un correo para crear la invitación. Si lo guardas, primero hay que confirmarlo. Después puede servir para pedir un enlace nuevo.',
     stateVerified: (masked: string) => `Correo verificado: ${masked}`,
     statePending: (masked: string) => `Correo pendiente de confirmar: ${masked}`,
-    stateNone: 'Sin correo de recuperacion',
+    stateNone: 'Sin correo de recuperación',
     reading: 'Leyendo estado...',
     emailLabel: 'Correo del organizador',
     save: 'Guardar correo',
@@ -74,7 +74,7 @@ export const recoveryEmailCatalog = defineCatalog({
     remove: 'Quitar correo',
     readFail: 'No se pudo leer el estado del correo.',
     alreadyVerified: 'Ese correo ya estaba verificado.',
-    acceptedNote: 'El servidor de salida acepto el correo. Eso no confirma que haya llegado a la bandeja.',
+    acceptedNote: 'El servidor de salida aceptó el correo. Eso no confirma que haya llegado a la bandeja.',
     removedNote: 'Correo quitado. Los enlaces anteriores ya no sirven.',
     saveFail: 'No se pudo guardar el correo',
     removeFail: 'No se pudo quitar el correo',
@@ -104,19 +104,19 @@ export const recoveryEmailCatalog = defineCatalog({
 
 /**
  * Organizer/public link card with the admin QR. URLs stay verbatim; only
- * the surrounding copy translates. Spanish stays byte-identical.
+ * the surrounding copy translates. NAP-U8 fixed Spanish accents.
  */
 export const organizerLinkCatalog = defineCatalog({
   es: {
     panelAria: 'Enlaces de la invitación',
     title: 'Guarda el enlace de organizador',
-    lead: 'Este enlace abre el panel en otro navegador. No lo compartas con invitados. El enlace publico es otro. El correo es opcional y no reemplaza este enlace.',
-    recoverLinkText: 'Si lo pierdes, pide recuperacion por correo',
-    unavailableSuffix: 'La recuperacion por correo no esta disponible en este servidor.',
+    lead: 'Este enlace abre el panel en otro navegador. No lo compartas con invitados. El enlace público es otro. El correo es opcional y no reemplaza este enlace.',
+    recoverLinkText: 'Si lo pierdes, pide recuperación por correo',
+    unavailableSuffix: 'La recuperación por correo no está disponible en este servidor.',
     adminLabel: 'Enlace de organizador',
     copyAdmin: 'Copiar enlace de organizador',
-    publicLabel: 'Enlace publico para invitados',
-    copyPublic: 'Copiar enlace publico',
+    publicLabel: 'Enlace público para invitados',
+    copyPublic: 'Copiar enlace público',
     copied: 'Copiado',
   },
   en: {

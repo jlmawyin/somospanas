@@ -176,6 +176,52 @@ describe('NapsterAvatar chat limpio (NAP-U1)', () => {
     expect(screen.getAllByText('¡Hola, soy tu guía!')).toHaveLength(1);
   });
 
+  it('video: parciales con números partidos no duplican el final (NAP-U8)', async () => {
+    await startLiveSession();
+    const onData = capturedConfig?.onData;
+    expect(onData).toBeTypeOf('function');
+    act(() => {
+      // Los parciales parten la palabra («el» + «12 de…» se pegan como «el12»)
+      // y el final trae el espaciado correcto: se ve una sola vez, el final.
+      onData?.({
+        event: 'message_received',
+        data: { message: { action: 'delta', content: 'Anotado el', role: 'assistant' } },
+      } as unknown as ServerEvent);
+      onData?.({
+        event: 'message_received',
+        data: { message: { action: 'delta', content: '12 de diciembre. ¿Sigo?', role: 'assistant' } },
+      } as unknown as ServerEvent);
+      onData?.({
+        event: 'message_received',
+        data: {
+          message: { action: 'completed', content: 'Anotado el 12 de diciembre. ¿Sigo?', role: 'assistant' },
+        },
+      } as unknown as ServerEvent);
+    });
+    expect(screen.getAllByText('Anotado el 12 de diciembre. ¿Sigo?')).toHaveLength(1);
+    expect(screen.queryByText(/el12/)).toBeNull();
+  });
+
+  it('texto: parciales con números partidos no duplican el final (NAP-U8)', async () => {
+    const socket = await openReadyChat();
+    act(() => {
+      socket.simulateMessage({
+        event: 'message_received',
+        data: { message: { role: 'assistant', action: 'delta', content: 'Anoté unos' } },
+      });
+      socket.simulateMessage({
+        event: 'message_received',
+        data: { message: { role: 'assistant', action: 'delta', content: '10 asistentes' } },
+      });
+      socket.simulateMessage({
+        event: 'message_received',
+        data: { message: { role: 'assistant', action: 'completed', content: 'Anoté unos 10 asistentes' } },
+      });
+    });
+    expect(screen.getAllByText('Anoté unos 10 asistentes')).toHaveLength(1);
+    expect(screen.queryByText(/unos10/)).toBeNull();
+  });
+
   it('video: el usuario duplicado y el texto interno no se ven dos veces', async () => {
     vi.spyOn(api, 'getPortalEvents').mockResolvedValue({ events: [] });
     await startLiveSession();

@@ -11,7 +11,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { AVATAR_TAGS, type AvatarDraftStep, type AvatarTag, type TemplateKind, type ThemeKey } from '@fiestapay/shared';
-import { api, type AvatarCatalogItem } from '../api/client';
+import { api, type AvatarCatalogItem, type CreateEventInput, type EventVisibility } from '../api/client';
 import { rememberAdminKey } from '../api/admin-key';
 import { preferredSubdomainFromLocation } from '../api/host-info';
 import type { FiestaEvent } from '../types';
@@ -64,7 +64,7 @@ type InterviewStep = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 const STEP_ORDER: InterviewStep[] = [1, 2, 3, 4, 5, 6, 7];
 
-/** Paso que activa cada `step` de `fill_event_draft` (contrato NAP-S1). */
+/** Paso que activa cada `step` de `fill_event_draft` (contrato NAP-S1; NAP-U9: `visibility` vive en la revisión). */
 const STEP_BY_DRAFT: Record<AvatarDraftStep, InterviewStep> = {
   template: 1,
   date: 2,
@@ -72,6 +72,7 @@ const STEP_BY_DRAFT: Record<AvatarDraftStep, InterviewStep> = {
   location: 4,
   headcount: 5,
   perPersonCents: 6,
+  visibility: 7,
 };
 
 const TEMPLATES: TemplateKind[] = ['comida', 'casa', 'viaje', 'evento'];
@@ -125,11 +126,17 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
   const [priceDollars, setPriceDollars] = useState('');
   // NAP-U5: pedir una dirección libre desde su subdominio la trae pedida.
   const [address, setAddress] = useState(() => preferredSubdomainFromLocation() ?? '');
+  // NAP-U9: privada por defecto; la avatar la llena y la persona la cambia a mano.
+  const [visibility, setVisibility] = useState<EventVisibility>('private');
   const [activeStep, setActiveStep] = useState<InterviewStep>(1);
   const [stepError, setStepError] = useState<string | null>(null);
   const [draftNotice, setDraftNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [published, setPublished] = useState<{ event: FiestaEvent; adminKey: string | null } | null>(null);
+  const [published, setPublished] = useState<{
+    event: FiestaEvent;
+    adminKey: string | null;
+    visibility: EventVisibility;
+  } | null>(null);
   /** Campos que la persona tocó: la avatar no los pisa al rellenar. */
   const touchedRef = useRef<Set<string>>(new Set());
   /** Doble clic publica una sola vez; el estado llega tarde al segundo clic. */
@@ -209,8 +216,8 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
   const applyProposal = (proposal: DraftEventProposal): void => {
     const wants = new Set(proposal.suggested ?? []);
     const touched = touchedRef.current;
-    if (wants.has('title') && proposal.title.trim() && !touched.has('title')) {
-      setTitle(proposal.title.trim().slice(0, 120));
+    if (wants.has('title') && proposal.title?.trim() && !touched.has('title')) {
+      setTitle((proposal.title as string).trim().slice(0, 120));
     }
     if (wants.has('date') && proposal.date && isRealDate(proposal.date) && !touched.has('date')) {
       setDate(proposal.date);
@@ -242,6 +249,14 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
       !touched.has('price')
     ) {
       setPriceDollars(((proposal.perPersonCents as number) / 100).toFixed(2));
+    }
+    // NAP-U9: la avatar pregunta privada o pública; si la persona ya eligió a mano, no se pisa.
+    if (
+      wants.has('visibility') &&
+      (proposal.visibility === 'public' || proposal.visibility === 'private') &&
+      !touched.has('visibility')
+    ) {
+      setVisibility(proposal.visibility);
     }
     if (proposal.step && STEP_BY_DRAFT[proposal.step]) {
       const step = STEP_BY_DRAFT[proposal.step];
@@ -367,12 +382,16 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
     setBusy(true);
     inFlightRef.current = true;
     try {
-      // NAP-U5: la elegida viaja como anfitriona que recibe a los invitados.
-      const res = await api.createEvent({
+      const payload: CreateEventInput = {
         ...built.payload,
+        // NAP-U9: la elección viaja; pública nunca lleva código (el servidor responde 400 si lo trae).
+        visibility,
         ...(cleanAddress ? { preferredSubdomain: cleanAddress } : {}),
         ...(selectedId ? { avatarId: selectedId } : {}),
-      });
+      };
+      if (payload.visibility === 'public') delete payload.accessCode;
+      // NAP-U5: la elegida viaja como anfitriona que recibe a los invitados.
+      const res = await api.createEvent(payload);
       // La clave se guarda siempre (también tras desmontar); lo visible no.
       if (res.adminKey) rememberAdminKey(res.event.slug, res.adminKey);
       if (!mountedRef.current) return;
@@ -382,8 +401,11 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
         onDone(res.event.slug);
         return;
       }
+      // El eco del servidor manda; si aún no lo trae, vale lo enviado.
+      const savedVisibility: EventVisibility =
+        res.visibility ?? res.event.visibility ?? visibility;
       sessionApiRef.current?.notifyPublished();
-      setPublished({ event: res.event, adminKey: res.adminKey });
+      setPublished({ event: res.event, adminKey: res.adminKey, visibility: savedVisibility });
     } catch (err: unknown) {
       if (!mountedRef.current) return;
       const message = err instanceof Error && err.message ? err.message : c.toastCreateFail;
@@ -615,6 +637,7 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
               ? formatMoney(Math.round(parseFloat(priceDollars) * 100))
               : m.reviewEmpty,
           ],
+          [m.reviewVisibility, visibility === 'public' ? m.visibilityPublic : m.visibilityPrivate],
         ];
         return (
           <div className="interview-fields">
@@ -626,6 +649,41 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
                 </div>
               ))}
             </dl>
+            <div className="interview-visibility" role="radiogroup" aria-labelledby="interview-visibility-label">
+              <span className="form-label" id="interview-visibility-label">
+                {m.visibilityTitle}
+              </span>
+              <div className="interview-templates">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={visibility === 'private'}
+                  data-testid="interview-visibility-private"
+                  className={`interview-template interview-visibility-option ${visibility === 'private' ? 'interview-template-active' : ''}`}
+                  onClick={() => {
+                    setVisibility('private');
+                    touch('visibility');
+                  }}
+                >
+                  <span>{m.visibilityPrivate}</span>
+                  <span className="interview-visibility-note">{m.visibilityPrivateNote}</span>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={visibility === 'public'}
+                  data-testid="interview-visibility-public"
+                  className={`interview-template interview-visibility-option ${visibility === 'public' ? 'interview-template-active' : ''}`}
+                  onClick={() => {
+                    setVisibility('public');
+                    touch('visibility');
+                  }}
+                >
+                  <span>{m.visibilityPublic}</span>
+                  <span className="interview-visibility-note">{m.visibilityPublicNote}</span>
+                </button>
+              </div>
+            </div>
             <label className="form-label" htmlFor="interview-address">
               {m.addressLabel}
             </label>
@@ -698,6 +756,7 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
           <PublishedPanel
             event={published.event}
             adminKey={published.adminKey}
+            visibility={published.visibility}
             recoveryAvailable={recoveryAvailable}
             onDone={onDone}
           />
@@ -791,9 +850,10 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
 const PublishedPanel: React.FC<{
   event: FiestaEvent;
   adminKey: string | null;
+  visibility: EventVisibility;
   recoveryAvailable: boolean;
   onDone: (slug: string) => void;
-}> = ({ event: initialEvent, adminKey, recoveryAvailable, onDone }) => {
+}> = ({ event: initialEvent, adminKey, visibility, recoveryAvailable, onDone }) => {
   const { locale } = useI18n();
   const m = useMessages(interviewCatalog);
   const [event, setEvent] = useState(initialEvent);
@@ -850,6 +910,12 @@ const PublishedPanel: React.FC<{
         <h2>{m.finalAddressTitle}</h2>
         <p className="interview-address" data-testid="interview-public-url">
           {guestUrl}
+        </p>
+      </section>
+      <section aria-label={m.finalVisibilityTitle} data-testid="interview-final-visibility">
+        <h2>{m.finalVisibilityTitle}</h2>
+        <p className="interview-hint" data-testid="interview-final-visibility-text">
+          {visibility === 'public' ? m.finalVisibilityPublic : m.finalVisibilityPrivate}
         </p>
       </section>
       <EventQrCards guestUrl={guestUrl} adminUrl={adminUrl} />

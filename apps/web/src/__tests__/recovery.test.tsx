@@ -84,7 +84,7 @@ describe('recuperacion en el navegador', () => {
 
   it('sin proveedor no ofrece el formulario y el cliente no adjunta la clave en lo publico', async () => {
     render(<OrganizerRecoveryView available={false} />);
-    expect(screen.getByText(/no esta disponible/i)).toBeTruthy();
+    expect(screen.getByText(/no está disponible/i)).toBeTruthy();
     expect(screen.queryByText(/terceros/i)).toBeNull();
     expect(screen.queryByLabelText('Correo verificado')).toBeNull();
 
@@ -124,7 +124,7 @@ describe('recuperacion en el navegador', () => {
       delivery: 'accepted',
     });
     render(<RecoveryEmailCard slug="casa-uno" available />);
-    expect(await screen.findByText('Sin correo de recuperacion')).toBeTruthy();
+    expect(await screen.findByText('Sin correo de recuperación')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Correo del organizador'), { target: { value: 'fiesta-test@example.test' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar correo' }));
     expect(await screen.findByText(/no confirma que haya llegado a la bandeja/i)).toBeTruthy();
@@ -132,7 +132,7 @@ describe('recuperacion en el navegador', () => {
 
     cleanup();
     render(<RecoveryEmailCard slug="casa-uno" available={false} />);
-    expect(screen.getByText(/no esta disponible/i)).toBeTruthy();
+    expect(screen.getByText(/no está disponible/i)).toBeTruthy();
     expect(screen.queryByLabelText('Correo del organizador')).toBeNull();
   });
 
@@ -237,7 +237,7 @@ describe('recuperacion en el navegador', () => {
 
     await arrive(`/recover#t=${THIRD}`);
     expect(screen.queryByText(/Correo guardado para/)).toBeNull();
-    expect(screen.queryByText(/quedo verificado/)).toBeNull();
+    expect(screen.queryByText(/quedó verificado/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Confirmar enlace' })).toBeTruthy();
     expect(consume).toHaveBeenCalledTimes(2);
 
@@ -358,7 +358,7 @@ describe('recuperacion en el navegador', () => {
     fireEvent.change(screen.getByLabelText('Identificador de la invitación'), { target: { value: 'casa-uno' } });
     fireEvent.change(screen.getByLabelText('Correo verificado'), { target: { value: 'fiesta-test@example.test' } });
     fireEvent.click(screen.getByRole('button', { name: 'Solicitar enlace' }));
-    expect(await screen.findByText('Si el correo esta verificado para esa invitación, recibirás instrucciones.')).toBeTruthy();
+    expect(await screen.findByText('Si el correo está verificado para esa invitación, recibirás instrucciones.')).toBeTruthy();
     expect(screen.queryByText(/resultado es el mismo/i)).toBeNull();
     expect(screen.queryByText(/terceros/i)).toBeNull();
   });

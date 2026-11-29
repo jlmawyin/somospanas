@@ -476,7 +476,7 @@ export function enrichWizardExtrasForProposal(
   locale: Locale,
   explicitStyle?: InvitationCardStyle,
 ): EnrichedWizardExtras {
-  const combined = `${proposal.title} ${rawSentence} ${proposal.location ?? ''} ${(proposal.includes ?? []).join(' ')}`.trim();
+  const combined = `${proposal.title ?? ''} ${rawSentence} ${proposal.location ?? ''} ${(proposal.includes ?? []).join(' ')}`.trim();
   const style = explicitStyle ?? inferStyleFromText(combined, proposal.template);
   const theme = themeForInvitationStyle(proposal.template, style);
   const isReunion = style === 'reencuentro' || style === 'elegante' || style === 'retro';
@@ -516,8 +516,8 @@ export function enrichWizardExtrasForProposal(
   } else {
     description =
       locale === 'en'
-        ? `We are getting together for "${proposal.title}" at ${proposal.location ?? 'our confirmed spot'}! The share covers ${incSummary} so everyone can enjoy without hassle. Confirm your attendance and pay your share with PayPal.`
-        : `¡Nos juntamos para "${proposal.title}" en ${proposal.location ?? 'nuestro punto de encuentro'}! La cuota cubre ${incSummary} para que todos disfrutemos sin complicaciones. Confirma tu asistencia y paga tu parte con PayPal.`;
+        ? `We are getting together for "${proposal.title ?? ''}" at ${proposal.location ?? 'our confirmed spot'}! The share covers ${incSummary} so everyone can enjoy without hassle. Confirm your attendance and pay your share with PayPal.`
+        : `¡Nos juntamos para "${proposal.title ?? ''}" en ${proposal.location ?? 'nuestro punto de encuentro'}! La cuota cubre ${incSummary} para que todos disfrutemos sin complicaciones. Confirma tu asistencia y paga tu parte con PayPal.`;
   }
 
   let foodStyle = '';
