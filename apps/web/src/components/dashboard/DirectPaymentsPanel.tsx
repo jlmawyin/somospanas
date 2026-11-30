@@ -7,18 +7,30 @@
  */
 import React, { useState } from 'react';
 import { Check } from 'lucide-react';
-import { PAYMENT_METHODS_MAX, type GuestListMode } from '@fiestapay/shared';
-import type { FiestaEvent, Guest } from '../../types';
+import { PAYMENT_METHODS_MAX, defaultThemeFor, type GuestListMode } from '@fiestapay/shared';
+import type { Dashboard, EventInput, FiestaEvent, Guest } from '../../types';
 import { api } from '../../api/client';
-import { useMessages } from '../../i18n/I18nContext';
+import { useI18n, useMessages } from '../../i18n/I18nContext';
 import { dashboardCatalog } from '../../i18n/messages/organizerDashboard';
+import { createEventCatalog } from '../../i18n/messages/organizerCreate';
+import {
+  buildEventInput,
+  dollars,
+  plusHours,
+  toLocalInput,
+  type EventFormFields,
+} from '../events/event-form-model';
 
 interface DirectPaymentsPanelProps {
   slug: string;
   event: FiestaEvent;
   guests: Guest[];
+  /** NAP-U18b: montos en centavos calculados por el servidor; solo reuniones `none`. */
+  totals?: Dashboard['directPaymentTotals'];
   onEvent: (event: FiestaEvent) => void;
   onGuests: (guests: Guest[]) => void;
+  /** NAP-U18b: recarga el dashboard para que los montos del servidor se actualicen. */
+  onRefresh?: () => void;
   onShowToast: (type: 'success' | 'error' | 'info' | 'warning', message: string, title?: string) => void;
 }
 
@@ -26,19 +38,58 @@ export const DirectPaymentsPanel: React.FC<DirectPaymentsPanelProps> = ({
   slug,
   event,
   guests,
+  totals,
   onEvent,
   onGuests,
+  onRefresh,
   onShowToast,
 }) => {
   const m = useMessages(dashboardCatalog);
+  const formMessages = useMessages(createEventCatalog);
+  const { formatMoney } = useI18n();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [payText, setPayText] = useState(event.paymentMethods ?? '');
   const [mode, setMode] = useState<GuestListMode>(event.guestList ?? 'private');
   const [saving, setSaving] = useState(false);
 
   const rows = guests.filter((guest) => !guest.removedAt);
-  const declared = rows.filter((guest) => guest.paidDeclaredAt).length;
+  const declared = rows.filter((guest) => guest.paidDeclaredAt && !guest.paidConfirmedAt).length;
   const confirmed = rows.filter((guest) => guest.paidConfirmedAt).length;
+
+  /**
+   * NAP-U18b: el PUT exige el evento completo. Se reutiliza el mismo constructor
+   * de la edición del panel y solo se sustituyen los dos campos de pagos.
+   */
+  const buildFullInput = (): EventInput | null => {
+    const startsAt = toLocalInput(new Date(event.startsAt));
+    const fields: EventFormFields = {
+      template: event.template,
+      title: event.title,
+      description: event.description,
+      organizerName: event.organizerName ?? '',
+      theme: event.theme ?? defaultThemeFor(event.template).key,
+      meal: event.meal,
+      startsAt,
+      endsAt: event.endsAt ? toLocalInput(new Date(event.endsAt)) : plusHours(startsAt, 4),
+      location: event.location,
+      includes: event.includes,
+      priceDollars: dollars(event.priceCents),
+      capacity: event.capacity === null ? '' : String(event.capacity),
+      goalDollars: dollars(event.goalCents),
+      minimumDollars: dollars(event.minimumCents),
+      agenda: event.agenda,
+      accessCode: '',
+      accessTouched: false,
+      deadlineLocal: event.fundingDeadlineAt ? toLocalInput(new Date(event.fundingDeadlineAt)) : '',
+      deadlineTouched: false,
+    };
+    const built = buildEventInput(
+      fields,
+      { isEdit: true, isLegacy: event.fundingStatus === 'legacy' },
+      formMessages,
+    );
+    return built.ok ? built.payload : null;
+  };
 
   const togglePaid = async (guest: Guest): Promise<void> => {
     if (busyId) return;
@@ -46,8 +97,9 @@ export const DirectPaymentsPanel: React.FC<DirectPaymentsPanelProps> = ({
     try {
       const res = await api.confirmGuestPaid(slug, guest.id, !guest.paidConfirmedAt);
       onGuests(guests.map((item) => (item.id === guest.id ? res.guest : item)));
+      onRefresh?.();
     } catch (err: unknown) {
-      onShowToast('error', err instanceof Error && err.message ? err.message : m.paidConfirmFail, m.moderationTitle);
+      onShowToast('error', err instanceof Error && err.message ? err.message : m.paidConfirmFail, m.directPaymentsTitle);
     } finally {
       setBusyId(null);
     }
@@ -55,10 +107,16 @@ export const DirectPaymentsPanel: React.FC<DirectPaymentsPanelProps> = ({
 
   const saveSettings = async (): Promise<void> => {
     if (saving) return;
+    const full = buildFullInput();
+    if (!full) {
+      onShowToast('error', m.paidConfirmFail, m.directPaymentsTitle);
+      return;
+    }
     setSaving(true);
     try {
       const clean = payText.trim();
       const res = await api.updateEvent(slug, {
+        ...full,
         paymentMethods: clean ? clean.slice(0, PAYMENT_METHODS_MAX) : null,
         guestList: mode,
       });
@@ -80,6 +138,18 @@ export const DirectPaymentsPanel: React.FC<DirectPaymentsPanelProps> = ({
       <p data-testid="direct-payments-totals" style={{ fontSize: '0.875rem', fontWeight: 700, margin: '0 0 0.75rem' }}>
         {m.paidTotals(declared, confirmed)}
       </p>
+      {totals ? (
+        <p
+          data-testid="direct-payments-money-totals"
+          style={{ fontSize: '0.875rem', fontWeight: 700, margin: '0 0 0.75rem' }}
+        >
+          {m.paidMoneyTotals(
+            formatMoney(totals.confirmedCents),
+            formatMoney(totals.declaredCents),
+            formatMoney(totals.expectedCents),
+          )}
+        </p>
+      ) : null}
       <ul style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', listStyle: 'none', padding: 0, margin: '0 0 1rem' }}>
         {rows.map((guest) => {
           const isConfirmed = Boolean(guest.paidConfirmedAt);
@@ -91,6 +161,12 @@ export const DirectPaymentsPanel: React.FC<DirectPaymentsPanelProps> = ({
               style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.875rem' }}
             >
               <strong>{guest.name}</strong>
+              <span
+                data-testid={`direct-payment-amount-${guest.id}`}
+                style={{ color: 'var(--color-ink-muted)' }}
+              >
+                {m.guestAmount(formatMoney(event.priceCents * (1 + guest.companions)))}
+              </span>
               {isDeclared && !isConfirmed ? (
                 <span className="badge badge-yellow">{m.paidDeclaredBadge}</span>
               ) : null}
