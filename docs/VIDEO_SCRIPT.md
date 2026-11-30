@@ -2,44 +2,44 @@
 
 Format: screen recording with the Napster avatar visible, English voice-over and English on-screen captions. Keep each shot moving; no slide deck. Times are targets.
 
-## 0:00–0:20 — Hook
+**Before recording:** warm the guide once with a short video session, then reload. The first session after a pause takes about 35 seconds; a warm one about 5 seconds. This keeps the recorded greeting prompt and shows the product, not a cold start.
 
-**Show:** quick cuts of the avatar greeting on the root, the creator interview, and a guest invitation on a meetup subdomain.
+## 0:00–0:15 — Hook
+
+**Show:** quick cuts of the three greetings — public on the root, creator in the interview, guest on a meetup subdomain — then the **Publish** and **I already paid** buttons.
 
 **Say (EN):** “Group plans get lost in chat. Somos Panas gives every group its own space and every meetup its own address — with a Napster avatar that welcomes people by face and voice.”
 
-## 0:20–0:55 — Public greeting, root
+## 0:15–0:45 — Public greeting with face and voice
 
-**Show:** `https://somospanas.com` in English. Toggle day and night. Start the avatar with video and voice. It introduces itself as Elena Navarro, offers public events and highlights an allowed control.
+**Show:** `https://somospanas.com` in English. Toggle day and night. Press **Meet Somos Panas**; the avatar appears with photo, voice and captions. Ask “What is Somos Panas?” and let it answer from knowledge.
 
-**Say (EN):** “This is Elena, the default Somos Panas avatar. She is not called ‘Pana’ — pana means friend in Ecuador. She explains the site, shows public events and points to the next step; I decide and press.”
+**Say (EN):** “This is Elena, the default Somos Panas guide. She is not called ‘Pana’ — pana means friend in Ecuador. She introduces the product, answers questions and highlights the next step; I decide and press.”
 
-**Show:** captions, microphone state and “Powered by Napster”.
+## 0:45–1:30 — Creator greeting, one sentence, recommended avatar
 
-## 0:55–1:45 — Creator greeting, interview and avatar suggestion
+**Show:** from the same window, say “I want to create a dinner on 12 December at 8 at my place, 10 people, 20 dollars each.” The draft fills several fields at once. Then show the optional **How to pay** text, private/participatory choice and the **Recommended for your meetup** badge from `recommendAvatarId`.
 
-**Show:** `https://somospanas.com/create`. Start the creator avatar. Answer the six questions one at a time: type, date, time, place, headcount and share. After the type, show the highlighted suggestions from `suggest_avatars`; choose a different avatar. Show `fill_event_draft` highlighting the active section and the avatar asking “Does that look right? Shall I continue?”.
+**Say (EN):** “The creator interview opens in the same window. One sentence is enough: she fills the date, place, headcount and share together. She asks how I get paid, whether the list is private or participatory, and recommends a host avatar from the catalog. I choose who receives my guests — or keep Elena.”
 
-**Say (EN):** “The avatar asks one question at a time and fills the draft as we talk. When she knows the meetup type, she suggests avatars by tag. I can choose who will receive my guests, or keep Elena. I review everything and press Publish myself.”
+**Show:** review, then press **Publish** yourself.
 
-**Show:** the `published` system message, the final address, the administrator QR warning and the optional recovery email.
+**Say (EN):** “I review the invitation and press Publish myself. She never does it for me.”
 
-**Say (EN):** “After I publish, she reminds me to save the administrator QR and offers an optional recovery email.”
+## 1:30–2:05 — Guest greeting, How to pay and I already paid
 
-## 1:45–2:25 — Guest greeting, meetup subdomain
+**Show:** open `https://cumpledemaria.somospanas.com`. Start the guest avatar; it greets by the event name. Join, confirm attendance, open **How to pay** with the organizer’s plain-text methods, press **I already paid**. Cut to the organizer panel and press **Mark payment received**. If the meetup is participatory, show **Who is coming** with confirmed payments only.
 
-**Show:** open `https://cumpledemaria.somospanas.com`. Start the guest avatar. It greets the guest by the event name and shows the invitation. For a new meetup, show “Cuota por persona” as a collection among friends and finish on **Confirm attendance**.
+**Say (EN):** “The guest gets a third greeting at the meetup’s own address. The organizer writes how to pay; the guest pays directly and presses I already paid. That is a notice, not a verified payment: the organizer presses Mark payment received. Somos Panas never touches the money or charges a fee.”
 
-**Say (EN):** “The guest arrives at the meetup’s own address. The avatar greets them by the event name. New meetups use a collection among friends, with no online checkout; the last step is simply Confirm attendance. The old FiestaPay address now redirects to somospanas.com.”
+## 2:05–2:35 — Deferred greeting and reports
 
-## 2:25–2:50 — Wow: a photo avatar
+**Show:** the animated photo and notice while video connects, then the greeting once the face is visible. Open **Something wrong? Send a report**, show the statuses (`readyAudio`, `readyVideo`, `greeting.sent`) and the confirmation.
 
-**Show:** organizer panel, upload a photo with consent, enter the first name, show the generating state, then the guest page received by that face. If it is still generating, show the general avatar continuing to work.
+**Say (EN):** “With deferred video the server returns the greeting instead of speaking before the face exists. The web sends it when video is ready, when it fails, or after forty seconds. The first start measured about thirty-five seconds; warm, about five. A consented report sends the conversation and statuses, deleted after fourteen days.”
 
-**Say (EN):** “An organizer can add their own photo with consent. When the Napster companion is ready, the photo avatar receives the guests. The photo is deleted from our database after generation.”
+## 2:35–3:00 — Architecture and close
 
-## 2:50–3:00 — Architecture in ten seconds
+**Show:** the Mermaid flow: browser → Fastify → `POST /public/agents/{id}/connections` → single-use token → Napster Web SDK → implicit tools → UI. Then the 26-avatar catalog and the AI disclosure.
 
-**Show:** the Mermaid flow: browser → Fastify → `POST /public/agents/{id}/connections` → single-use token → Web SDK → implicit tools → UI.
-
-**Say (EN):** “The server keeps the Napster key and creates the connection. The browser gets only a short-lived token. Nine closed tools prepare the next step, and the person always makes the final click.”
+**Say (EN):** “The server keeps the Napster key and creates the connection; the browser gets only a short-lived token. Nine closed tools prepare the next step, and the person always makes the final click. Somos Panas was built by AI agents under Jorge’s direction.”

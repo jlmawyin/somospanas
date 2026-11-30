@@ -302,7 +302,12 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
         </header>
       ),
       hero: (
-        <section className="portal-hero portal-wrap" id="portal-section-hero" data-testid="portal-hero">
+        <section
+          // NAP-U16: creando, la guía sube primero en celular (orden CSS).
+          className={createOpen ? 'portal-hero portal-wrap portal-hero-creating' : 'portal-hero portal-wrap'}
+          id="portal-section-hero"
+          data-testid="portal-hero"
+        >
           <div className="portal-hero-copy">
             {createOpen ? (
               <>

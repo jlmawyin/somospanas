@@ -18,6 +18,7 @@ import type { AvatarLang, AvatarSessionResponse, AvatarVisitor } from '@fiestapa
 import { AvatarSessionError, api } from '../../api/client';
 import { createAvatarToolRouter, type AvatarToolRouter } from './toolRouter';
 import { clearCreateIntent, consumeCreateIntent, peekCreateIntent } from './sessionIntent';
+import { installSdkNoScrollFocus } from './sdk-focus-guard';
 import { createAvatarDiagnostics, type AvatarDiagnostics } from './avatar-diagnostics';
 
 export type NapsterSessionStatus = 'idle' | 'connecting' | 'live' | 'text' | 'fallback';
@@ -720,6 +721,9 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
       return;
     }
     let cancelled = false;
+    // NAP-U15: los focus() del SDK (permiso de micro, cambios de estado) no
+    // desplazan la página; el foco se sigue moviendo (lectores de pantalla).
+    const uninstallFocusGuard = installSdkNoScrollFocus(container);
 
     const toFallback = (next: NapsterFallbackReason): void => {
       if (cancelled) return;
@@ -925,6 +929,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     // pagehide (este último pasa por stop/onPageHide pero ejecuta el mismo código).
     return () => {
       cancelled = true;
+      uninstallFocusGuard();
       readyRef.current = false;
       clearGreetingTimer();
       // NAP-U11: al pasar a texto la sesión sigue; el cierre final lo manda el chat.

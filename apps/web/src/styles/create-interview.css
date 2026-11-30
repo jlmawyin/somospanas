@@ -40,6 +40,19 @@
   }
 }
 
+/* NAP-U16: la guía acompaña al formulario en su columna (dos columnas);
+ * apilado, la guía ya va primero en el DOM y la mini la sigue. */
+.interview-avatar {
+  position: sticky;
+  top: 12px;
+}
+
+@media (max-width: 860px) {
+  .interview-avatar {
+    position: static;
+  }
+}
+
 /* Fila de avatares. */
 .interview-picker {
   background: var(--color-surface, #fff);

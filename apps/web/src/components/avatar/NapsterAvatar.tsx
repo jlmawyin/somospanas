@@ -6,7 +6,7 @@
  * inline o el chat solo arrancan tras un clic. El visitante lo decide el
  * servidor; la vista solo aporta `eventSlug`/`eventTitle` cuando hay evento.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { AvatarLang } from '@fiestapay/shared';
 import '@touchcastllc/napster-companion-api/styles';
 import '../../styles/napster-avatar.css';
@@ -17,6 +17,8 @@ import { useNapsterSession, type NapsterSessionStatus } from './useNapsterSessio
 import { createAvatarToolRouter, type AvatarToolRouter } from './toolRouter';
 import { markCreateIntent } from './sessionIntent';
 import { AVATAR_OPEN_EVENT, tryClaimAvatarOpen } from './avatar-open';
+import { isFullyOnScreen } from '../../guide/scroll-visibility';
+import { guidePrefersReducedMotion } from '../../guide/showOnScreen';
 import {
   AVATAR_REPORT_OPEN_EVENT,
   captionsToTranscript,
@@ -131,6 +133,11 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   const page = lang as LocaleKey;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const captionsRef = useRef<HTMLOListElement | null>(null);
+  // NAP-U16: la mini guía acoplada. El observador mira el lugar original; al
+  // acoplar, el lugar reserva el alto para no mover el contenido (U15).
+  const dockHostRef = useRef<HTMLDivElement | null>(null);
+  const dockCardRef = useRef<HTMLElement | null>(null);
+  const [docked, setDocked] = useState(false);
   const [draft, setDraft] = useState('');
   // NAP-U12: el video reproduce de verdad (evento playing o videoWidth > 0).
   // El estado `live` llega con el aviso del SDK, a veces antes del primer
@@ -229,6 +236,80 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     const list = captionsRef.current;
     if (list) list.scrollTop = list.scrollHeight;
   }, [captions]);
+
+  // NAP-U16: qué tarjeta se puede acoplar (video o texto). En reposo y en el
+  // recorrido fijo no hay sesión que mantener a la vista. `text` cubre también
+  // «Conectando el chat…» (texto aún sin socket), el estado de la prueba
+  // visual; no depende de `textReady`.
+  const dockKey = status === 'text' ? 'text' : status === 'connecting' || status === 'live' ? 'live' : null;
+
+  // NAP-U16: si la tarjeta sale de la vista con sesión activa, se acopla como
+  // mini guía con el MISMO nodo (solo clases CSS: el SDK no se mueve ni se
+  // reinicia). El lugar original reserva su alto: acoplar no desplaza (U15).
+  useEffect(() => {
+    const host = dockHostRef.current;
+    if (!dockKey || !host || typeof IntersectionObserver !== 'function') {
+      setDocked(false);
+      return;
+    }
+    try {
+      host.style.height = '';
+    } catch {
+      // Sin reserva legible, el observador la fija al acoplar.
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          setDocked(false);
+          try {
+            host.style.height = '';
+          } catch {
+            // La reserva se limpia al volver; si falla, el flujo la absorbe.
+          }
+          return;
+        }
+        try {
+          const card = dockCardRef.current;
+          const height = card instanceof HTMLElement ? card.offsetHeight : 0;
+          if (height > 0) host.style.height = `${height}px`;
+        } catch {
+          // Sin medida, la mini se acopla igual sobre el flujo.
+        }
+        setDocked(true);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(host);
+    return () => {
+      observer.disconnect();
+      try {
+        host.style.height = '';
+      } catch {
+        // La limpieza nunca rompe la tarjeta.
+      }
+    };
+  }, [dockKey]);
+
+  /** NAP-U16: la persona toca la mini y vuelve a la tarjeta completa. */
+  const backToCard = useCallback((): void => {
+    const host = dockHostRef.current;
+    if (!host) return;
+    try {
+      host.scrollIntoView({ block: 'nearest', behavior: guidePrefersReducedMotion() ? 'auto' : 'smooth' });
+    } catch {
+      // La vuelta es cortesía; la mini sigue a la vista.
+    }
+  }, []);
+
+  /** NAP-U16: tocar la mini vuelve; los botones (micro, terminar) no vuelven. */
+  const onDockedClick = (event: React.MouseEvent): void => {
+    if (!docked) return;
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    if (target?.closest('button')) return;
+    backToCard();
+  };
 
   // NAP-U12: sin sesión no hay video que esperar; al reiniciar se espera otra vez.
   useEffect(() => {
@@ -407,9 +488,14 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
       if (!tryClaimAvatarOpen()) return;
       startRef.current();
       try {
-        document
-          .querySelector('[data-testid="napster-avatar"],[data-testid="napster-avatar-fallback"]')
-          ?.scrollIntoView({ block: 'start' });
+        // NAP-U15: un solo desplazamiento inicial, y solo si la tarjeta no
+        // se ve entera; con 'nearest' la ventana apenas se mueve.
+        const card = document.querySelector(
+          '[data-testid="napster-avatar"],[data-testid="napster-avatar-fallback"]',
+        );
+        if (card instanceof HTMLElement && !isFullyOnScreen(card)) {
+          card.scrollIntoView({ block: 'nearest' });
+        }
       } catch {
         // El scroll es cortesía; la sesión ya arrancó.
       }
@@ -524,8 +610,23 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
 
   if (status === 'text') {
     return (
-      <section className="napster-card" data-testid="napster-avatar-text" aria-labelledby="napster-chat">
+      <div ref={dockHostRef} className="napster-dock-host" data-testid="napster-dock-host">
+      <section
+        ref={dockCardRef}
+        className={docked ? 'napster-card napster-docked' : 'napster-card'}
+        data-testid="napster-avatar-text"
+        aria-labelledby={docked ? undefined : 'napster-chat'}
+        aria-label={docked ? texts.liveGuide : undefined}
+        onClick={onDockedClick}
+      >
         <h2 id="napster-chat">{texts.textTitle}</h2>
+        <img
+          src={sessionPhoto ?? previewUrl ?? DEFAULT_AVATAR_PREVIEW_URL}
+          alt=""
+          aria-hidden="true"
+          data-testid="napster-mini-face"
+          className="napster-mini-face"
+        />
         <p className="napster-consent">{textReady ? texts.textHint : texts.textConnecting}</p>
         <ol className="napster-chat-list" aria-live="polite" data-testid="napster-avatar-messages">
           {textMessages.map((message) => (
@@ -587,7 +688,20 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
         <p className="napster-powered" data-testid="napster-powered">
           {texts.poweredBy}
         </p>
+        <button
+          type="button"
+          className="napster-btn napster-btn-secondary napster-dock-back"
+          data-testid="napster-dock-back"
+          aria-label={texts.dockBackLabel}
+          onClick={(event) => {
+            event.stopPropagation();
+            backToCard();
+          }}
+        >
+          {texts.dockBack}
+        </button>
       </section>
+      </div>
     );
   }
 
@@ -603,7 +717,15 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   const showVoiceOnly = videoFailed && (status === 'connecting' || status === 'live');
 
   return (
-    <section className="napster-card" data-testid="napster-avatar-live" aria-labelledby="napster-session">
+    <div ref={dockHostRef} className="napster-dock-host" data-testid="napster-dock-host">
+    <section
+      ref={dockCardRef}
+      className={docked ? 'napster-card napster-docked' : 'napster-card'}
+      data-testid="napster-avatar-live"
+      aria-labelledby={docked ? undefined : 'napster-session'}
+      aria-label={docked ? texts.liveGuide : undefined}
+      onClick={onDockedClick}
+    >
       <h2 id="napster-session" className="napster-status">
         {showConnecting ? connectingLabel : texts.liveLabel}
       </h2>
@@ -623,27 +745,30 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
           {texts.voiceOnly}
         </p>
       ) : null}
-      {showConnecting ? (
-        <div className="napster-connecting">
-          <div
-            className="napster-progress"
-            role="progressbar"
-            aria-live="polite"
-            aria-label={connectingLabel}
-            data-testid="napster-avatar-progress"
-          >
-            <span className="napster-spinner" aria-hidden="true" />
-          </div>
-          <button
-            type="button"
-            className="napster-btn napster-btn-secondary"
-            data-testid="napster-avatar-text-early"
-            onClick={session.readInstead}
-          >
-            {texts.preferReading}
-          </button>
+      {/* NAP-U15: la fila reserva su alto cuando el video ya se ve
+          (visibility oculta sin desmontar); el paso a video no mueve nada. */}
+      <div
+        className={showConnecting ? 'napster-connecting' : 'napster-connecting napster-connecting-hidden'}
+        aria-hidden={showConnecting ? undefined : true}
+      >
+        <div
+          className="napster-progress"
+          role="progressbar"
+          aria-live="polite"
+          aria-label={connectingLabel}
+          data-testid="napster-avatar-progress"
+        >
+          <span className="napster-spinner" aria-hidden="true" />
         </div>
-      ) : null}
+        <button
+          type="button"
+          className="napster-btn napster-btn-secondary"
+          data-testid="napster-avatar-text-early"
+          onClick={session.readInstead}
+        >
+          {texts.preferReading}
+        </button>
+      </div>
       <div className="napster-mic" aria-live="polite">
         <button
           type="button"
@@ -704,7 +829,20 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
       <p className="napster-powered" data-testid="napster-powered">
         {texts.poweredBy}
       </p>
+      <button
+        type="button"
+        className="napster-btn napster-btn-secondary napster-dock-back"
+        data-testid="napster-dock-back"
+        aria-label={texts.dockBackLabel}
+        onClick={(event) => {
+          event.stopPropagation();
+          backToCard();
+        }}
+      >
+        {texts.dockBack}
+      </button>
     </section>
+    </div>
   );
 };
 

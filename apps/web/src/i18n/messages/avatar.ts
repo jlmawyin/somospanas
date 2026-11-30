@@ -105,6 +105,10 @@ export const avatarCatalog = defineCatalog({
     preparingWith: (name: string) => `${name} se está preparando. La primera vez puede tardar hasta 40 segundos.`,
     preparing: 'Tu guía se está preparando. La primera vez puede tardar hasta 40 segundos.',
     preparingMeanwhile: 'Mientras tanto, puedes ir llenando tu invitación.',
+    // NAP-U16: nombre accesible de la mini guía y vuelta a la tarjeta.
+    liveGuide: 'Guía en vivo',
+    dockBack: 'Volver',
+    dockBackLabel: 'Volver a la guía completa',
   },
   en: {
     // NAP-U1: igual que en español, sin «pana» como nombre.
@@ -202,5 +206,9 @@ export const avatarCatalog = defineCatalog({
     preparingWith: (name: string) => `${name} is getting ready. The first time can take up to 40 seconds.`,
     preparing: 'Your guide is getting ready. The first time can take up to 40 seconds.',
     preparingMeanwhile: 'Meanwhile, you can start filling in your invitation.',
+    // NAP-U16: accessible name of the mini guide and way back to the card.
+    liveGuide: 'Live guide',
+    dockBack: 'Back',
+    dockBackLabel: 'Back to the full guide',
   },
 });

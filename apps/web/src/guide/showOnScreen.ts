@@ -21,6 +21,7 @@ import {
 } from '@fiestapay/shared';
 import type { DraftEventProposal } from '../lib/draft-proposal';
 import { guideStepFor } from './step-preview';
+import { isFullyOnScreen } from './scroll-visibility';
 
 /** Se dispara sync tras validar, antes de pintar la navegación. */
 export const GUIDE_ACTION_EVENT = 'fiestapay:guide-action' as const;
@@ -395,7 +396,8 @@ export async function showOnScreen(
     // Marked step wrappers scroll in the overlay: on mobile that means heading
     // alignment plus preview instead of a competing centered scroll.
     const step = guideStepFor(element) !== null;
-    if (!step) {
+    // NAP-U15: lo que ya se ve entero no desplaza; el resaltado sigue.
+    if (!step && !isFullyOnScreen(element)) {
       try {
         element.scrollIntoView({
           block: 'center',
@@ -457,7 +459,8 @@ export async function showOnScreen(
     };
   }
   const step = guideStepFor(element) !== null;
-  if (!step) {
+  // NAP-U15: lo que ya se ve entero no desplaza; el resaltado sigue.
+  if (!step && !isFullyOnScreen(element)) {
     try {
       element.scrollIntoView({
         block: 'center',
