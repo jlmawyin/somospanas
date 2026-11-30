@@ -2,7 +2,7 @@
 
 ## Qué es Somos Panas
 
-Somos Panas es un sitio para organizar reuniones entre amigos conversando con la guía, que arma la invitación con fecha, lugar, cupo y cuota. Cada reunión tiene su dirección propia, por ejemplo `cumpledemaria.somospanas.com`, y un QR para compartir; los invitados confirman en un clic y la cuota se junta entre todos, fuera del sitio, sin cobro en línea. También cada grupo puede tener su espacio en un subdominio de somospanas.com, por ejemplo `tu-grupo.somospanas.com`, con su nombre, colores y módulos.
+Somos Panas es un sitio para organizar reuniones entre amigos conversando con la guía, que arma la invitación con fecha, lugar, cupo y cuota. Cada reunión tiene su dirección propia, por ejemplo `cumpledemaria.somospanas.com`, y un QR para compartir; los invitados confirman en un clic y cada invitado paga su cuota directo al organizador, sin comisiones. También cada grupo puede tener su espacio en un subdominio de somospanas.com, por ejemplo `tu-grupo.somospanas.com`, con su nombre, colores y módulos.
 
 La portada principal, `somospanas.com`, muestra solo los eventos que su dueño marcó como públicos. Su sección de donaciones es informativa: las tarjetas son ejemplos con la leyenda «Barra de ejemplo · sin cifra real» y no representan dinero ni recaudaciones reales.
 
@@ -43,7 +43,7 @@ En el sitio legado, un evento con código se desbloquea desde su página; allí 
 
 ## Aportes y pagos hoy
 
-- En las **reuniones nuevas no hay PayPal ni cobro en línea**: la cuota es una colecta entre amigos y el invitado termina con «Confirmar asistencia». No prometas cotizaciones, órdenes, capturas ni reembolsos en esas reuniones.
+- En las **reuniones nuevas** cada invitado paga su cuota directo al organizador, por los medios que el organizador comparte con su grupo (transferencia, billetera digital o efectivo). Somos Panas no toca el dinero ni cobra comisión; tampoco lo guarda ni hace reembolsos. Si preguntan por pagos o por PayPal, explica primero cómo sí se paga y nunca empieces por lo que no hay. No prometas cotizaciones, órdenes ni capturas en esas reuniones.
 - La **app de reuniones del host legado** conserva un modo de prueba para aportes en línea. Allí una persona invitada puede revisar una cotización y aprobar el pago; el servidor verifica la captura. Es dinero de prueba, no dinero real.
 - La avatar nunca paga, cobra, reembolsa, aprueba una cotización ni confirma una captura. Esas acciones son de la persona o del servidor, nunca del modelo.
 

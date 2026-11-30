@@ -18,9 +18,10 @@ import { adminKeyFor } from '../api/admin-key';
 import { SiteLogo } from '../components/brand/SiteLogo';
 import { ThemeToggle } from '../components/theme/ThemeToggle';
 import { AvatarSpotlight } from '../components/portal/AvatarSpotlight';
-import { NapsterAvatar } from '../components/avatar/NapsterAvatar';
+import { DEFAULT_AVATAR_PREVIEW_URL, NapsterAvatar } from '../components/avatar/NapsterAvatar';
 import type { NapsterSessionStatus } from '../components/avatar/useNapsterSession';
 import { pickDefaultGuideAvatar, type DefaultGuide } from '../components/avatar/defaultGuide';
+import { preloadAvatarAssets, scheduleAvatarPreload } from '../components/avatar/avatar-preload';
 import { openAvatar } from '../components/avatar/avatar-open';
 import { markCreateIntent } from '../components/avatar/sessionIntent';
 import { PORTAL_CREATE_OPEN_EVENT } from '../components/avatar/portal-create';
@@ -179,6 +180,19 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
     };
   }, []);
 
+  // NAP-U13: precarga sin sesión cuando el navegador está libre; nunca pide token ni micrófono.
+  const guidePhotoRef = useRef<string | null>(null);
+  guidePhotoRef.current = guide?.previewUrl ?? null;
+  useEffect(() => {
+    scheduleAvatarPreload(() => guidePhotoRef.current ?? DEFAULT_AVATAR_PREVIEW_URL);
+  }, []);
+  useEffect(() => {
+    if (guide?.previewUrl) preloadAvatarAssets(guide.previewUrl);
+  }, [guide]);
+  const warmAvatar = useCallback(() => {
+    preloadAvatarAssets(guide?.previewUrl ?? DEFAULT_AVATAR_PREVIEW_URL);
+  }, [guide]);
+
   // NAP-U2: el body acompaña al tema solo en la raíz (tokens.css lo tiñe).
   useEffect(() => {
     try {
@@ -320,6 +334,8 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
                       className="portal-btn-gold"
                       data-testid="portal-hero-create"
                       onClick={handleCreateClick}
+                      onMouseEnter={warmAvatar}
+                      onFocus={warmAvatar}
                     >
                       {pick(botonCrear, lang)}
                     </button>
@@ -330,6 +346,8 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
                       className="portal-btn-secondary"
                       data-testid="portal-hero-meet"
                       onClick={() => setConocerActivo(true)}
+                      onMouseEnter={warmAvatar}
+                      onFocus={warmAvatar}
                     >
                       {pick(botonConocer, lang)}
                     </button>
@@ -353,6 +371,7 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
               <NapsterAvatar
                 previewUrl={guide?.previewUrl}
                 guideName={guide?.guideName}
+                inlineCreateOpen={createOpen}
                 onSessionApi={(apiState) => {
                   sessionApiRef.current = apiState;
                 }}

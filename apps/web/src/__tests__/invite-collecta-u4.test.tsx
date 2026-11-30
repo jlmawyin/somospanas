@@ -80,7 +80,7 @@ describe('invitación sin PayPal (NAP-U4)', () => {
     expect(screen.queryByText(/PayPal/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Generar pago/i })).not.toBeInTheDocument();
     expect(screen.getByText(/se arregla en grupo/i)).toBeInTheDocument();
-    expect(screen.getByText(/se arregla entre todos, fuera del sitio/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/directo al organizador/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('button', { name: 'Confirmar asistencia' })).toBeInTheDocument();
     expect(getQuote).not.toHaveBeenCalled();
   });

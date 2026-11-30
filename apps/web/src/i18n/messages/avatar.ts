@@ -101,6 +101,10 @@ export const avatarCatalog = defineCatalog({
       'La persona eligió crear su reunión; la entrevista está abierta en pantalla. Empieza por el tipo de reunión y usa fill_event_draft; si ya dio varios datos, llénalos juntos.',
     // NAP-U12b: el video falló pero la sesión sigue con audio.
     voiceOnly: 'Solo voz por ahora',
+    // NAP-U13: a los 8 s sin video, la espera sigue viva y avisa el tope.
+    preparingWith: (name: string) => `${name} se está preparando. La primera vez puede tardar hasta 40 segundos.`,
+    preparing: 'Tu guía se está preparando. La primera vez puede tardar hasta 40 segundos.',
+    preparingMeanwhile: 'Mientras tanto, puedes ir llenando tu invitación.',
   },
   en: {
     // NAP-U1: igual que en español, sin «pana» como nombre.
@@ -194,5 +198,9 @@ export const avatarCatalog = defineCatalog({
       'The person chose to create their gathering; the interview is open on screen. Start with the gathering type and use fill_event_draft; if they already gave several details, fill them together.',
     // NAP-U12b: video failed but the session goes on with audio.
     voiceOnly: 'Voice only for now',
+    // NAP-U13: at 8 s with no video, the wait stays alive and names the cap.
+    preparingWith: (name: string) => `${name} is getting ready. The first time can take up to 40 seconds.`,
+    preparing: 'Your guide is getting ready. The first time can take up to 40 seconds.',
+    preparingMeanwhile: 'Meanwhile, you can start filling in your invitation.',
   },
 });

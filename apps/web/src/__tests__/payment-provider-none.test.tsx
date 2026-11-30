@@ -54,7 +54,7 @@ describe('UI invitado sin procesador', () => {
   it('PayPalSection no carga PayPal JS ni muestra el contenedor del botón', () => {
     render(<PayPalSection {...paypalBase} />);
     expect(loadScriptMock).not.toHaveBeenCalled();
-    expect(screen.getByText(/Cobro en línea no disponible en este sitio/i)).toBeInTheDocument();
+    expect(screen.getByText('Cuota directo al organizador')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /PayPal/i })).not.toBeInTheDocument();
   });
 
@@ -140,7 +140,7 @@ describe('UI invitado sin procesador', () => {
         onCancelOrError={noop}
       />,
     );
-    expect(screen.getByText(/Cobro en línea no disponible en este sitio/i)).toBeInTheDocument();
+    expect(screen.getByText('Cuota directo al organizador')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Generar pago/i })).not.toBeInTheDocument();
   });
 
@@ -155,7 +155,7 @@ describe('UI invitado sin procesador', () => {
         onlineCheckout={false}
       />,
     );
-    expect(screen.getByText(/Cobro en línea no disponible en este sitio/i)).toBeInTheDocument();
+    expect(screen.getByText('Cuota directo al organizador')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Generar pago/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });

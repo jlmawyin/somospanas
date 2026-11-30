@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useLayoutEffect, useRef, useMemo } from 'react';
 import { siteAllowsPayPalCheckout } from '@fiestapay/shared';
-import { NapsterAvatar } from '../components/avatar/NapsterAvatar';
+import { DEFAULT_AVATAR_PREVIEW_URL, NapsterAvatar } from '../components/avatar/NapsterAvatar';
+import { scheduleAvatarPreload } from '../components/avatar/avatar-preload';
 import { Check, MapPin, QrCode } from 'lucide-react';
 import type { FiestaEvent, Guest, Quote, OrderResult, Capabilities, RsvpStatus, AgendaItem } from '../types';
 import { api, ApiError } from '../api/client';
@@ -91,6 +92,10 @@ export const PublicInviteView: React.FC<PublicInviteViewProps> = ({
   }, [capabilities, event?.paymentProvider]);
   // NAP-U4: en una reunión sin procesador la cuota es una colecta y no hay PayPal.
   const collectaMode = (event?.paymentProvider ?? capabilities?.paymentProvider) === 'none';
+  // NAP-U13: precarga sin sesión cuando el navegador está libre.
+  useEffect(() => {
+    scheduleAvatarPreload(() => DEFAULT_AVATAR_PREVIEW_URL);
+  }, []);
   useLayoutEffect(() => {
     scopeVersion.current += 1;
     return () => { scopeVersion.current += 1; };

@@ -7,6 +7,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import type { Pool } from '../src/db/pool.js';
 import { createNapsterClient } from '../src/napster/client.js';
+import { buildInitialSpeech } from '../src/napster/profile.js';
 import { sha256 } from '../src/lib/ids.js';
 import { testConfig } from './harness.js';
 
@@ -218,6 +219,70 @@ describe('POST /api/avatar-session (NAP-F2)', () => {
     await app.close();
   });
 
+  it('NAP-S12: en video omite initialSpeech y devuelve greeting para los 3 visitantes y 2 idiomas', async () => {
+    const casos = [
+      { visitor: 'public' as const, payload: {}, host: ROOT_HOST, origin: ROOT_ORIGIN, event: eventRow() },
+      {
+        visitor: 'creator' as const,
+        payload: { intent: 'create' },
+        host: LEGACY_HOST,
+        origin: LEGACY_ORIGIN,
+        event: eventRow(),
+      },
+      {
+        visitor: 'guest' as const,
+        payload: { eventSlug: 'fiesta-privada' },
+        host: LEGACY_HOST,
+        origin: LEGACY_ORIGIN,
+        event: eventRow({ access_code_hash: null }),
+      },
+    ];
+    for (const lang of ['es', 'en'] as const) {
+      for (const caso of casos) {
+        const fake = successfulFetch('conn-video');
+        vi.stubGlobal('fetch', fake);
+        const app = await appWith(fakePool(caso.event));
+        const response = await post(app, '/api/avatar-session', { lang, ...caso.payload }, caso.host, caso.origin);
+        expect(response.statusCode).toBe(200);
+        const body = response.json<{ visitor: string; greeting?: string }>();
+        expect(body.visitor).toBe(caso.visitor);
+        const esperado = buildInitialSpeech({
+          visitor: caso.visitor,
+          lang,
+          avatarFirstName: 'Elena',
+          ...(caso.visitor === 'guest' ? { eventTitle: 'Fiesta privada' } : {}),
+        });
+        expect(body.greeting).toBe(esperado);
+        const enviado = JSON.parse(String((fake.mock.calls[0]![1] as RequestInit).body)) as Record<string, unknown>;
+        expect(enviado).not.toHaveProperty('initialSpeech');
+        expect(enviado.channelType).toBe('webrtc');
+        await app.close();
+      }
+    }
+  });
+
+  it('NAP-S12: en texto la conexión lleva initialSpeech y la respuesta no trae greeting', async () => {
+    for (const lang of ['es', 'en'] as const) {
+      const socketUrl = 'https://ws.napster.test/session?token=abc';
+      const token = Buffer.from(JSON.stringify({ url: socketUrl })).toString('base64');
+      const fake = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+        jsonResponse(200, { token, connection: { id: 'conn-text' } }),
+      );
+      vi.stubGlobal('fetch', fake);
+      const app = await appWith(fakePool());
+      const response = await post(app, '/api/avatar-session', { lang, mode: 'text' });
+      expect(response.statusCode).toBe(200);
+      expect(response.json<Record<string, unknown>>()).not.toHaveProperty('greeting');
+      const enviado = JSON.parse(String((fake.mock.calls[0]![1] as RequestInit).body)) as {
+        initialSpeech?: string;
+      };
+      expect(enviado.initialSpeech).toBe(
+        buildInitialSpeech({ visitor: 'public', lang, avatarFirstName: 'Elena' }),
+      );
+      await app.close();
+    }
+  });
+
   it('NAP-S1: un avatarId válido usa sus agentes y devuelve el nombre de la avatar', async () => {
     const fake = successfulFetch();
     vi.stubGlobal('fetch', fake);
@@ -228,13 +293,18 @@ describe('POST /api/avatar-session (NAP-F2)', () => {
     const body = response.json<{
       avatar: { id: string; firstName: string; previewUrl: string };
       agent: string;
+      greeting?: string;
     }>();
     expect(body.avatar).toMatchObject({ id: 'elena', firstName: 'Elena' });
     expect(body.avatar.previewUrl).toMatch(/^https:\/\//);
     expect(body.agent).toBe('default');
-    const sent = JSON.parse(String((fake.mock.calls[0]![1] as RequestInit).body)) as { initialSpeech: string };
-    expect(sent.initialSpeech).toContain('Elena');
-    expect(sent.initialSpeech).not.toContain('soy Pana');
+    // NAP-S12: en video el saludo viaja en la respuesta, no en la conexión.
+    expect(body.greeting).toContain('Elena');
+    expect(body.greeting).not.toContain('soy Pana');
+    const sent = JSON.parse(String((fake.mock.calls[0]![1] as RequestInit).body)) as {
+      initialSpeech?: string;
+    };
+    expect(sent.initialSpeech).toBeUndefined();
     await app.close();
   });
 
@@ -291,12 +361,16 @@ describe('POST /api/avatar-session (NAP-F2)', () => {
     const body = response.json<{
       agent: string;
       avatar: { id: string; firstName: string; previewUrl: null };
+      greeting?: string;
     }>();
     expect(body.agent).toBe('custom');
     expect(body.avatar).toEqual({ id: 'event', firstName: 'Ana', previewUrl: null });
     expect(String(fake.mock.calls[0]![0])).toContain('/agents/agent-event-es/connections');
-    const sent = JSON.parse(String((fake.mock.calls[0]![1] as RequestInit).body)) as { initialSpeech: string };
-    expect(sent.initialSpeech).toContain('Ana');
+    expect(body.greeting).toContain('Ana');
+    const sent = JSON.parse(String((fake.mock.calls[0]![1] as RequestInit).body)) as {
+      initialSpeech?: string;
+    };
+    expect(sent.initialSpeech).toBeUndefined();
     await app.close();
   });
 
@@ -445,7 +519,6 @@ describe('POST /api/avatar-session (NAP-F2)', () => {
     expect(response.json<{ visitor: string }>().visitor).toBe('guest');
     const body = JSON.parse(String((fake.mock.calls[0]![1] as RequestInit).body)) as {
       externalClientProfile: Record<string, unknown>;
-      initialSpeech: string;
     };
     expect(body.externalClientProfile).toEqual({
       visitorType: 'guest',
@@ -453,8 +526,9 @@ describe('POST /api/avatar-session (NAP-F2)', () => {
       eventTitle: 'Asado del grupo',
       siteName: 'Grupo A',
     });
-    expect(body.initialSpeech).toContain('Asado del grupo');
-    expect(body.initialSpeech).toContain('Grupo A');
+    const saludo = response.json<{ greeting?: string }>().greeting ?? '';
+    expect(saludo).toContain('Asado del grupo');
+    expect(saludo).toContain('Grupo A');
     await app.close();
   });
 
