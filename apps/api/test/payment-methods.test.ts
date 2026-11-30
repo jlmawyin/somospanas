@@ -132,10 +132,15 @@ describeDb('NAP-13 pagos directos y lista participativa', () => {
     return { client, event: creado.event, adminKey: creado.adminKey };
   }
 
-  async function unirse(slug: string, status: 'yes' | 'no' | 'maybe' = 'yes', name = `Invitado ${randomBytes(2).toString('hex')}`) {
+  async function unirse(
+    slug: string,
+    status: 'yes' | 'no' | 'maybe' = 'yes',
+    name = `Invitado ${randomBytes(2).toString('hex')}`,
+    companions = 0,
+  ) {
     const client = new RootClient(app);
     expect((await client.post(`/api/events/${slug}/join`, { name })).statusCode).toBe(200);
-    expect((await client.post(`/api/events/${slug}/rsvp`, { status, companions: 0 })).statusCode).toBe(200);
+    expect((await client.post(`/api/events/${slug}/rsvp`, { status, companions })).statusCode).toBe(200);
     return client;
   }
 
@@ -287,6 +292,49 @@ describeDb('NAP-13 pagos directos y lista participativa', () => {
     const fila = dashboard.guests.find((item) => item.id === guest.id);
     expect(typeof fila?.paidDeclaredAt).toBe('string');
     expect(typeof fila?.paidConfirmedAt).toBe('string');
+  });
+
+  it('NAP-U18b: el dashboard suma pagos directos con acompañantes', async () => {
+    const { client, event } = await crearEvento({ priceCents: 2500 });
+    const ana = await unirse(event.slug, 'yes', 'Ana', 2);
+    const anaGuest = body<{ guest: Guest }>(await ana.get(`/api/events/${event.slug}`)).guest;
+    await ana.post(`/api/events/${event.slug}/paid`);
+    await client.post(`/api/events/${event.slug}/guests/${anaGuest.id}/paid-confirm`, { confirmed: true });
+
+    const beto = await unirse(event.slug, 'yes', 'Beto', 1);
+    await beto.post(`/api/events/${event.slug}/paid`);
+    await unirse(event.slug, 'yes', 'Carla', 0);
+    await unirse(event.slug, 'no', 'Dani', 0);
+
+    const dashboard = body<Dashboard>(await client.get(`/api/events/${event.slug}/dashboard`));
+    expect(dashboard.directPaymentTotals).toEqual({
+      confirmedCents: 7500,
+      declaredCents: 5000,
+      expectedCents: 15000,
+      confirmedCount: 1,
+      declaredCount: 1,
+      expectedPeople: 6,
+    });
+  });
+
+  it('NAP-U18b: sin confirmados los montos confirmados y avisados quedan en 0', async () => {
+    const { client, event } = await crearEvento({ priceCents: 2500 });
+    await unirse(event.slug, 'yes', 'Sin pagar', 1);
+    const dashboard = body<Dashboard>(await client.get(`/api/events/${event.slug}/dashboard`));
+    expect(dashboard.directPaymentTotals).toEqual({
+      confirmedCents: 0,
+      declaredCents: 0,
+      expectedCents: 5000,
+      confirmedCount: 0,
+      declaredCount: 0,
+      expectedPeople: 2,
+    });
+  });
+
+  it('NAP-U18b: una reunión PayPal no trae directPaymentTotals', async () => {
+    const { client, event } = await crearEvento({}, 'legacy');
+    const dashboard = body<Dashboard>(await client.get(`/api/events/${event.slug}/dashboard`));
+    expect(dashboard).not.toHaveProperty('directPaymentTotals');
   });
 
   it('/guest-list: reservada 403, ajeno 403 y solo integrantes con yes', async () => {

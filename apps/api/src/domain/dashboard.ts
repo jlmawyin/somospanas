@@ -1,5 +1,6 @@
 import type {
   Dashboard,
+  DirectPaymentTotals,
   Guest,
   GuestTotals,
   PaymentActivityItem,
@@ -91,6 +92,41 @@ function guestTotalsOf(guests: Guest[]): GuestTotals {
   return { people, paidCents, dueCents };
 }
 
+/**
+ * NAP-U18b: dinero de pagos directos para reuniones `none`, en centavos enteros.
+ * Confirmado y avisado no se suman dos veces; esperado cuenta todos los 'yes'.
+ */
+function directPaymentTotalsOf(guests: Guest[], priceCents: number): DirectPaymentTotals {
+  let confirmedCents = 0;
+  let declaredCents = 0;
+  let expectedCents = 0;
+  let confirmedCount = 0;
+  let declaredCount = 0;
+  let expectedPeople = 0;
+  for (const guest of guests) {
+    const amount = priceCents * (1 + guest.companions);
+    if (guest.paidConfirmedAt) {
+      confirmedCents += amount;
+      confirmedCount += 1;
+    } else if (guest.paidDeclaredAt) {
+      declaredCents += amount;
+      declaredCount += 1;
+    }
+    if (guest.status === 'yes') {
+      expectedCents += amount;
+      expectedPeople += 1 + guest.companions;
+    }
+  }
+  return {
+    confirmedCents,
+    declaredCents,
+    expectedCents,
+    confirmedCount,
+    declaredCount,
+    expectedPeople,
+  };
+}
+
 /** Organizer view. A keyed event accepts only X-Fiesta-Admin-Key, never the session cookie. */
 export async function dashboardFor(
   pool: Pool,
@@ -176,10 +212,15 @@ export async function dashboardFor(
     receivedAt: row.created_at.toISOString(),
   }));
 
+  const eventView = await loadFiestaEvent(pool, eventRow);
+  const directPaymentTotals =
+    eventView.paymentProvider === 'none' ? directPaymentTotalsOf(guests, eventRow.price_cents) : undefined;
+
   return {
-    event: await loadFiestaEvent(pool, eventRow),
+    event: eventView,
     guests,
     guestTotals: guestTotalsOf(guests),
+    ...(directPaymentTotals ? { directPaymentTotals } : {}),
     payments: paymentItems,
     paymentActivity,
     paypalNotifications,

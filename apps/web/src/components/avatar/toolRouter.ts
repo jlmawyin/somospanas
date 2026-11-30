@@ -50,6 +50,13 @@ const SHOW_ON_SCREEN_TARGETS = AVATAR_SHOW_ON_SCREEN_TARGETS as readonly string[
 const LEGACY_UI_TARGETS = UI_TARGET_IDS as readonly string[];
 
 /**
+ * NAP-U18: con la creación en línea montada, el visitante público recibe solo
+ * las tools de escritura del formulario que U12 abrió. No se habilitan
+ * `draft_reminder` ni `open_avatar_settings`, que no pertenecen a la portada.
+ */
+const INLINE_CREATE_TOOLS = ['fill_event_draft', 'suggest_avatars'] as const;
+
+/**
  * Ids raíz de la portada → sección del DOM. NAP-F3: `showOnScreen`/`GuideOverlay`
  * solo aceptan `UI_TARGETS`; los ids raíz de la portada (contrato NAP-F2) se
  * resuelven aquí con scroll a la sección y resaltado propio, sin tocar esos
@@ -159,6 +166,7 @@ function validateToolArgs(
         // NAP-13: medios de pago y lista reservada/participativa.
         if (
           key !== 'title' &&
+          key !== 'template' &&
           key !== 'startsAt' &&
           key !== 'place' &&
           key !== 'description' &&
@@ -171,6 +179,15 @@ function validateToolArgs(
         ) {
           return { ok: false };
         }
+      }
+      if (
+        args.template !== undefined &&
+        (args.template !== 'comida' &&
+          args.template !== 'casa' &&
+          args.template !== 'viaje' &&
+          args.template !== 'evento')
+      ) {
+        return { ok: false };
       }
       if (
         args.step !== undefined &&
@@ -353,6 +370,22 @@ function defaultIsInlineCreateMounted(): boolean {
   }
 }
 
+/**
+ * NAP-U18: la creación está abierta, no terminada. El panel de cierre
+ * (`create-interview-done`) ya no habilita tools de escritura.
+ */
+function defaultCreationModeMounted(): boolean {
+  try {
+    return (
+      document.querySelector(
+        '[data-testid="interview-panel"],[data-testid="create-interview"]',
+      ) instanceof HTMLElement
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Lleva a un selector existente y lo resalta; falso si no está en la página. */
 function flashSelector(selector: string): boolean {
   try {
@@ -386,6 +419,21 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
 
   function visitorTools(): readonly string[] {
     return AVATAR_TOOLS_BY_VISITOR[visitor] as readonly string[];
+  }
+
+  /** NAP-U18: la entrevista en línea montada abre las tools de creación al público. */
+  function inlineCreateOpen(): boolean {
+    if (visitor !== 'public') return false;
+    try {
+      return (deps.isInlineCreateMounted ?? defaultCreationModeMounted)();
+    } catch {
+      return false;
+    }
+  }
+
+  function allowedTools(): readonly string[] {
+    if (!inlineCreateOpen()) return visitorTools();
+    return [...visitorTools(), ...INLINE_CREATE_TOOLS.filter((tool) => !visitorTools().includes(tool))];
   }
 
   /**
@@ -526,6 +574,11 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
    */
   async function fillEventDraft(args: Record<string, unknown>): Promise<AvatarToolOutput> {
     const suggested: DraftEventProposal['suggested'] = [];
+    const template =
+      args.template === 'comida' || args.template === 'casa' || args.template === 'viaje' || args.template === 'evento'
+        ? args.template
+        : 'evento';
+    if (args.template !== undefined) suggested.push('template');
     let title: string | undefined;
     if (typeof args.title === 'string') {
       const clean = args.title.trim().slice(0, 120);
@@ -579,7 +632,7 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
       args.guestList === 'private' || args.guestList === 'participants' ? args.guestList : undefined;
     if (guestList !== undefined) suggested.push('guestList');
     const proposal: DraftEventProposal & { description?: string } = {
-      template: 'evento',
+      template,
       ...(title !== undefined ? { title } : {}),
       ...(date !== undefined ? { date } : {}),
       ...(startTime !== undefined ? { startTime } : {}),
@@ -687,14 +740,9 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
 
   async function run(call: AvatarFunctionCall): Promise<AvatarToolOutput> {
     const name = typeof call.name === 'string' ? call.name : '';
-    // NAP-U12: la guía por defecto de la portada (visitante público) también
-    // llena la entrevista cuando está montada en línea; la persona revisa y
-    // publica igual que en /create. Sin entrevista montada sigue rechazada.
-    const publicInlineFill =
-      name === 'fill_event_draft' &&
-      visitor === 'public' &&
-      (deps.isInlineCreateMounted ?? defaultIsInlineCreateMounted)();
-    if (!visitorTools().includes(name) && !publicInlineFill) return notAllowed();
+    // NAP-U18: el modo de creación en línea se calcula en cada llamada; al
+    // desmontarse la entrevista, las tools vuelven a quedar en not_allowed.
+    if (!allowedTools().includes(name)) return notAllowed();
     let rawArgs: unknown = call.arguments;
     if (typeof rawArgs === 'string') {
       try {

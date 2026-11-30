@@ -4,6 +4,7 @@
  * no se crea ninguna otra marca gráfica.
  */
 import React from 'react';
+import { APP_VERSION_LABEL } from '../../version';
 
 interface SiteLogoProps {
   /** Tamaño del recuadro (barra o pie). */
@@ -39,16 +40,32 @@ export const SiteLogo: React.FC<SiteLogoProps> = ({ size = 'md' }) => {
           <line x1="7" y1="12" x2="17" y2="12" stroke="#FFC85A" strokeWidth="2" strokeDasharray="2 2" />
         </svg>
       </span>
-      <span
-        style={{
-          fontFamily: 'var(--sp-font-display)',
-          fontSize: size === 'md' ? '1.25rem' : '1rem',
-          fontWeight: 900,
-          color: 'var(--sp-color-ink)',
-          lineHeight: 1.1,
-        }}
-      >
-        Somos Panas
+      <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+        <span
+          style={{
+            fontFamily: 'var(--sp-font-display)',
+            fontSize: size === 'md' ? '1.25rem' : '1rem',
+            fontWeight: 900,
+            color: 'var(--sp-color-ink)',
+            lineHeight: 1.1,
+          }}
+        >
+          Somos Panas
+        </span>
+        {/* NAP-U18: versión discreta para identificar el despliegue probado. */}
+        <span
+          data-testid="app-version"
+          style={{
+            fontFamily: 'var(--sp-font-body, inherit)',
+            fontSize: '0.65rem',
+            fontWeight: 700,
+            letterSpacing: '0.03em',
+            lineHeight: 1.2,
+            color: 'var(--sp-color-ink-muted, #4A5D73)',
+          }}
+        >
+          {APP_VERSION_LABEL}
+        </span>
       </span>
     </span>
   );

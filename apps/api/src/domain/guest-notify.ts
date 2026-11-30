@@ -44,13 +44,13 @@ export function guestNoticeEmail(
   const accionEn = kind === 'joined' ? 'confirmed their attendance' : 'said they paid';
   return {
     to,
-    subject: `Nuevo aviso en ${eventTitle} / New notice for ${eventTitle}`,
+    subject: `Nuevo aviso en tu reunión «${eventTitle}» / New notice for your meetup “${eventTitle}”`,
     text: [
-      `Hola: ${guestName} ${accionEs} en "${eventTitle}".`,
+      `Hola: ${guestName} ${accionEs} en tu reunión «${eventTitle}».`,
       'Este aviso no confirma el pago: revísalo en tu panel.',
       'Abre tu panel con tu QR o enlace de administrador.',
       '',
-      `Hello: ${guestName} ${accionEn} for "${eventTitle}".`,
+      `Hello: ${guestName} ${accionEn} for your meetup “${eventTitle}”.`,
       'This notice does not confirm payment: review it in your dashboard.',
       'Open your dashboard with your organizer QR or administrator link.',
     ].join('\n'),

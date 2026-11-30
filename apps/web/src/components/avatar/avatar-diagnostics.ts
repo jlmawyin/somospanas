@@ -10,6 +10,7 @@
  * máximo 5 por sesión; un fallo de envío nunca rompe la sesión ni se muestra.
  */
 import type { AvatarLang, AvatarVisitor } from '@fiestapay/shared';
+import { APP_VERSION_LABEL } from '../../version';
 
 export const AVATAR_REPORTS_URL = '/api/avatar-reports';
 /** Tope del cuerpo según el contrato con el servidor (DSH). */
@@ -284,7 +285,10 @@ export function createAvatarDiagnostics(options: AvatarDiagnosticsOptions): Avat
   let visitor: AvatarVisitor | null = options.visitor ?? null;
   let agent = options.agent ?? null;
   const page = options.page !== undefined ? cleanReportPage(options.page) : currentPage();
-  const events: AvatarDiagnosticEvent[] = [];
+  const events: AvatarDiagnosticEvent[] = [
+    // NAP-U18: la versión viaja como primer estado del diagnóstico y del reporte.
+    { t: 0, type: 'status', name: cleanReportToken(`version:${APP_VERSION_LABEL}`, 'version') },
+  ];
   const errorKindsSent = new Set<string>();
   const pending: Promise<void>[] = [];
   let started = false;

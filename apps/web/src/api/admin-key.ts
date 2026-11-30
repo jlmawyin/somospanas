@@ -26,6 +26,7 @@ export function captureAdminKeyFromLocation(): void {
 }
 
 const guestModeration = /^\/guests\/([^/]+)\/(block|unblock|remove)$/;
+const guestPaidConfirm = /^\/guests\/([^/]+)\/paid-confirm$/;
 const conversationModeration = /^\/moderation\/conversations\/([^/]+)\/(block|unblock)$/;
 const messageDelete = /^\/moderation\/messages\/([^/]+)$/;
 
@@ -55,6 +56,8 @@ function moderationOrganizer(rest: string, verb: string): boolean {
   if (verb === 'POST') {
     const guest = guestModeration.exec(rest);
     if (guest && singleSegment(guest[1] ?? '')) return true;
+    const paid = guestPaidConfirm.exec(rest);
+    if (paid && singleSegment(paid[1] ?? '')) return true;
     const conversation = conversationModeration.exec(rest);
     return conversation !== null && singleSegment(conversation[1] ?? '');
   }
@@ -80,6 +83,7 @@ export function adminHeaderFor(path: string, method: string): string | null {
     (rest === '/organizer-voice/token' && verb === 'POST') ||
     (rest === '/organizer-voice/tool' && verb === 'POST') ||
     (rest === '/reminders/draft' && verb === 'POST') ||
+    (rest === '/guest-list' && verb === 'GET') ||
     moderationOrganizer(rest, verb);
   if (!organizer) return null;
   return adminKeyFor(slug);

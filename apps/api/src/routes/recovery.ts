@@ -79,6 +79,6 @@ export async function registerRecoveryRoutes(app: FastifyInstance, deps: RouteDe
 
   // POST only. Opening the link is a GET of the web page and must not rotate a key.
   app.post('/recovery/consume', async (req): Promise<RecoveryConsumeResult> => {
-    return consumeRecoveryToken(pool, readTokenField(req.body));
+    return consumeRecoveryToken(pool, readTokenField(req.body), email);
   });
 }
