@@ -298,6 +298,17 @@
       }
     },
     {
+      "id": "que-hacen-con-mis-datos",
+      "pregunta": {
+        "es": "¿Qué hacen con mis datos?",
+        "en": "What do you do with my data?"
+      },
+      "respuesta": {
+        "es": "Usamos solo lo necesario para la invitación, las confirmaciones, los avisos de pago, el avatar y la conversación con la guía; no hay publicidad ni venta de datos. Napster procesa la voz, el video, el texto y la foto fuera de Ecuador. 72 horas después de la reunión se borran el título, la descripción, el lugar, el nombre del organizador, los nombres de invitados, los chats y el correo de recuperación; quedan registros técnicos y contables mínimos sin nombres. La foto del avatar se borra al cerrar, en ese borrado de 72 horas o con «Borrar mis datos». Puedes ejercer tus derechos escribiendo a hola@somospanas.com; la Política de privacidad está en el pie.",
+        "en": "We use only what is needed for the invitation, RSVPs, payment notices, the avatar and the conversation with the guide; there is no advertising or data selling. Napster processes voice, video, text and photo outside Ecuador. 72 hours after the meetup, the title, description, place, organizer name, guest names, chats and recovery email are deleted; only minimal technical and accounting records without names remain. The avatar photo is deleted when the meetup closes, in that 72-hour deletion, or with “Delete my data”. You can exercise your rights by writing to hola@somospanas.com; the Privacy Policy is in the footer."
+      }
+    },
+    {
       "id": "privacidad-portada",
       "pregunta": {
         "es": "¿La portada muestra datos de los invitados?",

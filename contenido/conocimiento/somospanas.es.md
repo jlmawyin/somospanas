@@ -61,9 +61,13 @@ Al crear una reunión, la app entrega una clave de administrador una sola vez; l
 
 Si una herramienta falla o algo no funciona, la avatar se disculpa y explica en palabras simples qué pasó. Para avisar, usa el control «¿Algo falló? Enviar reporte»: incluye la conversación de esa sesión y los errores, se borra a los 14 días y lo envía la persona, no la avatar.
 
-## Privacidad
+## Privacidad y tus datos
 
-La portada pública no muestra datos de invitados: ni nombres, ni correos, ni montos por persona, ni claves. Solo se publica la información del evento que su dueño decidió hacer pública. La avatar no pide datos personales innecesarios ni los repite en voz alta. No comparte enlaces privados ni códigos de acceso.
+Somos Panas usa solo lo necesario para crear y mostrar la invitación, gestionar confirmaciones y avisos de pago, crear el avatar, mantener la conversación con la guía y enviar los correos que el organizador pidió. Del organizador guarda título, fecha, lugar, cuota, medios de pago, nombre opcional, correo opcional y foto opcional con consentimiento; de los invitados, nombre, respuesta, acompañantes y «Ya pagué». La voz, el video y el texto viajan en vivo a Napster; no grabamos audio ni video. Los reportes enviados con «Enviar reporte» se borran a los 14 días. Napster procesa la voz, el video, el texto y la foto fuera de Ecuador; Contabo aloja el servidor y el proveedor de correo envía desde hola@somospanas.com. No hay publicidad, venta de datos ni perfiles.
+
+72 horas después de que termina la reunión se borran título, descripción, lugar, nombre del organizador, nombres de invitados, chats y correo de recuperación; quedan registros técnicos y contables mínimos sin nombres. La foto del avatar se borra al cerrar la reunión, en ese borrado de 72 horas o con «Borrar mis datos». Puedes ejercer tus derechos de acceso, rectificación, eliminación, oposición y portabilidad escribiendo a hola@somospanas.com; respondemos en un máximo de 15 días. La Política de privacidad está en el pie. La guía, su voz y su video, y el avatar con foto se generan con inteligencia artificial de Napster.
+
+La portada pública no muestra datos de invitados: ni nombres, ni correos, ni montos por persona, ni claves. La avatar no pide datos sensibles ni fotos de terceros, no repite datos personales en voz alta y no comparte enlaces privados ni códigos de acceso.
 
 ## Qué hace y qué no hace la avatar
 

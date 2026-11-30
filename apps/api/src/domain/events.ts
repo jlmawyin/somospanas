@@ -19,6 +19,12 @@ import { paymentProviderIdForEventId, paymentProviderIdForTenant } from '../paym
 import { isPastRetention, tombstoneEvent } from './retention.js';
 import { chooseEventSubdomain, ROOT_EVENTS_TENANT_SLUG } from './subdomains.js';
 import {
+  deleteEventAvatarLocal,
+  deleteEventAvatarRemote,
+  type EventAvatarRow,
+} from './event-avatars.js';
+import type { NapsterClient } from '../napster/client.js';
+import {
   EVENT_COLUMNS,
   eventForClient,
   eventTotals,
@@ -608,10 +614,14 @@ export async function closeEvent(
   slug: string,
   presentedKey: string | null,
   gate?: EventPortalGate,
+  napsterClient: NapsterClient | null = null,
 ): Promise<FiestaEvent> {
   await portalGate(pool, slug, gate);
-  return withAdmin(pool, slug, presentedKey, async (client, event) => {
+  const avatar: { row: EventAvatarRow | null } = { row: null };
+  const closed = await withAdmin(pool, slug, presentedKey, async (client, event) => {
     if (event.archived) throw gone('Esta invitacion fue archivada por un reinicio de demo');
+    // NAP-S15: al cerrar se va la foto y su avatar; Napster se limpia después del commit.
+    avatar.row = await deleteEventAvatarLocal(client, event.id);
     const { rows } = await client.query<EventRow>(
       `UPDATE events SET closed_at = COALESCE(closed_at, now()) WHERE id = $1 RETURNING ${EVENT_COLUMNS}`,
       [event.id],
@@ -619,6 +629,8 @@ export async function closeEvent(
     if (!event.closed_at) await audit(client, event.id, 'event_closed');
     return await eventForClient(client, rows[0]!, await eventTotals(client, event.id));
   });
+  await deleteEventAvatarRemote(napsterClient, avatar.row);
+  return closed;
 }
 
 /** Locks the event, then tombstones. In-flight money waits on the same row lock and then sees purged. */

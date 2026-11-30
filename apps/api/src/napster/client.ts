@@ -56,6 +56,7 @@ export interface NapsterClient {
   listStockCompanions(query?: { pageSize?: number; pageIndex?: number; search?: string }): Promise<StockCompanionPage>;
   createCompanion(body: Record<string, unknown>): Promise<NapsterCompanion>;
   getCompanion(id: string): Promise<NapsterCompanion>;
+  deleteCompanion(id: string): Promise<void>;
   getAgent(id: string): Promise<NapsterAgent>;
   createAgent(body: Record<string, unknown>): Promise<NapsterAgent>;
   deleteAgent(id: string): Promise<void>;
@@ -204,6 +205,11 @@ export function createNapsterClient(options: NapsterClientOptions): NapsterClien
     async getCompanion(id) {
       const json = await pedirJson(`/public/companions/${encodeURIComponent(id)}`, { method: 'GET' });
       return { ...(json as Record<string, unknown>), id } as NapsterCompanion;
+    },
+
+    async deleteCompanion(id) {
+      const response = await pedir(`/public/companions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!response.ok && response.status !== 404) lanzarPorStatus(response.status, response.headers);
     },
 
     async getAgent(id) {

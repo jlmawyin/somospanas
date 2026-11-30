@@ -40,6 +40,7 @@ import {
 import { requestLocale } from '../lib/locale.js';
 import { ensureSession, readSession, requireSession } from '../lib/session.js';
 import { avatarIsReady, findAvatarById } from '../napster/catalog.js';
+import { createNapsterClient } from '../napster/client.js';
 import type { RouteDeps } from './deps.js';
 
 const DEMO_BUYER_SANDBOX_HOSTS = new Set(['api-m.sandbox.paypal.com', 'api.sandbox.paypal.com']);
@@ -60,6 +61,12 @@ function isSandboxPayPalBaseUrl(raw: string): boolean {
 
 export async function registerCoreRoutes(app: FastifyInstance, deps: RouteDeps): Promise<void> {
   const { pool, config, email } = deps;
+  const napster = config.napster;
+  // NAP-S15: el cierre limpia el avatar del organizador también en Napster.
+  const napsterClient =
+    napster?.enabled && napster.apiKey
+      ? createNapsterClient({ apiKey: napster.apiKey, baseUrl: napster.baseUrl })
+      : null;
 
   app.get('/health', async () => ({ ok: true as const }));
 
@@ -231,7 +238,7 @@ export async function registerCoreRoutes(app: FastifyInstance, deps: RouteDeps):
       const { slug } = parseOr400(slugParamSchema, req.params);
       const session = await readSession(pool, config, req);
       const gate = await resolveEventPortalGate(pool, req, session?.id ?? null);
-      return { event: await closeEvent(pool, slug, presentedAdminKey(req), gate) };
+      return { event: await closeEvent(pool, slug, presentedAdminKey(req), gate, napsterClient) };
     },
   );
 

@@ -5,7 +5,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type { Pool } from '../db/pool.js';
-import type { EventRow } from './read.js';
+import type { EventRow, Queryable } from './read.js';
 import { NapsterError, type NapsterClient } from '../napster/client.js';
 
 // NAP-S3: límite de 15 fotos propias para respetar 100 agentes:
@@ -62,8 +62,8 @@ export function decodeEventAvatarPhoto(photo: string): { mime: 'image/jpeg' | 'i
   return { mime, bytes };
 }
 
-async function fila(pool: Pool, eventId: string): Promise<EventAvatarRow | null> {
-  const { rows } = await pool.query<EventAvatarRow>(
+async function fila(db: Queryable, eventId: string): Promise<EventAvatarRow | null> {
+  const { rows } = await db.query<EventAvatarRow>(
     `SELECT event_id, first_name, photo_mime, photo_token, companion_id, agent_id_es, agent_id_en, status, error
        FROM event_avatars WHERE event_id = $1 LIMIT 1`,
     [eventId],
@@ -79,6 +79,22 @@ async function borrarAgentes(cliente: NapsterClient, row: EventAvatarRow | null)
       await cliente.deleteAgent(id);
     } catch {
       // NAP-F6s: el reemplazo no se bloquea si un agente viejo ya no existe.
+    }
+  }
+}
+
+/**
+ * NAP-S15: borra en Napster los agentes y el companion de la foto. Cada llamada es
+ * independiente y tolerante a fallos; un proveedor caído no impide el borrado local.
+ */
+async function borrarAvatarRemoto(cliente: NapsterClient, row: EventAvatarRow | null): Promise<void> {
+  if (!row) return;
+  await borrarAgentes(cliente, row);
+  if (row.companion_id) {
+    try {
+      await cliente.deleteCompanion(row.companion_id);
+    } catch {
+      // NAP-S15: companion ya borrado o Napster no disponible.
     }
   }
 }
@@ -104,7 +120,7 @@ export async function uploadEventAvatar(
   if ((rows[0]?.n ?? 0) >= MAX_EVENT_AVATARS) throw new EventAvatarLimitError();
 
   const existente = await fila(pool, event.id);
-  await borrarAgentes(cliente, existente);
+  await borrarAvatarRemoto(cliente, existente);
   ultimoPoll.delete(event.id);
 
   const token = randomBytes(32).toString('base64url');
@@ -261,16 +277,31 @@ export async function eventAvatarPhoto(
   return row?.photo_bytes ? { mime: row.photo_mime, bytes: row.photo_bytes } : null;
 }
 
-/** Borra los agentes en Napster (mejor esfuerzo) y la fila; vuelve el avatar general. */
+/** Borra la fila local (y sus bytes) y devuelve lo necesario para limpiar Napster después. */
+export async function deleteEventAvatarLocal(db: Queryable, eventId: string): Promise<EventAvatarRow | null> {
+  const row = await fila(db, eventId);
+  await db.query('DELETE FROM event_avatars WHERE event_id = $1', [eventId]);
+  ultimoPoll.delete(eventId);
+  return row;
+}
+
+/** Limpieza remota de una fila ya tomada; nunca lanza. */
+export async function deleteEventAvatarRemote(
+  cliente: NapsterClient | null,
+  row: EventAvatarRow | null,
+): Promise<void> {
+  if (!cliente || !row) return;
+  await borrarAvatarRemoto(cliente, row);
+}
+
+/** Borra los agentes y el companion en Napster (mejor esfuerzo) y la fila local. */
 export async function deleteEventAvatar(
   pool: Pool,
   cliente: NapsterClient | null,
   eventId: string,
 ): Promise<void> {
-  const row = await fila(pool, eventId);
-  if (cliente) await borrarAgentes(cliente, row);
-  await pool.query('DELETE FROM event_avatars WHERE event_id = $1', [eventId]);
-  ultimoPoll.delete(eventId);
+  const row = await deleteEventAvatarLocal(pool, eventId);
+  await deleteEventAvatarRemote(cliente, row);
 }
 
 /** Agentes base configurados; el llamador comprueba que Napster esté habilitado. */

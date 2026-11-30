@@ -61,9 +61,13 @@ When a meetup is created, the app returns an administrator key once; the person 
 
 If a tool fails or something does not work, the avatar apologizes and explains in simple words what happened. To report it, use the “Something failed? Send report” control: it includes that session's conversation and errors, is deleted after 14 days, and the person sends it, not the avatar.
 
-## Privacy
+## Privacy and your data
 
-The public homepage does not show guest data: no names, emails, per-person amounts, or keys. It only publishes the event information its owner chose to make public. The avatar does not ask for unnecessary personal data or repeat it aloud. It does not share private links or access codes.
+Somos Panas uses only what is needed to create and show the invitation, manage RSVPs and payment notices, create the avatar, keep the conversation with the guide, and send the emails the organizer asked for. From the organizer it stores title, date, place, share, payment methods, optional name, optional email and optional photo with consent; from guests, name, answer, companions and “I already paid”. Voice, video and text travel live to Napster; we do not record audio or video. Reports sent with “Send report” are deleted after 14 days. Napster processes voice, video, text and photo outside Ecuador; Contabo hosts the server and the email provider sends from hola@somospanas.com. There is no advertising, data selling or profiling.
+
+72 hours after the meetup ends, the title, description, place, organizer name, guest names, chats and recovery email are deleted; only minimal technical and accounting records without names remain. The avatar photo is deleted when the meetup closes, in that 72-hour deletion, or with “Delete my data”. You can exercise your rights of access, rectification, erasure, objection and portability by writing to hola@somospanas.com; we answer within 15 days at most. The Privacy Policy is in the footer. The guide, its voice and video, and the photo avatar are generated with Napster artificial intelligence.
+
+The public homepage does not show guest data: no names, emails, per-person amounts, or keys. The avatar does not ask for sensitive data or photos of third parties, does not repeat personal data aloud and does not share private links or access codes.
 
 ## What the avatar does and does not do
 
