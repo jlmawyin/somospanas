@@ -16,7 +16,9 @@ export const legalCatalog = defineCatalog({
     footerPrivacy: 'Política de privacidad',
     consentText:
       'Acepto que Somos Panas y Napster procesen mi foto, voz y video para esta demo, según la Política de privacidad.',
+    consentTitle: 'Tu consentimiento',
     consentContinue: 'Continuar',
+    consentCancel: 'Cancelar',
     privacyUpdated: (fecha: string) => `Actualizado: ${fecha}`,
     privacySwitch: 'Read in English',
     privacyWithdraw: 'Retirar consentimiento',
@@ -44,7 +46,9 @@ export const legalCatalog = defineCatalog({
     footerPrivacy: 'Privacy policy',
     consentText:
       'I agree that Somos Panas and Napster process my photo, voice and video for this demo, as described in the Privacy Policy.',
+    consentTitle: 'Your consent',
     consentContinue: 'Continue',
+    consentCancel: 'Cancel',
     privacyUpdated: (fecha: string) => `Updated: ${fecha}`,
     privacySwitch: 'Leer en español',
     privacyWithdraw: 'Withdraw consent',

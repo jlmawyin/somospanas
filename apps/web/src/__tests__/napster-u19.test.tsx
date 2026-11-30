@@ -26,7 +26,6 @@ import { PrivacyView } from '../views/PrivacyView';
 import { PortalLandingView } from '../views/PortalLandingView';
 import { PublicInviteView } from '../views/PublicInviteView';
 import { CONSENT_KEY } from '../components/avatar/consent';
-import { openAvatar } from '../components/avatar/avatar-open';
 import { privacyHref } from '../lib/privacidad';
 import type { FiestaEvent } from '../types';
 
@@ -36,6 +35,17 @@ vi.mock('@touchcastllc/napster-companion-api', () => ({
 }));
 
 const initMock = vi.mocked(NapsterCompanionApiSdk.init);
+
+// NAP-U19.3: jsdom no implementa showModal/close; espejo mínimo con el
+// atributo open para probar el diálogo modal de consentimiento.
+if (typeof HTMLDialogElement !== 'undefined') {
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement): void {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement): void {
+    this.removeAttribute('open');
+  };
+}
 
 const SESION = {
   token: 'tok-u19',
@@ -165,24 +175,31 @@ describe('aviso de demo en todas las paginas (NAP-U19 pieza 1)', () => {
 });
 
 describe('consentimiento antes de la guia (NAP-U19 pieza 3)', () => {
-  it('sin consentimiento el reposo es la casilla sin marcar y Continuar desactivado', () => {
+  it('sin consentimiento, conversar abre el diálogo con la casilla sin marcar (NAP-U19.3)', () => {
     render(
       <I18nProvider>
         <NapsterAvatar />
       </I18nProvider>,
     );
-    expect(screen.getByTestId('napster-consent-step')).toBeInTheDocument();
+    const dialog = screen.getByTestId('napster-consent-dialog') as HTMLDialogElement;
+    expect(dialog.open).toBe(false);
+    fireEvent.click(screen.getByTestId('napster-avatar-start'));
+    expect(dialog.open).toBe(true);
     const check = screen.getByTestId('napster-consent-check') as HTMLInputElement;
     expect(check.checked).toBe(false);
+    expect(document.activeElement).toBe(check);
     expect(screen.getByTestId('napster-consent-label')).toHaveTextContent(
       'Acepto que Somos Panas y Napster procesen mi foto, voz y video para esta demo, según la Política de privacidad.',
     );
-    expect(screen.getByTestId('napster-consent-policy')).toHaveAttribute('href', '/privacidad');
+    const policy = screen.getByTestId('napster-consent-policy');
+    expect(policy).toHaveAttribute('href', '/privacidad');
+    expect(policy).toHaveAttribute('target', '_blank');
     expect(screen.getByTestId('napster-consent-continue')).toBeDisabled();
     expect(screen.getByTestId('napster-consent-continue')).toHaveTextContent('Continuar');
+    expect(screen.getByTestId('napster-consent-cancel')).toHaveTextContent('Cancelar');
   });
 
-  it('sin consentimiento, «Conoce» monta la tarjeta sin llamar a la API ni al SDK', async () => {
+  it('sin consentimiento, «Conoce» abre el diálogo sin llamar a la API ni al SDK', async () => {
     vi.spyOn(api, 'getPortalEvents').mockResolvedValue({ events: [] });
     vi.spyOn(api, 'getAvatars').mockResolvedValue({ avatars: [] });
     const createSession = vi.spyOn(api, 'createAvatarSession');
@@ -192,7 +209,25 @@ describe('consentimiento antes de la guia (NAP-U19 pieza 3)', () => {
       </I18nProvider>,
     );
     fireEvent.click(screen.getByTestId('portal-hero-meet'));
-    expect(await screen.findByTestId('napster-consent-step')).toBeInTheDocument();
+    const dialog = (await screen.findByTestId('napster-consent-dialog')) as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+    expect(createSession).not.toHaveBeenCalled();
+    expect(initMock).not.toHaveBeenCalled();
+  });
+
+  it('«Cancelar» cierra el diálogo sin guardar ni iniciar (NAP-U19.3)', () => {
+    const createSession = vi.spyOn(api, 'createAvatarSession');
+    render(
+      <I18nProvider>
+        <NapsterAvatar />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByTestId('napster-avatar-start'));
+    const dialog = screen.getByTestId('napster-consent-dialog') as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+    fireEvent.click(screen.getByTestId('napster-consent-cancel'));
+    expect(dialog.open).toBe(false);
+    expect(localStorage.getItem(CONSENT_KEY)).toBeNull();
     expect(createSession).not.toHaveBeenCalled();
     expect(initMock).not.toHaveBeenCalled();
   });
@@ -220,6 +255,7 @@ describe('consentimiento antes de la guia (NAP-U19 pieza 3)', () => {
         <NapsterAvatar />
       </I18nProvider>,
     );
+    fireEvent.click(screen.getByTestId('napster-avatar-start'));
     fireEvent.click(screen.getByTestId('napster-consent-check'));
     expect(screen.getByTestId('napster-consent-continue')).toBeEnabled();
     fireEvent.click(screen.getByTestId('napster-consent-continue'));
@@ -229,7 +265,7 @@ describe('consentimiento antes de la guia (NAP-U19 pieza 3)', () => {
     expect(api.createAvatarSession).toHaveBeenCalled();
   });
 
-  it('el modo texto tambien exige la casilla', async () => {
+  it('el modo texto tambien exige la casilla del diálogo', async () => {
     vi.spyOn(api, 'createAvatarSession').mockResolvedValue({ ...SESION, socketUrl: 'wss://x.test/s' } as never);
     // Socket que nunca abre: el chat queda en «Conectando» sin red real.
     vi.stubGlobal(
@@ -250,56 +286,12 @@ describe('consentimiento antes de la guia (NAP-U19 pieza 3)', () => {
         <NapsterAvatar />
       </I18nProvider>,
     );
-    expect(screen.getByTestId('napster-avatar-read')).toBeDisabled();
-    fireEvent.click(screen.getByTestId('napster-consent-check'));
     fireEvent.click(screen.getByTestId('napster-avatar-read'));
+    expect((screen.getByTestId('napster-consent-dialog') as HTMLDialogElement).open).toBe(true);
+    fireEvent.click(screen.getByTestId('napster-consent-check'));
+    fireEvent.click(screen.getByTestId('napster-consent-continue'));
     expect(await screen.findByTestId('napster-avatar-text')).toBeInTheDocument();
     expect(localStorage.getItem(CONSENT_KEY)).not.toBeNull();
-  });
-
-  it('si «Continuar» queda fuera, el aviso desplaza una vez y enfoca la casilla (NAP-U19.2)', () => {
-    render(
-      <I18nProvider>
-        <NapsterAvatar />
-      </I18nProvider>,
-    );
-    const check = screen.getByTestId('napster-consent-check') as HTMLElement;
-    const cont = screen.getByTestId('napster-consent-continue') as HTMLElement;
-    const rect = (top: number, bottom: number): DOMRect =>
-      ({ top, bottom, left: 8, right: 300, width: 292, height: bottom - top, x: 8, y: top }) as DOMRect;
-    check.getBoundingClientRect = () => rect(100, 130);
-    cont.getBoundingClientRect = () => rect(900, 950);
-    const scrollCheck = vi.fn();
-    const scrollCont = vi.fn();
-    check.scrollIntoView = scrollCheck;
-    cont.scrollIntoView = scrollCont;
-    openAvatar();
-    expect(scrollCont).toHaveBeenCalledTimes(1);
-    expect(scrollCont).toHaveBeenCalledWith({ block: 'nearest' });
-    expect(scrollCheck).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(check);
-  });
-
-  it('si paso y botón ya se ven, el aviso no desplaza pero enfoca la casilla (NAP-U19.2)', () => {
-    render(
-      <I18nProvider>
-        <NapsterAvatar />
-      </I18nProvider>,
-    );
-    const check = screen.getByTestId('napster-consent-check') as HTMLElement;
-    const cont = screen.getByTestId('napster-consent-continue') as HTMLElement;
-    const rect = (top: number, bottom: number): DOMRect =>
-      ({ top, bottom, left: 8, right: 300, width: 292, height: bottom - top, x: 8, y: top }) as DOMRect;
-    check.getBoundingClientRect = () => rect(100, 130);
-    cont.getBoundingClientRect = () => rect(200, 250);
-    const scrollCheck = vi.fn();
-    const scrollCont = vi.fn();
-    check.scrollIntoView = scrollCheck;
-    cont.scrollIntoView = scrollCont;
-    openAvatar();
-    expect(scrollCheck).not.toHaveBeenCalled();
-    expect(scrollCont).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(check);
   });
 
   it('la subida de foto usa el mismo texto de consentimiento', async () => {

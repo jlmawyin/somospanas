@@ -686,6 +686,14 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
       it(`legal U19 ${viewport.etiqueta} en ${tema}: aviso, consentimiento y política AA`, async () => {
         expect(browser).toBeTruthy();
         const page = await browser!.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+        // NAP-U19.3: forense de la intermitencia: errores de consola y página.
+        const fallosConsola: string[] = [];
+        page.on('pageerror', (error) => {
+          fallosConsola.push(`pageerror: ${error instanceof Error ? error.message : String(error)}`);
+        });
+        page.on('console', (mensaje) => {
+          if (mensaje.type() === 'error') fallosConsola.push(`console: ${mensaje.text()}`);
+        });
         try {
           await page.route('**/*', (route) => {
             const url = new URL(route.request().url());
@@ -727,37 +735,36 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
             // En local sin /opt la captura solo vive en el reporte.
           }
 
-          // «Conoce» sin consentimiento: paso con la casilla sin marcar, AA.
+          // NAP-U19.3: «Conoce» sin consentimiento abre el diálogo modal con
+          // la casilla sin marcar: AA y entero en la ventana en ambos tamaños.
           await page.getByTestId('portal-hero-meet').click();
-          await page.getByTestId('napster-consent-step').waitFor({ state: 'visible' });
+          await page.getByTestId('napster-consent-dialog').waitFor({ state: 'visible' });
           expect(await page.getByTestId('napster-consent-check').isChecked()).toBe(false);
           expect(await page.getByTestId('napster-consent-continue').isDisabled()).toBe(true);
           const contrasteCasilla = await medirContrasteU19(page, '[data-testid="napster-consent-label"]');
           expect(contrasteCasilla, `casilla: ${contrasteCasilla.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
-          // NAP-U19.2: en celular la casilla y «Continuar» quedan en la ventana.
-          if (viewport.width < 768) {
-            await page.waitForFunction(
-              () => {
-                const dentro = (sel: string): boolean => {
-                  const el = document.querySelector(sel);
-                  if (!(el instanceof HTMLElement)) return false;
-                  const caja = el.getBoundingClientRect();
-                  return (
-                    caja.top >= 0 &&
-                    caja.left >= 0 &&
-                    caja.bottom <= window.innerHeight &&
-                    caja.right <= window.innerWidth
-                  );
-                };
+          await page.waitForFunction(
+            () => {
+              const dentro = (sel: string): boolean => {
+                const el = document.querySelector(sel);
+                if (!(el instanceof HTMLElement)) return false;
+                const caja = el.getBoundingClientRect();
                 return (
-                  dentro('[data-testid="napster-consent-check"]') &&
-                  dentro('[data-testid="napster-consent-continue"]')
+                  caja.top >= 0 &&
+                  caja.left >= 0 &&
+                  caja.bottom <= window.innerHeight &&
+                  caja.right <= window.innerWidth
                 );
-              },
-              undefined,
-              { timeout: 5000 },
-            );
-          }
+              };
+              return (
+                dentro('[data-testid="napster-consent-dialog"]') &&
+                dentro('[data-testid="napster-consent-continue"]') &&
+                dentro('[data-testid="napster-consent-cancel"]')
+              );
+            },
+            undefined,
+            { timeout: 5000 },
+          );
           try {
             await page.screenshot({ path: join(ARTIFACTS, `u19-consentimiento-${viewport.etiqueta}-${tema}.png`) });
           } catch {
@@ -785,6 +792,27 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
           } catch {
             // En local sin /opt la captura solo vive en el reporte.
           }
+        } catch (error) {
+          // NAP-U19.3: al fallar, captura + url + estado para el director.
+          let extra: string;
+          try {
+            const conteo = await page.locator('[data-testid="privacy-page"]').count();
+            const cuerpo = ((await page.locator('body').textContent()) ?? '').slice(0, 200);
+            extra =
+              `url=${page.url()} privacy-page-count=${conteo} ` +
+              `body=${JSON.stringify(cuerpo)} consola=[${fallosConsola.slice(-8).join(' ## ')}]`;
+          } catch {
+            extra = `url=${page.url()} consola=[${fallosConsola.slice(-8).join(' ## ')}]`;
+          }
+          try {
+            mkdirSync(ARTIFACTS, { recursive: true });
+            await page.screenshot({ path: join(ARTIFACTS, `u19-fallo-${viewport.etiqueta}-${tema}.png`) });
+          } catch {
+            // En local sin /opt la captura solo vive en el reporte.
+          }
+          const enriched = error instanceof Error ? error : new Error(String(error));
+          enriched.message = `legal U19 no pintó (${extra}): ${enriched.message}`;
+          throw enriched;
         } finally {
           await page.unrouteAll({ behavior: 'ignoreErrors' });
           await page.close();

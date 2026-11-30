@@ -710,17 +710,39 @@ html:has(.napster-card.napster-docked) {
   margin: 0;
 }
 
-/* NAP-U19: paso de consentimiento antes de cualquier sesion de la guia. La
- * etiqueta va en tinta (par AA en dia y noche); sin la casilla no hay token,
- * SDK ni microfono. */
-.napster-consent-step {
+/* NAP-U19.3: consentimiento en dialogo modal nativo: el navegador lo centra
+ * en la capa superior (siempre visible, sin scroll), atrapa el foco y Escape
+ * lo cierra. Tinta sobre superficie (par AA en dia y noche); sin la casilla
+ * no hay token, SDK ni microfono. */
+.napster-consent-dialog {
+  border: 1px solid var(--sp-color-border);
+  border-radius: var(--sp-radius-lg);
+  background: var(--sp-color-surface);
+  color: var(--sp-color-ink);
+  padding: var(--sp-space-lg);
+  max-width: min(28rem, calc(100vw - 2rem));
+  box-shadow: var(--sp-shadow-lg);
+}
+
+.napster-consent-dialog::backdrop {
+  background: rgba(10, 25, 48, 0.55);
+}
+
+.napster-consent-dialog h2 {
+  font-family: var(--sp-font-display);
+  color: var(--sp-color-ink);
+  margin: 0 0 var(--sp-space-sm);
+  line-height: var(--sp-line-height-heading);
+}
+
+.napster-consent-row {
   display: flex;
   gap: var(--sp-space-sm);
   align-items: flex-start;
-  margin: var(--sp-space-md) 0 0;
+  margin: 0 0 var(--sp-space-sm);
 }
 
-.napster-consent-step input[type='checkbox'] {
+.napster-consent-row input[type='checkbox'] {
   flex: 0 0 auto;
   width: 1.25rem;
   height: 1.25rem;
@@ -728,20 +750,21 @@ html:has(.napster-card.napster-docked) {
   accent-color: var(--sp-color-blue);
 }
 
-.napster-consent-step label {
+.napster-consent-row label {
   font-size: 1rem;
   line-height: 1.5;
   color: var(--sp-color-ink);
 }
 
-.napster-consent-step a {
+.napster-consent-row a {
   color: var(--sp-color-ink);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-.napster-consent-step input:focus-visible,
-.napster-consent-step a:focus-visible {
+.napster-consent-dialog input:focus-visible,
+.napster-consent-dialog a:focus-visible,
+.napster-consent-dialog button:focus-visible {
   outline: 2px solid var(--sp-color-blue);
   outline-offset: 2px;
 }
