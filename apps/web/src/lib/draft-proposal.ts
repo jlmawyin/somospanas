@@ -32,8 +32,12 @@ export interface DraftEventProposal {
    * escribe la persona en #event-access). Solo viaja cuando es válida.
    */
   visibility?: 'public' | 'private';
+  /** NAP-13: medios de pago en texto plano, escritos por el organizador. */
+  paymentMethods?: string;
+  /** NAP-13: lista reservada (solo el organizador la ve) o participativa. */
+  guestList?: 'private' | 'participants';
   /** Campos que rellenó la avatar, para marcarlos como sugeridos. */
-  suggested: Array<'template' | 'title' | 'meal' | 'date' | 'startTime' | 'durationMinutes' | 'location' | 'includes' | 'headcount' | 'budgetCents' | 'visibility'>;
+  suggested: Array<'template' | 'title' | 'meal' | 'date' | 'startTime' | 'durationMinutes' | 'location' | 'includes' | 'headcount' | 'budgetCents' | 'visibility' | 'paymentMethods' | 'guestList'>;
   source: 'ai' | 'rules';
   /**
    * NAP-U3: sección que la avatar está rellenando (`fill_event_draft` con
@@ -66,7 +70,7 @@ export function isDraftEventProposal(value: unknown): value is DraftEventProposa
   if (!SOURCES.includes(proposal.source as (typeof SOURCES)[number])) return false;
   if (!Array.isArray(proposal.includes)) return false;
   if (!proposal.includes.every((item) => typeof item === 'string')) return false;
-  const optionalStrings = ['meal', 'date', 'startTime', 'location'] as const;
+  const optionalStrings = ['meal', 'date', 'startTime', 'location', 'paymentMethods'] as const;
   for (const key of optionalStrings) {
     const current = proposal[key];
     if (current !== undefined && typeof current !== 'string') return false;
@@ -81,6 +85,14 @@ export function isDraftEventProposal(value: unknown): value is DraftEventProposa
     proposal.visibility !== undefined &&
     proposal.visibility !== 'public' &&
     proposal.visibility !== 'private'
+  ) {
+    return false;
+  }
+  // NAP-13: la lista, si viaja, es del enum cerrado.
+  if (
+    proposal.guestList !== undefined &&
+    proposal.guestList !== 'private' &&
+    proposal.guestList !== 'participants'
   ) {
     return false;
   }

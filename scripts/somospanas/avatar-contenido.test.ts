@@ -283,6 +283,51 @@ describe('contenido de la avatar (NAP-S7)', () => {
     }
   });
 
+  it('NAP-13: la entrevista pide medios de pago y lista participativa', () => {
+    for (const lang of ['es', 'en'] as const) {
+      const texto = AVATAR[lang].instructions as string;
+      expect(texto).toContain('paymentMethods');
+      expect(texto).toContain('guestList');
+      expect(texto).toContain('payment-methods');
+      expect(texto).toContain('paid-button');
+      expect(texto).toContain('guest-list');
+      expect(texto).toMatch(lang === 'es' ? /cómo le pagan/i : /how they will be paid/i);
+      expect(texto).toMatch(lang === 'es' ? /es opcional/i : /it is optional/i);
+      expect(texto).toMatch(
+        lang === 'es' ? /participativa.*reservada/i : /participatory.*private/i,
+      );
+      expect(texto).toMatch(lang === 'es' ? /«Ya pagué»/ : /“I already paid”/);
+    }
+  });
+
+  it('NAP-13: la FAQ y el conocimiento explican «Ya pagué» y la lista', () => {
+    const cuota = PREGUNTAS.preguntas.find((item: { id: string }) => item.id === 'colecta-reunion-nueva') as
+      | { respuesta: Record<string, string> }
+      | undefined;
+    for (const lang of ['es', 'en'] as const) {
+      expect(cuota?.respuesta[lang]).toMatch(lang === 'es' ? /«Ya pagué»/ : /“I already paid”/);
+      expect(cuota?.respuesta[lang]).toMatch(lang === 'es' ? /contacto verificado/i : /verified contact/i);
+      expect(cuota?.respuesta[lang]).toMatch(lang === 'es' ? /pago confirmado/i : /payment confirmed/i);
+    }
+
+    const lista = PREGUNTAS.preguntas.find((item: { id: string }) => item.id === 'lista-participativa') as
+      | { respuesta: Record<string, string> }
+      | undefined;
+    expect(lista).toBeDefined();
+    for (const lang of ['es', 'en'] as const) {
+      expect(lista?.respuesta[lang]).toMatch(lang === 'es' ? /participativa/i : /participatory/i);
+      expect(lista?.respuesta[lang]).toMatch(lang === 'es' ? /reservada/i : /private/i);
+      expect(lista?.respuesta[lang]).toMatch(lang === 'es' ? /pago confirmado/i : /payment confirmed/i);
+    }
+
+    const fuenteEs = readFileSync(join(CONTENIDO, 'conocimiento', 'somospanas.es.md'), 'utf8');
+    const fuenteEn = readFileSync(join(CONTENIDO, 'conocimiento', 'somospanas.en.md'), 'utf8');
+    expect(fuenteEs).toMatch(/## Aportes y pagos hoy[\s\S]*Cómo pagar[\s\S]*«Ya pagué»/);
+    expect(fuenteEn).toMatch(/## Contributions and payments today[\s\S]*How to pay[\s\S]*“I already paid”/);
+    expect(fuenteEs).toMatch(/## Lista de invitados: reservada o participativa/);
+    expect(fuenteEn).toMatch(/## Guest list: private or participatory/);
+  });
+
   it('mantiene idénticas las copias públicas del conocimiento', () => {
     for (const nombre of ['somospanas.es.md', 'somospanas.en.md']) {
       const fuente = readFileSync(join(CONTENIDO, 'conocimiento', nombre), 'utf8');

@@ -57,6 +57,10 @@ export interface EventRow {
   avatar_id?: string | null;
   /** NAP-S8: visibilidad pública o privada (0013). */
   visibility: 'private' | 'public';
+  /** NAP-13: medios de pago en texto plano; null si no se escribieron. */
+  payment_methods: string | null;
+  /** NAP-13: private o participants. */
+  guest_list: 'private' | 'participants';
 }
 
 export interface GuestRow {
@@ -70,16 +74,19 @@ export interface GuestRow {
   /** Present when the row was loaded with GUEST_COLUMNS. Dashboard SQL that omits them leaves these unset. */
   blocked_at?: Date | null;
   removed_at?: Date | null;
+  /** NAP-13: aviso de pago del invitado y confirmación del organizador. */
+  paid_declared_at?: Date | null;
+  paid_confirmed_at?: Date | null;
 }
 
 export const EVENT_COLUMNS = `id, slug, organizer_session_id, generation, archived, title, template, meal,
   description, starts_at, location, includes, agenda, price_cents, capacity, goal_cents, minimum_cents,
   confirmed, created_at, ends_at, closed_at, purged_at, is_demo, admin_key_hash, access_code_hash,
   funding_deadline_at, funding_status, funding_decided_at, funding_basis_cents,
-  organizer_name, theme, subdomain, avatar_id, visibility`;
+  organizer_name, theme, subdomain, avatar_id, visibility, payment_methods, guest_list`;
 
 export const GUEST_COLUMNS =
-  'id, event_id, session_id, name, status, companions, obligation_version, blocked_at, removed_at';
+  'id, event_id, session_id, name, status, companions, obligation_version, blocked_at, removed_at, paid_declared_at, paid_confirmed_at';
 
 const asStringArray = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
@@ -274,6 +281,8 @@ export function toFiestaEvent(
     publicUrl: eventPublicUrl(row.subdomain),
     avatarId: row.avatar_id ?? null,
     visibility: row.visibility,
+    paymentMethods: row.payment_methods ?? null,
+    guestList: row.guest_list ?? 'private',
     ...(paymentProvider ? { paymentProvider } : {}),
   };
 }
@@ -308,6 +317,8 @@ export function toGuestWithPrice(row: GuestRow, priceCents: number, paidCents: n
     // pretend the guest was checked and found unblocked.
     ...(row.blocked_at ? { blockedAt: row.blocked_at.toISOString() } : {}),
     ...(row.removed_at ? { removedAt: row.removed_at.toISOString() } : {}),
+    paidDeclaredAt: row.paid_declared_at ? row.paid_declared_at.toISOString() : null,
+    paidConfirmedAt: row.paid_confirmed_at ? row.paid_confirmed_at.toISOString() : null,
   };
 }
 

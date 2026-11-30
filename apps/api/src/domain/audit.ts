@@ -49,6 +49,9 @@ export type AuditAction =
   | 'guest_blocked'
   | 'guest_unblocked'
   | 'guest_removed'
+  | 'guest_paid_declared'
+  | 'guest_paid_confirmed'
+  | 'guest_paid_confirmation_removed'
   | 'chat_message_deleted';
 
 export const PAYPAL_NOTIFICATION_PREFIX = 'paypal_notification:';

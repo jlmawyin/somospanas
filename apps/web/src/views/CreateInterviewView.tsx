@@ -13,7 +13,7 @@
  * y el resumen al reiniciar.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { AVATAR_TAGS, type AvatarTag } from '@fiestapay/shared';
+import { AVATAR_TAGS, recommendAvatarId, type AvatarTag } from '@fiestapay/shared';
 import { api, type AvatarCatalogItem } from '../api/client';
 import { useI18n, useMessages } from '../i18n/I18nContext';
 import { interviewCatalog } from '../i18n/messages/interview';
@@ -57,6 +57,8 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
   } | null>(null);
   /** NAP-U5: tag de `suggest_avatars`; la fila resalta las de ese tag. */
   const [suggestedTag, setSuggestedTag] = useState<AvatarTag | null>(null);
+  /** NAP-13: anfitriona elegida a mano por el organizador, si ya eligió. */
+  const [pickedId, setPickedId] = useState<string | null>(null);
   /** NAP-U5: resumen del borrador para la nueva avatar al reiniciar. */
   const pendingSummaryRef = useRef<string | null>(null);
   /** NAP-U12: el panel asigna aquí cómo resumir su borrador. */
@@ -109,6 +111,14 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
   const suggestedTagLabel = suggestedTag
     ? (AVATAR_TAGS.find((entry) => entry.id === suggestedTag)?.[locale] ?? null)
     : null;
+  /**
+   * NAP-13: recomendada para la reunión con el tag, en el orden del catálogo.
+   * Si el organizador aún no eligió anfitriona, la recomendada viaja como
+   * anfitriona de la reunión sin cambiar la guía en vivo. Sin tag, no hay
+   * insignia ni propuesta.
+   */
+  const recommendedId = suggestedTag ? recommendAvatarId(avatars, suggestedTag) : null;
+  const hostId = pickedId ?? recommendedId ?? selected?.id ?? null;
 
   const sessionActive = sessionStatus === 'connecting' || sessionStatus === 'live' || sessionStatus === 'text';
 
@@ -133,6 +143,7 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
     // El borrador se conserva: solo se guarda el resumen para la nueva.
     if (sessionActive) pendingSummaryRef.current = draftSummaryRef.current?.() ?? null;
     setSelectedId(id);
+    setPickedId(id);
     // Con sesión en curso la tarjeta reinicia con la nueva elegida.
     setRestartToken((n) => n + 1);
   };
@@ -144,7 +155,7 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
       onCancel={onCancel}
       onShowToast={onShowToast}
       recoveryAvailable={recoveryAvailable}
-      avatarId={selected?.id ?? null}
+      avatarId={hostId}
       notifyPublished={() => sessionApiRef.current?.notifyPublished()}
       draftSummaryRef={draftSummaryRef}
       picker={
@@ -153,6 +164,7 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
           selectedId={selectedId}
           suggestedIds={suggestedIds}
           suggestedTagLabel={suggestedTagLabel}
+          recommendedId={recommendedId}
           sessionActive={sessionActive}
           onSelect={onPickAvatar}
         />

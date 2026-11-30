@@ -61,9 +61,12 @@ describe('GET /api/avatars (NAP-S1)', () => {
           'gender',
           'id',
           'loopUrl',
+          'napsterTags',
           'previewUrl',
           'tags',
         ]);
+        // NAP-13: el campo de etiquetas de Napster viaja siempre, aunque hoy vaya vacío.
+        expect(Array.isArray(entrada.napsterTags)).toBe(true);
       }
       expect(response.body).not.toContain('agentId');
       expect(response.body).not.toContain('companionId');

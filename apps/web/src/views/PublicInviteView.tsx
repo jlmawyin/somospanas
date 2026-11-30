@@ -12,6 +12,8 @@ import { InviteHeroIllustration } from '../components/invite/InviteHeroIllustrat
 import { ThemeScope } from '../components/events/ThemeScope';
 import { TicketCutout } from '../components/common/TicketCutout';
 import { PaymentWizard } from '../components/invite/PaymentWizard';
+import { DirectPaymentCard } from '../components/invite/DirectPaymentCard';
+import { GuestListCard } from '../components/invite/GuestListCard';
 import { QrShareModal } from '../components/dashboard/QrShareModal';
 import { FundingStatusPanel, newGuestActivityBlocked } from '../components/common/FundingStatusPanel';
 import {
@@ -491,6 +493,9 @@ export const PublicInviteView: React.FC<PublicInviteViewProps> = ({
   const paidOrCovered = Boolean(
     guest && guest.status === 'yes' && (quote ? quote.amountCents === 0 : guest.dueCents === 0 && guest.paidCents > 0),
   ) || activeOrder?.status === 'paid';
+  // NAP-13: solo las reuniones nuevas ('none') traen pago directo y lista.
+  const directPayment = collectaMode && !sessionRevoked;
+  const participantsList = event.guestList === 'participants';
   const resolvedCardStyle = resolveInvitationStyle(event.template, theme.key);
 
   return (
@@ -736,6 +741,11 @@ export const PublicInviteView: React.FC<PublicInviteViewProps> = ({
             </p>
           )}
 
+          {directPayment && participantsList && !guest ? (
+            <p role="note" data-testid="participants-notice" style={{ fontSize: '0.875rem', color: 'var(--color-ink-muted)', marginBottom: '1rem' }}>
+              {m.participantsNotice}
+            </p>
+          ) : null}
           <PaymentWizard
             event={event}
             guest={guest}
@@ -761,6 +771,19 @@ export const PublicInviteView: React.FC<PublicInviteViewProps> = ({
             onCancelOrError={handlePaymentCancelOrError}
             collectaMode={collectaMode}
           />
+          {directPayment && guest?.status === 'yes' ? (
+            <DirectPaymentCard
+              slug={slug}
+              paymentMethods={event.paymentMethods}
+              guest={guest}
+              disabled={formsClosed}
+              onPaid={setGuest}
+              onShowToast={onShowToast}
+            />
+          ) : null}
+          {directPayment && participantsList && guest ? (
+            <GuestListCard slug={slug} />
+          ) : null}
         </div>
       </article>
 

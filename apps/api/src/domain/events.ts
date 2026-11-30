@@ -94,8 +94,8 @@ export async function insertEvent(
         `INSERT INTO events (id, slug, tenant_id, organizer_session_id, generation, title, template, meal, description,
            starts_at, ends_at, location, includes, agenda, price_cents, capacity, goal_cents, minimum_cents,
            is_demo, admin_key_hash, access_code_hash, funding_deadline_at, funding_status,
-           organizer_name, theme, subdomain, avatar_id, visibility)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14::jsonb,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)
+           organizer_name, theme, subdomain, avatar_id, visibility, payment_methods, guest_list)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14::jsonb,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30)
          RETURNING ${EVENT_COLUMNS}`,
         [
           newId(),
@@ -126,6 +126,8 @@ export async function insertEvent(
           subdomain,
           input.avatarId ?? null,
           visibility,
+          input.paymentMethods ?? null,
+          input.guestList ?? 'private',
         ],
       );
       return rows[0]!;
@@ -536,7 +538,9 @@ export async function updateEvent(
          goal_cents = $13, minimum_cents = $14,
          access_code_hash = CASE WHEN $15::boolean THEN $16::bytea ELSE access_code_hash END,
          funding_deadline_at = $17, funding_status = $18,
-         organizer_name = $19, theme = $20
+         organizer_name = $19, theme = $20,
+         payment_methods = CASE WHEN $21::boolean THEN $22::text ELSE payment_methods END,
+         guest_list = COALESCE($23::text, guest_list)
        WHERE id = $1
        RETURNING ${EVENT_COLUMNS}`,
       [
@@ -560,6 +564,9 @@ export async function updateEvent(
         terms.status,
         nextName,
         nextTheme,
+        input.paymentMethods !== undefined,
+        input.paymentMethods ?? null,
+        input.guestList ?? null,
       ],
     );
     const updated = rows[0]!;

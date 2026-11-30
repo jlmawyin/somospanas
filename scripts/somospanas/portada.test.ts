@@ -47,7 +47,8 @@ describe('contenido/portada.json (portada NAP-U2)', () => {
     expect(portada.queEs.titulo.en).toBe('What is Somos Panas?');
     expect(portada.queEs.tarjetas).toHaveLength(3);
     expect(portada.queEs.intro.es).toContain('entre amigos');
-    expect(portada.queEs.cierre.es).toContain('Sin cobro en línea');
+    expect(portada.queEs.cierre.es).toContain('directo al organizador');
+    expect(portada.queEs.cierre.en).toContain('pays the organizer directly');
   });
 
   it('trae la muestra con dirección de ejemplo', () => {

@@ -11,6 +11,7 @@ import { useI18n, useMessages } from '../i18n/I18nContext';
 import { dashboardCatalog } from '../i18n/messages/organizerDashboard';
 import { shareCatalog } from '../i18n/messages/share';
 import { GuestGrid } from '../components/dashboard/GuestGrid';
+import { DirectPaymentsPanel } from '../components/dashboard/DirectPaymentsPanel';
 import { PaymentActivityPanel } from '../components/dashboard/PaymentActivityPanel';
 import { EventQrCards } from '../components/share/EventQrCards';
 import { ShareButtons } from '../components/share/ShareButtons';
@@ -511,10 +512,20 @@ export const OrganizerDashboardView: React.FC<OrganizerDashboardViewProps> = ({
       </section>
 
       {isNone ? (
-        <section className="panel" aria-label={m.colectaTitle} data-testid="dashboard-colecta">
-          <h2 style={{ fontSize: '1.15rem', marginBottom: '0.35rem' }}>{m.colectaTitle}</h2>
-          <p style={{ fontSize: '0.875rem', color: 'var(--color-ink-muted)', margin: 0 }}>{m.colectaBody}</p>
-        </section>
+        <>
+          <section className="panel" aria-label={m.colectaTitle} data-testid="dashboard-colecta">
+            <h2 style={{ fontSize: '1.15rem', marginBottom: '0.35rem' }}>{m.colectaTitle}</h2>
+            <p style={{ fontSize: '0.875rem', color: 'var(--color-ink-muted)', margin: 0 }}>{m.colectaBody}</p>
+          </section>
+          <DirectPaymentsPanel
+            slug={slug}
+            event={event}
+            guests={guests}
+            onEvent={(next) => setDashboard((prev) => (prev ? { ...prev, event: next } : prev))}
+            onGuests={(next) => setDashboard((prev) => (prev ? { ...prev, guests: next } : prev))}
+            onShowToast={onShowToast}
+          />
+        </>
       ) : (
         <PaymentActivityPanel
           activity={paymentActivity ?? []}

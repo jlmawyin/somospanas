@@ -167,7 +167,7 @@ describe('sección ¿Qué es Somos Panas? (NAP-U10)', () => {
     expect(within(seccion).getByTestId('portal-que-es-card-0')).toHaveTextContent('Mira las reuniones abiertas');
     expect(within(seccion).getByTestId('portal-que-es-card-1')).toHaveTextContent('fecha, lugar, cupo y cuota');
     expect(within(seccion).getByTestId('portal-que-es-card-2')).toHaveTextContent('confirmas en un clic');
-    expect(within(seccion).getByText(/Sin cobro en línea/)).toBeTruthy();
+    expect(within(seccion).getByText(/sin comisiones/)).toBeTruthy();
   });
 
   it('explica en inglés sin «pana»', () => {

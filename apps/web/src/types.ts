@@ -22,6 +22,9 @@ import {
   RecoveryContactUpdate,
   RecoveryRequestResult,
   RecoveryConsumeResult,
+  GuestListEntry,
+  GuestListMode,
+  GuestListResponse,
   TEMPLATE_LABELS,
   usd,
   fixedQuote,
@@ -51,6 +54,9 @@ export type {
   RecoveryContactUpdate,
   RecoveryRequestResult,
   RecoveryConsumeResult,
+  GuestListEntry,
+  GuestListMode,
+  GuestListResponse,
 };
 
 export { TEMPLATE_LABELS, usd, fixedQuote };
