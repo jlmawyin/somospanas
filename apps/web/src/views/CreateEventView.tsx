@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { CreateInterviewView } from './CreateInterviewView';
 
 interface CreateEventViewProps {
@@ -17,11 +17,28 @@ export const CreateEventView: React.FC<CreateEventViewProps> = ({
   onCancel,
   onShowToast,
   recoveryAvailable = false,
-}) => (
-  <CreateInterviewView
-    onDone={onEventCreated}
-    onCancel={onCancel}
-    onShowToast={onShowToast}
-    recoveryAvailable={recoveryAvailable}
-  />
-);
+}) => {
+  // NAP-U17: el body acompaña al tema como en la portada (allí `portal-body`).
+  useEffect(() => {
+    try {
+      document.body.classList.add('sp-tema-body');
+    } catch {
+      // Sin DOM no hay marco que teñir.
+    }
+    return () => {
+      try {
+        document.body.classList.remove('sp-tema-body');
+      } catch {
+        // El DOM ya se fue con la vista.
+      }
+    };
+  }, []);
+  return (
+    <CreateInterviewView
+      onDone={onEventCreated}
+      onCancel={onCancel}
+      onShowToast={onShowToast}
+      recoveryAvailable={recoveryAvailable}
+    />
+  );
+};

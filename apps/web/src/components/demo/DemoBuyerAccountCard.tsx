@@ -8,7 +8,7 @@ type LoadState = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
 type CopyField = 'email' | 'password';
 
 const CARD_STYLE: React.CSSProperties = {
-  backgroundColor: '#FFFFFF',
+  backgroundColor: 'var(--color-surface)',
   border: '1.5px solid var(--color-border)',
   borderRadius: 'var(--radius-lg)',
   padding: '1rem 1.1rem',
@@ -87,7 +87,7 @@ export const DemoBuyerAccountCard: React.FC = () => {
       {loadState === 'idle' || loadState === 'error' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'flex-start' }}>
           {loadState === 'error' ? (
-            <p role="alert" style={{ margin: 0, fontSize: '0.85rem', color: 'var(--color-coral)' }}>
+            <p role="alert" style={{ margin: 0, fontSize: '0.85rem', color: 'var(--color-coral-hover)' }}>
               {m.loadError}
             </p>
           ) : null}
@@ -122,7 +122,7 @@ export const DemoBuyerAccountCard: React.FC = () => {
                   aria-label={m.emailAria}
                   autoComplete="off"
                   spellCheck={false}
-                  style={{ flex: '1 1 220px', minWidth: 0, padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
+                  style={{ flex: '1 1 220px', minWidth: 0, padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', color: 'var(--color-ink)', backgroundColor: 'var(--color-surface)' }}
                 />
                 <button
                   type="button"
@@ -145,7 +145,7 @@ export const DemoBuyerAccountCard: React.FC = () => {
                   aria-label={m.passwordAria}
                   autoComplete="off"
                   spellCheck={false}
-                  style={{ flex: '1 1 220px', minWidth: 0, padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)' }}
+                  style={{ flex: '1 1 220px', minWidth: 0, padding: '0.5rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-sm)', color: 'var(--color-ink)', backgroundColor: 'var(--color-surface)' }}
                 />
                 <button
                   type="button"

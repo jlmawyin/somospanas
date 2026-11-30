@@ -131,6 +131,22 @@ export const OrganizerDashboardView: React.FC<OrganizerDashboardViewProps> = ({
     setModerationById(Object.fromEntries(list.map((guest) => [guest.id, guest])));
   }, []);
 
+  // NAP-U17: el body acompaña al tema como en la portada (allí `portal-body`).
+  useEffect(() => {
+    try {
+      document.body.classList.add('sp-tema-body');
+    } catch {
+      // Sin DOM no hay marco que teñir.
+    }
+    return () => {
+      try {
+        document.body.classList.remove('sp-tema-body');
+      } catch {
+        // El DOM ya se fue con la vista.
+      }
+    };
+  }, []);
+
   useEffect(() => {
     const version = ++requestVersion.current;
     setDashboard(null);
@@ -367,7 +383,7 @@ export const OrganizerDashboardView: React.FC<OrganizerDashboardViewProps> = ({
       {/* Top Header Card */}
       <div
         style={{
-          backgroundColor: '#FFFFFF',
+          backgroundColor: 'var(--color-surface)',
           borderRadius: 'var(--radius-xl)',
           border: '1.5px solid var(--color-border)',
           padding: '1.5rem',

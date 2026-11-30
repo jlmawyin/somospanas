@@ -363,7 +363,7 @@ export const CreateEventForm: React.FC<CreateEventFormProps> = ({
       {/* SVG Preview Card */}
       <div className="theme-scope" data-theme={selectedTheme.key} style={{ ...themeCssVars(selectedTheme), borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1px solid var(--color-border)' }}>
         <TemplateCover template={template} height="130px" accent={selectedTheme.accent} />
-        <p className="theme-phrase" style={{ margin: '0.75rem 1rem' }}>{themePhrase(selectedTheme.key, locale)}</p>
+        <p className="theme-phrase" style={{ margin: '0.75rem 1rem', color: 'var(--theme-ink)' }}>{themePhrase(selectedTheme.key, locale)}</p>
       </div>
 
       <div className="form-group">
@@ -407,7 +407,7 @@ export const CreateEventForm: React.FC<CreateEventFormProps> = ({
       <div
         style={{
           backgroundColor: validationError ? 'var(--color-coral-tint)' : 'transparent',
-          color: 'var(--color-coral)',
+          color: 'var(--color-ink)',
           border: validationError ? '1px solid var(--color-coral)' : '1px solid transparent',
           padding: validationError ? '0.75rem' : '0',
           borderRadius: 'var(--radius-md)',
@@ -772,7 +772,7 @@ export const CreateEventForm: React.FC<CreateEventFormProps> = ({
       {reviewedPayload ? (
         <section className="publish-review" aria-label={m.reviewAria} style={themeCssVars(selectedTheme)}>
           <h3 style={{ margin: 0 }}>{m.reviewTitle}</h3>
-          <p className="theme-phrase" style={{ fontSize: '1.15rem' }}>{themePhrase(selectedTheme.key, locale)}</p>
+          <p className="theme-phrase" style={{ fontSize: '1.15rem', color: 'var(--theme-ink)' }}>{themePhrase(selectedTheme.key, locale)}</p>
           {activePublish?.datesSuggested ? (
             <p>{m.reviewDatesSuggested}</p>
           ) : (

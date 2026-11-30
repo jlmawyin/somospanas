@@ -159,7 +159,8 @@ p, span, li, input, textarea, select, button {
   gap: 0.35rem;
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--color-ink-muted);
+  /* NAP-U17: el encabezado sigue al tema en todas las vistas. */
+  color: var(--sp-color-ink-muted);
   white-space: nowrap;
 }
 
@@ -167,9 +168,9 @@ p, span, li, input, textarea, select, button {
   font-family: var(--font-body);
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--color-ink);
-  background-color: var(--color-surface);
-  border: 1.5px solid var(--color-border);
+  color: var(--sp-color-ink);
+  background-color: var(--sp-color-surface);
+  border: 1.5px solid var(--sp-color-border);
   border-radius: var(--radius-md);
   padding: 0.35rem 0.4rem;
   max-width: 8.5rem;
@@ -204,7 +205,8 @@ p, span, li, input, textarea, select, button {
 
 .demo-ribbon-badge {
   background-color: var(--color-yellow);
-  color: var(--color-ink);
+  /* NAP-U17: tinta oscura fija sobre dorado (10:1 en los dos temas). */
+  color: #12263A;
   font-weight: 800;
   padding: 0.15rem 0.5rem;
   border-radius: var(--radius-sm);
@@ -904,7 +906,7 @@ p, span, li, input, textarea, select, button {
 
 /* Payment wizard (FP-WIZ-1) — "Tu camino al pago" as a step-by-step assistant. */
 .payment-wizard {
-  background-color: #FFFFFF;
+  background-color: var(--color-surface);
   border: 1.5px solid var(--color-blue);
   border-radius: var(--radius-lg);
   padding: 1rem;
@@ -953,7 +955,8 @@ p, span, li, input, textarea, select, button {
 }
 
 .payment-wizard__summary strong {
-  color: var(--color-teal);
+  /* NAP-U17: el teal llega a 4,34:1 en día; el hover llega a 6,16:1. */
+  color: var(--color-teal-hover);
 }
 
 .payment-wizard__live {
@@ -2631,4 +2634,115 @@ p, span, li, input, textarea, select, button {
 }
 @media (max-width: 560px) {
   .invite-hero-illustration { height: 150px; }
+}
+
+/* ==========================================================================
+   NAP-U17: la creación (/create), la invitación y el panel del organizador
+   siguen al tema día/noche. Las vistas añaden `sp-tema-body` al <body>
+   (como `portal-body` en la portada); de noche, los legados `--color-*`
+   apuntan a los tokens SP y la página se tiñe sola. Fuera de esas vistas
+   todo queda como hoy. Todos los pares texto/fondo cumplen AA (4,5:1).
+   ========================================================================== */
+html[data-tema="noche"] body.sp-tema-body {
+  --color-cloudwhite: var(--sp-color-cloudwhite);
+  --color-ink: var(--sp-color-ink);
+  --color-ink-muted: var(--sp-color-ink-muted);
+  --color-ink-light: var(--sp-color-ink-light);
+  --color-blue: var(--sp-color-blue);
+  --color-blue-hover: var(--sp-color-blue-hover);
+  --color-blue-tint: var(--sp-color-blue-tint);
+  --color-teal: var(--sp-color-teal);
+  --color-teal-hover: var(--sp-color-teal-hover);
+  --color-teal-tint: var(--sp-color-teal-tint);
+  --color-yellow: var(--sp-color-yellow);
+  --color-yellow-dark: var(--sp-color-yellow-dark);
+  --color-yellow-tint: var(--sp-color-yellow-tint);
+  --color-coral: var(--sp-color-coral);
+  --color-coral-hover: var(--sp-color-coral-hover);
+  --color-coral-tint: var(--sp-color-coral-tint);
+  --color-border: var(--sp-color-border);
+  --color-border-dark: var(--sp-color-border-dark);
+  --color-surface: var(--sp-color-surface);
+  --color-surface-subtle: var(--sp-color-surface-subtle);
+}
+
+/* NAP-U17: texto oscuro sobre acentos claros de noche (7,4–9,6:1). El botón
+ * con acento de marca (.btn-theme-primary) queda fuera: es opaco día. */
+html[data-tema="noche"] body.sp-tema-body .btn-primary:not(.btn-theme-primary),
+html[data-tema="noche"] body.sp-tema-body .btn-teal,
+html[data-tema="noche"] body.sp-tema-body .btn-coral,
+html[data-tema="noche"] body.sp-tema-body .payment-wizard__step--open .payment-wizard__badge,
+html[data-tema="noche"] body.sp-tema-body .payment-wizard__step--done .payment-wizard__badge {
+  color: var(--sp-color-cloudwhite);
+}
+
+/* NAP-U17: insignias legibles en los dos temas (el dorado y el coral día no
+ * llegan sobre su tinta; la tinta sí: 12,5–14,7:1). */
+body.sp-tema-body .badge-yellow,
+body.sp-tema-body .badge-coral {
+  color: var(--sp-color-ink);
+}
+
+body.sp-tema-body .badge-teal {
+  color: var(--sp-color-teal-hover);
+}
+
+html[data-tema="noche"] body.sp-tema-body .badge-ink {
+  background-color: var(--sp-color-surface-subtle);
+}
+
+/* NAP-U17: avisos coral sobre superficie y errores chicos (4,5:1 en día). */
+body.sp-tema-body .funding-status-panel__warn,
+body.sp-tema-body .reminder-drafts__error,
+body.sp-tema-body .reminder-drafts__due {
+  color: var(--sp-color-coral-hover);
+}
+
+/* NAP-U17: los apuntes claros no llegan en día (3,28:1); el atenuado sí. */
+html[data-tema="dia"] body.sp-tema-body {
+  --color-ink-light: var(--sp-color-ink-muted);
+}
+
+/* NAP-U17: la frase de marca usa tinta del tema sobre tarjetas tematizadas
+ * (las vistas previas fijan `color: var(--theme-ink)` en línea). */
+html[data-tema="noche"] body.sp-tema-body .theme-phrase {
+  color: var(--sp-color-ink);
+}
+
+/* NAP-U17: la rejilla de invitados sigue al tema de noche. */
+html[data-tema="noche"] body.sp-tema-body .ag-theme-fiestapay {
+  --ag-background-color: var(--sp-color-surface);
+  --ag-header-background-color: var(--sp-color-surface-subtle);
+  --ag-header-foreground-color: var(--sp-color-ink);
+  --ag-row-hover-color: var(--sp-color-blue-tint);
+  --ag-selected-row-background-color: var(--sp-color-blue-tint);
+}
+
+/* NAP-U17: campos con texto guía legible de noche (9,5:1). */
+html[data-tema="noche"] body.sp-tema-body .form-input::placeholder,
+html[data-tema="noche"] body.sp-tema-body .form-textarea::placeholder {
+  color: var(--color-ink-muted);
+  opacity: 1;
+}
+
+/* NAP-U17: los avisos flotantes conservan su diseño día (caja blanca opaca)
+ * también de noche; el puente no los toca. */
+html[data-tema="noche"] body.sp-tema-body .toast-container {
+  --color-ink: #12263A;
+  --color-ink-muted: #4A5D73;
+  --color-ink-light: #7E90A3;
+  --color-blue: #125FE6;
+  --color-teal: #0B8075;
+  --color-coral: #E85D4A;
+  --color-coral-hover: #D04836;
+  --color-yellow: #FFC85A;
+  --color-yellow-dark: #C28D05;
+  --color-border: #E2E8F0;
+}
+
+/* NAP-U17: los datos de la invitación quedan en tira pastel de marca con
+ * tinta día (pares ya verificados en recovery-contrast). */
+html[data-tema="noche"] body.sp-tema-body .invite-facts {
+  --color-ink: #12263A;
+  --color-ink-muted: #4A5D73;
 }

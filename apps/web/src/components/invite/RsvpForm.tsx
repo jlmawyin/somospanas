@@ -105,7 +105,7 @@ export const RsvpForm: React.FC<RsvpFormProps> = ({ guest, event, onSaveRsvp, is
         <div
           style={{
             backgroundColor: 'var(--color-coral-tint)',
-            color: 'var(--color-coral)',
+            color: 'var(--color-ink)',
             padding: '0.5rem 0.75rem',
             borderRadius: 'var(--radius-sm)',
             fontSize: '0.825rem',
@@ -132,7 +132,7 @@ export const RsvpForm: React.FC<RsvpFormProps> = ({ guest, event, onSaveRsvp, is
           className="btn"
           style={{
             backgroundColor: status === 'yes' ? 'var(--color-teal-tint)' : 'var(--color-surface)',
-            color: status === 'yes' ? 'var(--color-teal)' : 'var(--color-ink)',
+            color: status === 'yes' ? 'var(--color-teal-hover)' : 'var(--color-ink)',
             borderColor: status === 'yes' ? 'var(--color-teal)' : 'var(--color-border)',
             borderWidth: status === 'yes' ? '2px' : '1px',
             fontWeight: status === 'yes' ? 800 : 600,
@@ -152,7 +152,7 @@ export const RsvpForm: React.FC<RsvpFormProps> = ({ guest, event, onSaveRsvp, is
           className="btn"
           style={{
             backgroundColor: status === 'maybe' ? 'var(--color-yellow-tint)' : 'var(--color-surface)',
-            color: status === 'maybe' ? 'var(--color-yellow-dark)' : 'var(--color-ink)',
+            color: 'var(--color-ink)',
             borderColor: status === 'maybe' ? 'var(--color-yellow)' : 'var(--color-border)',
             borderWidth: status === 'maybe' ? '2px' : '1px',
             fontWeight: status === 'maybe' ? 800 : 600,
@@ -174,7 +174,7 @@ export const RsvpForm: React.FC<RsvpFormProps> = ({ guest, event, onSaveRsvp, is
           className="btn"
           style={{
             backgroundColor: status === 'no' ? 'var(--color-coral-tint)' : 'var(--color-surface)',
-            color: status === 'no' ? 'var(--color-coral)' : 'var(--color-ink)',
+            color: 'var(--color-ink)',
             borderColor: status === 'no' ? 'var(--color-coral)' : 'var(--color-border)',
             borderWidth: status === 'no' ? '2px' : '1px',
             fontWeight: status === 'no' ? 800 : 600,

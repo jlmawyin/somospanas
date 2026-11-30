@@ -1,11 +1,8 @@
 /* Entrevista de creación (NAP-U3): avatar a la izquierda, formulario a la
  * derecha; en el celular, apilado y sin adornos. El dorado marca solo el
- * paso activo. Respeta reducir-movimiento en el cambio de paso. */
-
-:root {
-  --color-gold: var(--sp-color-yellow, #c9a227);
-  --color-gold-tint: var(--sp-color-yellow-tint, #fdf6e3);
-}
+ * paso activo. Respeta reducir-movimiento en el cambio de paso.
+ * NAP-U17: solo tokens `var(--sp-color-*)`, que siguen a data-tema en la
+ * portada en línea y en /create. El dorado lleva tinta oscura fija (10:1). */
 
 .interview {
   max-width: 1120px;
@@ -17,14 +14,14 @@
 
 .interview-head h1 {
   font-size: 1.6rem;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
   margin: 0 0 0.25rem;
 }
 
 .interview-head p {
   margin: 0;
   font-size: 0.95rem;
-  color: var(--color-ink-muted);
+  color: var(--sp-color-ink-muted);
 }
 
 .interview-grid {
@@ -55,8 +52,8 @@
 
 /* Fila de avatares. */
 .interview-picker {
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border);
+  background: var(--sp-color-surface);
+  border: 1px solid var(--sp-color-border);
   border-radius: var(--radius-lg);
   padding: 0.9rem 1rem;
 }
@@ -64,7 +61,7 @@
 .interview-picker-title {
   font-size: 0.95rem;
   margin: 0 0 0.6rem;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
 }
 
 .interview-picker-row {
@@ -83,10 +80,10 @@
   min-width: 92px;
   padding: 0.5rem;
   background: transparent;
-  border: 2px solid var(--color-border);
+  border: 2px solid var(--sp-color-border);
   border-radius: var(--radius-md);
   cursor: pointer;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
 }
 
 .interview-pick img {
@@ -102,26 +99,26 @@
 }
 
 .interview-pick-active {
-  border-color: var(--color-gold, #c9a227);
-  background: var(--color-gold-tint, #fdf6e3);
+  border-color: var(--sp-color-yellow);
+  background: var(--sp-color-yellow-tint);
 }
 
 .interview-pick-suggested {
-  outline: 2px dashed var(--color-teal);
+  outline: 2px dashed var(--sp-color-teal);
   outline-offset: 2px;
 }
 
 .interview-pick-badge {
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--color-teal);
+  color: var(--sp-color-teal);
 }
 
 /* NAP-13: insignia de la recomendada para la reunión (misma familia que la sugerida). */
 .interview-pick-recommended {
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--color-teal);
+  color: var(--sp-color-teal);
 }
 
 .interview-pick-more {
@@ -136,7 +133,7 @@
   align-items: flex-start;
   margin: 0.7rem 0 0;
   font-size: 0.875rem;
-  color: var(--color-ink-muted);
+  color: var(--sp-color-ink-muted);
 }
 
 .interview-dialog-backdrop {
@@ -151,7 +148,7 @@
 }
 
 .interview-dialog {
-  background: var(--color-surface, #fff);
+  background: var(--sp-color-surface);
   border-radius: var(--radius-lg);
   padding: 1.25rem;
   max-width: 640px;
@@ -171,6 +168,7 @@
 .interview-dialog-head h2 {
   margin: 0;
   font-size: 1.15rem;
+  color: var(--sp-color-ink);
 }
 
 .interview-picker-grid {
@@ -181,8 +179,8 @@
 
 /* Pasos del formulario. */
 .interview-form {
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border);
+  background: var(--sp-color-surface);
+  border: 1px solid var(--sp-color-border);
   border-radius: var(--radius-lg);
   padding: 1.1rem 1.25rem 1.25rem;
   min-width: 0;
@@ -202,10 +200,10 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.35rem 0.6rem 0.35rem 0.35rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--sp-color-border);
   border-radius: 999px;
   background: transparent;
-  color: var(--color-ink-muted);
+  color: var(--sp-color-ink-muted);
   font-size: 0.875rem;
   cursor: pointer;
 }
@@ -217,19 +215,19 @@
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 50%;
-  background: var(--color-surface-subtle);
+  background: var(--sp-color-surface-subtle);
   font-weight: 800;
   font-size: 0.875rem;
 }
 
 .interview-step-active {
-  border-color: var(--color-gold, #c9a227);
-  color: var(--color-ink);
-  background: var(--color-gold-tint, #fdf6e3);
+  border-color: var(--sp-color-yellow);
+  color: var(--sp-color-ink);
+  background: var(--sp-color-yellow-tint);
 }
 
 .interview-step-active .interview-step-num {
-  background: var(--color-gold, #c9a227);
+  background: var(--sp-color-yellow);
   color: #12263a;
 }
 
@@ -237,10 +235,10 @@
   margin: 0 0 0.85rem;
   padding: 0.6rem 0.8rem;
   border-radius: var(--radius-md);
-  background: var(--color-gold-tint, #fdf6e3);
-  border: 1px solid var(--color-gold, #c9a227);
+  background: var(--sp-color-yellow-tint);
+  border: 1px solid var(--sp-color-yellow);
   font-size: 0.875rem;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
 }
 
 .interview-step {
@@ -267,7 +265,7 @@
 .interview-step > h2 {
   font-size: 1.1rem;
   margin: 0 0 0.8rem;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
 }
 
 .interview-fields {
@@ -292,18 +290,18 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.6rem 0.7rem;
-  border: 2px solid var(--color-border);
+  border: 2px solid var(--sp-color-border);
   border-radius: var(--radius-md);
   background: transparent;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
   font-weight: 700;
   font-size: 0.875rem;
   cursor: pointer;
 }
 
 .interview-template-active {
-  border-color: var(--color-gold, #c9a227);
-  background: var(--color-gold-tint, #fdf6e3);
+  border-color: var(--sp-color-yellow);
+  background: var(--sp-color-yellow-tint);
 }
 
 .interview-quota-note,
@@ -311,17 +309,17 @@
 .interview-address-willbe {
   margin: 0;
   font-size: 0.875rem;
-  color: var(--color-ink-muted);
+  color: var(--sp-color-ink-muted);
 }
 
 .interview-address-willbe {
   font-weight: 700;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
 }
 
 .interview-quota-note {
   font-weight: 700;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
 }
 
 .interview-review {
@@ -336,12 +334,12 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.4rem 0;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--sp-color-border);
   font-size: 0.88rem;
 }
 
 .interview-review-row dt {
-  color: var(--color-ink-muted);
+  color: var(--sp-color-ink-muted);
   margin: 0;
 }
 
@@ -349,7 +347,7 @@
   margin: 0;
   font-weight: 700;
   text-align: right;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
 }
 
 .interview-publish {
@@ -359,14 +357,15 @@
 
 .interview-error {
   margin: 0.8rem 0 0;
-  color: var(--color-coral);
+  /* NAP-U17: el coral solo llega a 3,45:1 en día; el hover llega a 4,5:1. */
+  color: var(--sp-color-coral-hover);
   font-size: 0.88rem;
   font-weight: 700;
 }
 
 .interview-creating {
   margin: 0.8rem 0 0;
-  color: var(--color-ink-muted);
+  color: var(--sp-color-ink-muted);
   font-size: 0.9rem;
 }
 
@@ -388,22 +387,22 @@
 .interview-final h2 {
   font-size: 1.05rem;
   margin: 0 0 0.5rem;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
 }
 
 .interview-address {
   font-size: 1.05rem;
   font-weight: 800;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
   overflow-wrap: anywhere;
   margin: 0;
 }
 
 .interview-preview {
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--sp-color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
-  background: var(--color-surface, #fff);
+  background: var(--sp-color-surface);
 }
 
 .interview-preview-body {
@@ -416,20 +415,20 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--color-ink-muted);
+  color: var(--sp-color-ink-muted);
 }
 
 .interview-preview-title {
   margin: 0 0 0.3rem;
   font-size: 1.25rem;
   font-weight: 800;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
 }
 
 .interview-preview-line {
   margin: 0.1rem 0;
   font-size: 0.9rem;
-  color: var(--color-ink-muted);
+  color: var(--sp-color-ink-muted);
 }
 
 /* Compartir: botones y QR. */
@@ -451,7 +450,7 @@
 .share-copied {
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--color-teal);
+  color: var(--sp-color-teal);
   min-height: 1.2em;
 }
 
@@ -477,11 +476,11 @@
 }
 
 .share-qr-guest .share-qr-box {
-  border: 3px solid var(--color-teal);
+  border: 3px solid var(--sp-color-teal);
 }
 
 .share-qr-admin .share-qr-box {
-  border: 3px dashed var(--color-coral);
+  border: 3px dashed var(--sp-color-coral);
   background: #fff5f3;
 }
 
@@ -490,22 +489,23 @@
   flex-direction: column;
   gap: 0.25rem;
   font-size: 0.875rem;
-  color: var(--color-ink-muted);
+  color: var(--sp-color-ink-muted);
 }
 
 .share-qr figcaption strong {
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
   font-size: 0.92rem;
 }
 
 .share-qr-warning {
   font-weight: 800;
-  color: var(--color-coral);
+  /* NAP-U17: el coral solo llega a 3,45:1 en día; el hover llega a 4,5:1. */
+  color: var(--sp-color-coral-hover);
 }
 
 /* NAP-U12b: el enlace de invitados bajo su QR, legible y seleccionable. */
 .share-qr-link {
-  color: var(--color-teal);
+  color: var(--sp-color-teal);
   font-size: 0.875rem;
   overflow-wrap: anywhere;
   text-decoration: underline;
@@ -517,8 +517,8 @@
  * ningún azul llamativo compite con el dorado.
  */
 .interview .btn-primary {
-  background: var(--color-gold, #c9a227);
-  border-color: var(--color-gold, #c9a227);
+  background: var(--sp-color-yellow);
+  border-color: var(--sp-color-yellow);
   color: #12263a;
 }
 
@@ -529,21 +529,21 @@
 
 .interview .napster-btn:not(.napster-btn-gold):not(.napster-btn-secondary) {
   background: transparent;
-  color: var(--color-ink);
-  border: 1px solid var(--color-border);
+  color: var(--sp-color-ink);
+  border: 1px solid var(--sp-color-border);
 }
 
 /* NAP-U5: sugeridas por tag, arriba de la fila y sin dorado. */
 .interview-suggested {
   margin-bottom: 0.7rem;
   padding-bottom: 0.7rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--sp-color-border);
 }
 
 .interview-suggested-title {
   font-size: 0.95rem;
   margin: 0 0 0.5rem;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
 }
 
 /* NAP-U5: quién recibe a los invitados (pantalla final y panel). */
@@ -557,7 +557,7 @@
 .host-avatar-title {
   font-size: 1.05rem;
   margin: 0;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
 }
 
 .host-avatar-current {
@@ -567,7 +567,7 @@
   margin: 0;
   font-size: 1rem;
   font-weight: 800;
-  color: var(--color-ink);
+  color: var(--sp-color-ink);
 }
 
 .host-avatar-current img {
@@ -580,14 +580,14 @@
 .host-avatar-note {
   margin: 0;
   font-size: 0.875rem;
-  color: var(--color-ink-muted);
+  color: var(--sp-color-ink-muted);
 }
 
 /* NAP-U5: foco visible en tarjetas y pasos (teclado). */
 .interview-pick:focus-visible,
 .interview-template:focus-visible,
 .interview-step-dot:focus-visible {
-  outline: 3px solid var(--color-teal);
+  outline: 3px solid var(--sp-color-teal);
   outline-offset: 2px;
 }
 
@@ -608,5 +608,82 @@
   display: block;
   font-size: 0.8rem;
   font-weight: 400;
-  color: var(--color-ink-muted);
+  color: var(--sp-color-ink-muted);
+}
+
+/* NAP-U17: etiquetas, campos y botones secundarios dentro de la entrevista
+ * siguen al tema también en la portada en línea (allí no hay puente
+ * nocturno). En día valen lo mismo que los legados. */
+.interview .form-label {
+  color: var(--sp-color-ink);
+}
+
+.interview .form-label-desc {
+  color: var(--sp-color-ink-muted);
+}
+
+.interview .form-input,
+.interview .form-select,
+.interview .form-textarea {
+  color: var(--sp-color-ink);
+  background-color: var(--sp-color-surface);
+  border-color: var(--sp-color-border);
+}
+
+.interview .form-input::placeholder,
+.interview .form-textarea::placeholder {
+  color: var(--sp-color-ink-muted);
+  opacity: 1;
+}
+
+.interview .form-input:focus,
+.interview .form-select:focus,
+.interview .form-textarea:focus {
+  border-color: var(--sp-color-blue);
+}
+
+.interview .btn-secondary {
+  background-color: var(--sp-color-surface);
+  color: var(--sp-color-ink);
+  border-color: var(--sp-color-border);
+}
+
+.interview .btn-secondary:hover:not(:disabled) {
+  background-color: var(--sp-color-surface-subtle);
+  border-color: var(--sp-color-border-dark);
+}
+
+/* NAP-U17: los paneles auxiliares del final (correo, foto) quedan en papel
+ * claro opaco dentro de la entrevista, legibles en los dos temas; en el
+ * puente nocturno de /create y del panel usan los legados tematizados. */
+.interview .panel .form-label {
+  color: var(--color-ink);
+}
+
+.interview .panel .form-input,
+.interview .panel .form-select,
+.interview .panel .form-textarea {
+  color: var(--color-ink);
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+.interview .panel .btn-secondary {
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  border-color: var(--color-border);
+}
+
+/* NAP-U17: hover de chips y opciones solo por el borde; el texto y el fondo
+ * no cambian y el contraste queda intacto en los dos temas. */
+.interview-step-dot:hover:not(:disabled),
+.interview-pick:hover:not(:disabled),
+.interview-template:hover:not(:disabled) {
+  border-color: var(--sp-color-border-dark);
+}
+
+.interview-step-active:hover:not(:disabled),
+.interview-pick-active:hover:not(:disabled),
+.interview-template-active:hover:not(:disabled) {
+  border-color: var(--sp-color-yellow);
 }

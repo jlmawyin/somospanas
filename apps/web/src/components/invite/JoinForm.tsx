@@ -72,7 +72,7 @@ export const JoinForm: React.FC<JoinFormProps> = ({
         <div
           style={{
             backgroundColor: 'var(--color-coral-tint)',
-            color: 'var(--color-coral)',
+            color: 'var(--color-ink)',
             padding: '0.5rem 0.75rem',
             borderRadius: 'var(--radius-sm)',
             fontSize: '0.825rem',
