@@ -123,6 +123,10 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const captionsRef = useRef<HTMLOListElement | null>(null);
   const [draft, setDraft] = useState('');
+  // NAP-U12: el video reproduce de verdad (evento playing o videoWidth > 0).
+  // El estado `live` llega con el aviso del SDK, a veces antes del primer
+  // cuadro; la foto se queda hasta que la cara se ve de verdad.
+  const [videoPlaying, setVideoPlaying] = useState(false);
   // NAP-U11: un solo diagnóstico por tarjeta, compartido por el router (cada
   // tool), la sesión (estados y errores) y el reporte manual.
   const diagRef = useRef<AvatarDiagnostics | null>(null);
@@ -143,6 +147,8 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     eventSlug,
     intent,
     avatarId,
+    // NAP-U12b: el widget muestra esta cara en su círculo de carga.
+    photoUrl: previewUrl ?? DEFAULT_AVATAR_PREVIEW_URL,
     restartToken,
     router: routerRef.current,
     diagnostics: diagRef.current,
@@ -153,7 +159,22 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   const [reportState, setReportState] = useState<{ status: 'idle' | 'sending' | 'sent' | 'failed'; ref?: string }>({
     status: 'idle',
   });
-  const { status, reason, captions, textMessages, textReady, degradedToPublic, agent, firstName, mic, muted, notifyLocation } = session;
+  const {
+    status,
+    reason,
+    captions,
+    textMessages,
+    textReady,
+    degradedToPublic,
+    agent,
+    firstName,
+    sessionPhoto,
+    videoReady,
+    videoFailed,
+    mic,
+    muted,
+    notifyLocation,
+  } = session;
   const guestGreeting = eventTitle && !degradedToPublic ? eventTitle : null;
   // NAP-U11: mientras conecta, la foto con el nombre de la guía.
   const connectingName = firstName ?? guideName ?? null;
@@ -190,6 +211,64 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     const list = captionsRef.current;
     if (list) list.scrollTop = list.scrollHeight;
   }, [captions]);
+
+  // NAP-U12: sin sesión no hay video que esperar; al reiniciar se espera otra vez.
+  useEffect(() => {
+    if (status === 'idle' || status === 'fallback') setVideoPlaying(false);
+  }, [status]);
+  useEffect(() => {
+    setVideoPlaying(false);
+  }, [restartToken]);
+
+  // NAP-U12: marca el primer cuadro real del video del SDK (`playing`, que
+  // no burbujea pero sí se captura, o `videoWidth > 0` por si el evento ya
+  // pasó). El video lo monta el SDK tarde, así que también se observa el DOM.
+  useEffect(() => {
+    if (videoPlaying || (status !== 'connecting' && status !== 'live')) return;
+    const container = containerRef.current;
+    if (!container) return;
+    let stopped = false;
+    const mark = (): void => {
+      if (!stopped) setVideoPlaying(true);
+    };
+    const onPlaying = (event: Event): void => {
+      if (event.target instanceof HTMLVideoElement) mark();
+    };
+    const checkWidth = (): void => {
+      if (stopped) return;
+      try {
+        const videos = container.querySelectorAll('video');
+        for (const video of videos) {
+          if (video.videoWidth > 0) {
+            mark();
+            return;
+          }
+        }
+      } catch {
+        // Sin video legible se sigue esperando al evento.
+      }
+    };
+    container.addEventListener('playing', onPlaying, true);
+    checkWidth();
+    const timer = window.setInterval(checkWidth, 500);
+    const observer =
+      typeof MutationObserver === 'function' ? new MutationObserver(checkWidth) : null;
+    try {
+      observer?.observe(container, { childList: true, subtree: true });
+    } catch {
+      // Sin observador basta el evento y el sondeo.
+    }
+    return () => {
+      stopped = true;
+      container.removeEventListener('playing', onPlaying, true);
+      window.clearInterval(timer);
+      try {
+        observer?.disconnect();
+      } catch {
+        // La limpieza nunca rompe la tarjeta.
+      }
+    };
+  }, [status, restartToken, videoPlaying]);
 
   // NAP-F6w: informa del agente ('custom') para el saludo de la invitación.
   useEffect(() => {
@@ -457,23 +536,39 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     );
   }
 
+  // NAP-U12: la foto y el «Conectando con…» se quedan hasta que el video
+  // reproduce de verdad, aunque el estado ya sea `live`. NAP-U12b: la señal
+  // `readyVideo` del SDK también cuenta como video; si el video falló, la
+  // foto se queda pero la tarjeta ya habla en vivo y avisa que es solo voz.
+  // La foto de la sesión (la del organizador con agente 'custom') viste la
+  // capa al llegar; antes vale la del catálogo o la general.
+  const videoVisible = videoPlaying || videoReady;
+  const showPreview = (status === 'connecting' || status === 'live') && !videoVisible;
+  const showConnecting = !videoFailed && (status === 'connecting' || (status === 'live' && !videoVisible));
+  const showVoiceOnly = videoFailed && (status === 'connecting' || status === 'live');
+
   return (
     <section className="napster-card" data-testid="napster-avatar-live" aria-labelledby="napster-session">
       <h2 id="napster-session" className="napster-status">
-        {status === 'live' ? texts.liveLabel : connectingLabel}
+        {showConnecting ? connectingLabel : texts.liveLabel}
       </h2>
       <div className="napster-video-wrap">
         <div ref={containerRef} className="napster-video" data-testid="napster-avatar-video" />
-        {status === 'connecting' ? (
+        {showPreview ? (
           <img
-            src={previewUrl ?? DEFAULT_AVATAR_PREVIEW_URL}
+            src={sessionPhoto ?? previewUrl ?? DEFAULT_AVATAR_PREVIEW_URL}
             alt={texts.previewAlt}
             data-testid="napster-avatar-preview"
             className="napster-preview"
           />
         ) : null}
       </div>
-      {status === 'connecting' ? (
+      {showVoiceOnly ? (
+        <p className="napster-voice-note" data-testid="napster-voice-note">
+          {texts.voiceOnly}
+        </p>
+      ) : null}
+      {showConnecting ? (
         <div className="napster-connecting">
           <div
             className="napster-progress"

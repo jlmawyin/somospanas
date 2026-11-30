@@ -483,6 +483,15 @@
   color: var(--color-coral);
 }
 
+/* NAP-U12b: el enlace de invitados bajo su QR, legible y seleccionable. */
+.share-qr-link {
+  color: var(--color-teal);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* NAP-U5: el dorado es solo del paso activo y del botón principal. En la
  * entrevista, la acción principal va dorada y las demás con borde fino;
  * ningún azul llamativo compite con el dorado.

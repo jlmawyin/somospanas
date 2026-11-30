@@ -171,6 +171,27 @@
   min-width: 0;
 }
 
+/* NAP-U12: la entrevista en línea vive en la columna del texto, junto a la
+ * guía. Sin mínimo de ancho el formulario estrecho desborda en 390×844. */
+.portal-hero-copy {
+  min-width: 0;
+}
+
+.portal-hero-copy .interview-panel {
+  max-width: 100%;
+  margin: 0;
+}
+
+.portal-inline-toast {
+  background: var(--sp-color-surface);
+  border: 1px solid var(--sp-color-border);
+  border-radius: var(--sp-radius-md);
+  padding: var(--sp-space-sm) var(--sp-space-md);
+  font-size: 0.875rem;
+  color: var(--sp-color-ink);
+  margin: 0 0 var(--sp-space-sm);
+}
+
 .portal-powered {
   font-size: 0.875rem;
   color: var(--sp-color-ink-muted);

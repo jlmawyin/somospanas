@@ -590,6 +590,7 @@ export const App: React.FC = () => {
             onNavigateRegister={() => navigate({ mode: 'register' })}
             onNavigateLogin={() => navigate({ mode: 'login' })}
             onNavigateCreate={goToCreateWithAvatar}
+            recoveryAvailable={capabilities?.email === true}
           />
         ) : null}
 

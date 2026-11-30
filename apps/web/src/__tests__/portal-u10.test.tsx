@@ -15,6 +15,7 @@ import {
 } from '@touchcastllc/napster-companion-api';
 import { I18nProvider } from '../i18n/I18nContext';
 import { PortalLandingView } from '../views/PortalLandingView';
+import { consumeCreateIntent } from '../components/avatar/sessionIntent';
 import { api } from '../api/client';
 
 vi.mock('../lib/app-host', async (importOriginal) => ({
@@ -56,6 +57,7 @@ describe('héroe con dos botones (NAP-U10)', () => {
     cleanup();
     vi.restoreAllMocks();
     localStorage.clear();
+    window.history.replaceState({}, '', '/');
     localStorage.setItem('fp_locale', 'es');
     vi.spyOn(api, 'getPortalEvents').mockResolvedValue({ events: [] });
     vi.spyOn(api, 'createAvatarSession').mockResolvedValue(SESION_PUBLICA as never);
@@ -70,6 +72,7 @@ describe('héroe con dos botones (NAP-U10)', () => {
     cleanup();
     localStorage.clear();
     vi.unstubAllGlobals();
+    consumeCreateIntent();
   });
 
   it('el dorado crea y el secundario conoce, en español', () => {
@@ -88,12 +91,14 @@ describe('héroe con dos botones (NAP-U10)', () => {
     expect(screen.getByTestId('portal-hero-meet')).toHaveTextContent('Meet Somos Panas');
   });
 
-  it('el dorado va a /create y el secundario no navega', () => {
+  it('el dorado abre en línea y el secundario no navega (NAP-U12)', async () => {
     const { onNavigateCreate } = mount();
-    fireEvent.click(screen.getByTestId('portal-hero-create'));
-    expect(onNavigateCreate).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByTestId('portal-hero-meet'));
-    expect(onNavigateCreate).toHaveBeenCalledTimes(1);
+    expect(onNavigateCreate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('portal-hero-create'));
+    expect(onNavigateCreate).not.toHaveBeenCalled();
+    expect(await screen.findByTestId('interview-panel')).toBeTruthy();
+    expect(window.location.pathname).toBe('/');
   });
 
   it('sin clic no hay sesión: ni endpoint ni SDK', () => {
@@ -131,6 +136,7 @@ describe('sección ¿Qué es Somos Panas? (NAP-U10)', () => {
     cleanup();
     vi.restoreAllMocks();
     localStorage.clear();
+    window.history.replaceState({}, '', '/');
     localStorage.setItem('fp_locale', 'es');
     vi.spyOn(api, 'getPortalEvents').mockResolvedValue({ events: [] });
     Element.prototype.scrollIntoView = vi.fn();

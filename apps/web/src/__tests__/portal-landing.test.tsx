@@ -9,6 +9,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  NapsterCompanionApiSdk,
+  type NapsterCompanionApiInstance,
+} from '@touchcastllc/napster-companion-api';
 import portada from '../../../../contenido/portada.json';
 import { I18nProvider } from '../i18n/I18nContext';
 import { PortalLandingView } from '../views/PortalLandingView';
@@ -41,6 +45,13 @@ vi.mock('../lib/app-host', async (importOriginal) => ({
   readAppHostContext: () => ({ kind: 'somospanas-root' as const, isSiteHost: false, slug: null }),
 }));
 
+vi.mock('@touchcastllc/napster-companion-api', () => ({
+  NapsterCompanionApiSdk: { init: vi.fn() },
+  DataChannelMessageType: { SEND_MESSAGE: 'send_message', FUNCTION_CALL_OUTPUT: 'send_function_output' },
+}));
+
+const initMock = vi.mocked(NapsterCompanionApiSdk.init);
+
 function mount(overrides?: Partial<Parameters<typeof PortalLandingView>[0]>) {
   const onNavigateLogin = overrides?.onNavigateLogin ?? vi.fn();
   const onNavigateRegister = overrides?.onNavigateRegister ?? vi.fn();
@@ -62,6 +73,7 @@ describe('PortalLandingView (NAP-U2)', () => {
     cleanup();
     vi.restoreAllMocks();
     localStorage.clear();
+    window.history.replaceState({}, '', '/');
     localStorage.setItem('fp_locale', 'es');
     vi.spyOn(api, 'getPortalEvents').mockResolvedValue({ events: [] });
     Element.prototype.scrollIntoView = vi.fn();
@@ -85,10 +97,24 @@ describe('PortalLandingView (NAP-U2)', () => {
     expect(screen.queryByTestId('portal-bar-link-tutorial')).toBeNull();
   });
 
-  it('el botón dorado delega la navegación con arranque de avatar', () => {
+  it('el botón dorado abre la creación en línea sin navegar (NAP-U12)', async () => {
     const { onNavigateCreate } = mount();
+    vi.spyOn(api, 'createAvatarSession').mockResolvedValue({
+      token: 'tok-dorado-1',
+      handle: '123e4567-e89b-12d3-a456-426614174000',
+      visitor: 'public',
+      lang: 'es',
+      agent: 'default',
+    } as never);
+    initMock.mockImplementation(async (getToken) => {
+      await getToken();
+      return { destroy: vi.fn(), sendCommand: vi.fn() } as unknown as NapsterCompanionApiInstance;
+    });
     fireEvent.click(screen.getByTestId('portal-hero-create'));
-    expect(onNavigateCreate).toHaveBeenCalledTimes(1);
+    expect(onNavigateCreate).not.toHaveBeenCalled();
+    expect(window.location.pathname).toBe('/');
+    expect(await screen.findByTestId('interview-panel')).toBeTruthy();
+    expect(await screen.findByTestId('napster-avatar-live')).toBeTruthy();
   });
 
   it('el enlace de idioma cambia a inglés con nota pana', () => {

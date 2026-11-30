@@ -155,6 +155,12 @@ export interface UseNapsterSessionOptions {
   /** NAP-U3: avatar elegida del catálogo; viaja como `avatarId` en la sesión. */
   avatarId?: string;
   /**
+   * NAP-U12b: foto de la guía para el widget (`agent.photoUrl` en init: la
+   * elegida del catálogo, la default en la portada o la general). El círculo
+   * de carga del SDK muestra la cara desde el primer instante.
+   */
+  photoUrl?: string;
+  /**
    * NAP-U3: cambiar de avatar con sesión en curso la reinicia. La vista
    * confirma antes y luego sube este contador; en reposo no hace nada.
    */
@@ -180,6 +186,15 @@ export interface UseNapsterSession {
   agent: string | null;
   /** NAP-U1: nombre de la avatar si la sesión lo trae (`avatar.firstName`). */
   firstName: string | null;
+  /**
+   * NAP-U12b: foto que trae la sesión (`avatar.previewUrl`, la del
+   * organizador con agente 'custom'); la capa propia la usa al llegar.
+   */
+  sessionPhoto: string | null;
+  /** NAP-U12b: el video está listo (audio+video o `readyVideo` del SDK). */
+  videoReady: boolean;
+  /** NAP-U12b: el video falló; la sesión sigue solo con voz. */
+  videoFailed: boolean;
   /** NAP-U1: estado del botón del micrófono (video). */
   mic: NapsterMicState;
   /** NAP-U1: micrófono silenciado por la persona (muteMic del SDK). */
@@ -223,6 +238,10 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   const [agent, setAgent] = useState<string | null>(null);
   /** NAP-U1: nombre opcional de la avatar para el título. */
   const [firstName, setFirstName] = useState<string | null>(null);
+  /** NAP-U12b: foto de la sesión, video listo y video fallido (ver arriba). */
+  const [sessionPhoto, setSessionPhoto] = useState<string | null>(null);
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
   /** NAP-U1: estado del micrófono; denegado y error quedan fijos hasta reintentar. */
   const [mic, setMic] = useState<NapsterMicState>('ready');
   const [muted, setMuted] = useState(false);
@@ -235,6 +254,12 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   intentPropRef.current = options.intent;
   const avatarIdRef = useRef(options.avatarId);
   avatarIdRef.current = options.avatarId;
+  const photoUrlRef = useRef(options.photoUrl);
+  photoUrlRef.current = options.photoUrl;
+  // NAP-U12b: cada señal de medio se registra una sola vez por sesión.
+  const audioReadyRef = useRef(false);
+  const videoReadyRef = useRef(false);
+  const videoFailedRef = useRef(false);
   const degradedRef = useRef(false);
   const requestedRef = useRef(false);
   const textRequestedRef = useRef(false);
@@ -272,6 +297,49 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     setMicState('ready');
   }, [setMicState]);
 
+  /** NAP-U12b: el estado de medios vuelve a cero con cada intento de video. */
+  const resetVideoState = useCallback((): void => {
+    audioReadyRef.current = false;
+    videoReadyRef.current = false;
+    videoFailedRef.current = false;
+    setVideoReady(false);
+    setVideoFailed(false);
+  }, []);
+
+  /**
+   * NAP-U12b: el audio está listo (`onAvatarReady`, `ready` solo-audio o
+   * `readyAudio` del SDK). Se registra una sola vez, con su tiempo.
+   */
+  const recordAudioReady = useCallback((): void => {
+    if (audioReadyRef.current) return;
+    audioReadyRef.current = true;
+    diagnostics.recordStatus('readyAudio');
+  }, [diagnostics]);
+
+  /**
+   * NAP-U12b: el video está listo (`ready` audio+video o `readyVideo` del
+   * SDK). Si llegó todo junto, el audio queda registrado primero. Una vez.
+   */
+  const recordVideoReady = useCallback((): void => {
+    if (!audioReadyRef.current) {
+      audioReadyRef.current = true;
+      diagnostics.recordStatus('readyAudio');
+    }
+    if (videoReadyRef.current) return;
+    videoReadyRef.current = true;
+    diagnostics.recordStatus('readyVideo');
+  }, [diagnostics]);
+
+  /**
+   * NAP-U12b: el video falló y la sesión sigue solo con voz. Se registra una
+   * sola vez, con su tiempo.
+   */
+  const recordVideoFailed = useCallback((): void => {
+    if (videoFailedRef.current) return;
+    videoFailedRef.current = true;
+    diagnostics.recordError('video_failed', 'video');
+  }, [diagnostics]);
+
   /** NAP-U1: silencia o reactiva el micrófono del video (muteMic del SDK). */
   const toggleMute = useCallback((): void => {
     const instance = instanceRef.current as unknown as {
@@ -293,6 +361,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   /** NAP-U1: reintenta la sesión de video tras denegado o error. */
   const micRetry = useCallback((): void => {
     resetMic();
+    resetVideoState();
     diagnostics.markStarted();
     diagnostics.recordStatus('connecting');
     if (!requestedRef.current) {
@@ -305,17 +374,23 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     }
     setStatus('connecting');
     setVideoAttempt((n) => n + 1);
-  }, [resetMic, diagnostics]);
+  }, [resetMic, resetVideoState, diagnostics]);
 
   /**
    * NAP-U3: el servidor ya trae `avatar.{id, firstName, previewUrl}` y el
    * cliente lo acepta (zod de avatar en `api/client.ts`); lectura tipada.
+   * NAP-U12b: la foto de la sesión (la del organizador con agente 'custom')
+   * viste la capa propia al llegar.
    */
   const applySessionIdentity = useCallback(
     (session: AvatarSessionResponse): void => {
       setAgent(typeof session.agent === 'string' ? session.agent : null);
       const name = session.avatar?.firstName;
       setFirstName(typeof name === 'string' && name.trim().length > 0 ? name.trim().slice(0, 60) : null);
+      const photo = session.avatar?.previewUrl;
+      setSessionPhoto(
+        typeof photo === 'string' && photo.trim().length > 0 ? photo.trim().slice(0, 2000) : null,
+      );
       diagnostics.setVisitor(session.visitor);
       diagnostics.setAgent(typeof session.agent === 'string' ? session.agent : null);
     },
@@ -487,12 +562,14 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     setCaptions([]);
     setAgent(null);
     setFirstName(null);
+    setSessionPhoto(null);
     resetMic();
+    resetVideoState();
     diagnostics.markStarted();
     diagnostics.recordStatus('connecting');
     setStatus('connecting');
     setRequested(true);
-  }, [resetMic, diagnostics]);
+  }, [resetMic, resetVideoState, diagnostics]);
 
   const stop = useCallback((): void => {
     requestedRef.current = false;
@@ -503,8 +580,9 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     setAgent(null);
     // NAP-U1: el nombre se conserva para la bienvenida de vuelta.
     resetMic();
+    resetVideoState();
     setStatus('idle');
-  }, [resetMic]);
+  }, [resetMic, resetVideoState]);
 
   /** NAP-F4w: «Prefiero leer» abre el chat de texto con la misma avatar. */
   const startTextMode = useCallback((): void => {
@@ -581,7 +659,15 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     const markLive = (): void => {
       if (cancelled) return;
       readyRef.current = true;
-      diagnostics.recordStatus('video.ready');
+      recordAudioReady();
+      setStatus('live');
+    };
+
+    const markVideoLive = (): void => {
+      if (cancelled) return;
+      readyRef.current = true;
+      recordVideoReady();
+      setVideoReady(true);
       setStatus('live');
     };
 
@@ -638,8 +724,22 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
         case 'function_implicitly_called':
           void handleToolCall(data);
           break;
-        case 'avatar_state_changed':
-          if (data.state === 'ready') markLive();
+        case 'avatar_state_changed': {
+          // NAP-U12b: con video diferido el `ready` llega dos veces: primero
+          // `audio_only` (conversar ya funciona) y luego `audio_video`.
+          if (data.state !== 'ready') break;
+          const details = data.details as { mode?: unknown } | undefined;
+          if (details?.mode === 'audio_video') markVideoLive();
+          else markLive();
+          break;
+        }
+        case 'video_failed':
+          // NAP-U12b: sin video la sesión sigue solo con voz; la foto se
+          // queda y la tarjeta muestra la nota discreta.
+          if (!cancelled) {
+            recordVideoFailed();
+            setVideoFailed(true);
+          }
           break;
         case 'session_expired':
           toText();
@@ -661,9 +761,14 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     queueMicrotask(() => {
       if (cancelled) return;
       begun = true;
+      const photoUrl = photoUrlRef.current?.trim() ? photoUrlRef.current.trim() : undefined;
       NapsterCompanionApiSdk.init(getToken, {
         layout: { type: 'inline', mountContainer: container },
+        // NAP-U12b: con la foto, el círculo de carga del widget muestra la
+        // cara; la capa propia queda solo como respaldo (NAP-U12).
+        ...(photoUrl ? { agent: { photoUrl } } : {}),
         onData,
+        // NAP-U12b: se dispara con el audio, no con el video.
         onAvatarReady: (ready) => {
           if (ready !== false) markLive();
         },
@@ -673,6 +778,9 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
           if (sessionStatus === 'permissionBlocked' || sessionStatus === 'permissionDismissed') {
             if (!cancelled) setMicState('denied');
           }
+          // NAP-U12b: el SDK avisa cada medio por separado.
+          if (sessionStatus === 'readyAudio') markLive();
+          if (sessionStatus === 'readyVideo') markVideoLive();
         },
         onError: () => {
           // NAP-U1: un fallo con la sesión viva se muestra en el micrófono
@@ -945,6 +1053,9 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     degradedToPublic,
     agent,
     firstName,
+    sessionPhoto,
+    videoReady,
+    videoFailed,
     mic,
     muted,
     toggleMute,

@@ -9,6 +9,7 @@ import {
 } from '@touchcastllc/napster-companion-api';
 import { I18nProvider } from '../i18n/I18nContext';
 import { App } from '../App';
+import { api } from '../api/client';
 
 vi.mock('../lib/app-host', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/app-host')>()),
@@ -72,7 +73,7 @@ describe('botón dorado de la raíz (NAP-U2)', () => {
     });
   });
 
-  it('va a /create y arranca la avatar con el mismo clic', async () => {
+  it('abre la creación en línea y arranca la guía en modo creador sin salir de / (NAP-U12)', async () => {
     render(
       <I18nProvider>
         <App />
@@ -82,8 +83,10 @@ describe('botón dorado de la raíz (NAP-U2)', () => {
     await act(async () => {
       fireEvent.click(screen.getByTestId('portal-hero-create'));
     });
-    expect(window.location.pathname).toBe('/create');
+    expect(window.location.pathname).toBe('/');
+    expect(await screen.findByTestId('interview-panel')).toBeTruthy();
     await waitFor(() => expect(initMock).toHaveBeenCalledTimes(1));
     expect(screen.getByTestId('napster-avatar-live')).toBeTruthy();
+    expect(vi.mocked(api.createAvatarSession).mock.calls[0]?.[0]).toMatchObject({ intent: 'create' });
   });
 });

@@ -157,7 +157,12 @@ describe('NapsterAvatar pulido (NAP-U1)', () => {
       capturedConfig?.onAvatarReady?.(true);
     });
     await screen.findByTestId('napster-avatar-end');
-    expect(screen.queryByTestId('napster-avatar-preview')).toBeNull();
+    // NAP-U12: la foto se queda hasta que el video reproduce de verdad.
+    expect(screen.getByTestId('napster-avatar-preview')).toBeTruthy();
+    const video = document.createElement('video');
+    screen.getByTestId('napster-avatar-video').appendChild(video);
+    fireEvent(video, new Event('playing'));
+    await waitFor(() => expect(screen.queryByTestId('napster-avatar-preview')).toBeNull());
   });
 
   it('previewUrl del catálogo sustituye a la foto general', async () => {

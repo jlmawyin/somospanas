@@ -20,6 +20,7 @@ import {
   type AvatarVisitor,
 } from '@fiestapay/shared';
 import { setAvatarSuggestion } from './avatar-suggest';
+import { openPortalCreate } from './portal-create';
 import { openAvatarReportPanel } from './avatar-diagnostics';
 import type { DraftEventProposal } from '../../lib/draft-proposal';
 import { guidePrefersReducedMotion, setGuideDraftProposal, showOnScreen } from '../../guide/showOnScreen';
@@ -82,6 +83,16 @@ export interface AvatarToolRouterDeps {
    * error, duración en ms). Nunca recibe los argumentos.
    */
   reportTool?: (name: string, code: string, ms: number) => void;
+  /**
+   * NAP-U12: abre la creación en línea de la portada; por defecto avisa con
+   * el evento cuando la portada está montada. Inyectable en pruebas.
+   */
+  openInlineCreate?: () => boolean;
+  /**
+   * NAP-U12: dice si la entrevista (de /create o en línea) está montada; por
+   * defecto busca su marcador en el DOM. Inyectable en pruebas.
+   */
+  isInlineCreateMounted?: () => boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -308,6 +319,37 @@ function isRealTime(value: string): boolean {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
+/**
+ * NAP-U12: abre la creación en línea avisando a la portada montada; falso
+ * sin portada (la tool informa no disponible en vez de abrir nada a ciegas).
+ */
+function defaultOpenInlineCreate(): boolean {
+  try {
+    if (!document.querySelector('[data-testid="portal-landing"]')) return false;
+    openPortalCreate();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * NAP-U12: la entrevista está montada cuando su panel marca el DOM, sea en
+ * /create (`create-interview`) o en línea en la portada (`interview-panel`);
+ * el borrador le llega por evento sin navegar.
+ */
+function defaultIsInlineCreateMounted(): boolean {
+  try {
+    return (
+      document.querySelector(
+        '[data-testid="interview-panel"],[data-testid="create-interview"],[data-testid="create-interview-done"]',
+      ) instanceof HTMLElement
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Lleva a un selector existente y lo resalta; falso si no está en la página. */
 function flashSelector(selector: string): boolean {
   try {
@@ -392,18 +434,18 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
       compositor = null;
     }
     if (!compositor) {
-      // NAP-U11: la portada ya no trae el compositor; en la raíz se resalta
-      // el botón dorado «Crea tu reunión» con el mismo scroll y flash. Nunca
-      // navega ni pulsa por la persona.
+      // NAP-U12: la portada ya no trae el compositor; en la raíz se abre la
+      // creación en línea en la misma página, sin navegar ni reiniciar la
+      // sesión. La vista avisa a la guía con el texto fijo del catálogo.
       let onRoot: boolean;
       try {
         onRoot = window.location.pathname === '/';
       } catch {
         onRoot = false;
       }
-      if (onRoot && flashSelector('[data-testid="portal-hero-create"]')) {
-        markCreateIntent();
-        return { ok: true };
+      if (onRoot) {
+        const open = deps.openInlineCreate ?? defaultOpenInlineCreate;
+        if (open()) return { ok: true };
       }
       return { ok: false, error: 'unavailable' };
     }
@@ -476,6 +518,8 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
    * NAP-U8: cada paso manda solo su campo; la propuesta trae solo lo válido y
    * el formulario lo fusiona sin borrar lo ya lleno. Un cupo, cuota o
    * visibilidad inválidos se ignoran sin romper el resto.
+   * NAP-U12: con la entrevista montada (de /create o en línea en la
+   * portada) no navega; el borrador le llega por evento en la misma página.
    */
   async function fillEventDraft(args: Record<string, unknown>): Promise<AvatarToolOutput> {
     const suggested: DraftEventProposal['suggested'] = [];
@@ -539,6 +583,8 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
       ...(typeof args.step === 'string' ? { step: args.step as AvatarDraftStep } : {}),
     };
     setGuideDraftProposal(proposal);
+    const mounted = deps.isInlineCreateMounted ?? defaultIsInlineCreateMounted;
+    if (mounted()) return { ok: true };
     const navigateTo = deps.navigateTo ?? defaultNavigateTo;
     try {
       navigateTo('/create');
@@ -627,7 +673,14 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
 
   async function run(call: AvatarFunctionCall): Promise<AvatarToolOutput> {
     const name = typeof call.name === 'string' ? call.name : '';
-    if (!visitorTools().includes(name)) return notAllowed();
+    // NAP-U12: la guía por defecto de la portada (visitante público) también
+    // llena la entrevista cuando está montada en línea; la persona revisa y
+    // publica igual que en /create. Sin entrevista montada sigue rechazada.
+    const publicInlineFill =
+      name === 'fill_event_draft' &&
+      visitor === 'public' &&
+      (deps.isInlineCreateMounted ?? defaultIsInlineCreateMounted)();
+    if (!visitorTools().includes(name) && !publicInlineFill) return notAllowed();
     let rawArgs: unknown = call.arguments;
     if (typeof rawArgs === 'string') {
       try {
