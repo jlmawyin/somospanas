@@ -248,6 +248,59 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
     expect(probe.contentType).toMatch(/application\/json/);
   });
 
+  // NAP-U15: tras pulsar «Conoce», con la sesión simulada (503 avatar_disabled
+  // servido por la ruta, sin llamadas reales a Napster), la ventana queda
+  // quieta 5 s tras asentarse: solo se permite el desplazamiento inicial.
+  it('tras «Conoce» con SDK simulado, scrollY queda estable 5 s', async () => {
+    expect(browser).toBeTruthy();
+    for (const viewport of VIEWPORTS) {
+      const page = await browser!.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+      try {
+        await page.route('**/*', (route) => {
+          const url = new URL(route.request().url());
+          // Sesión simulada: el navegador nunca llega al API ni a Napster.
+          if (url.pathname === '/api/avatar-session') {
+            void route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              body: JSON.stringify({ error: 'avatar_disabled' }),
+            });
+            return;
+          }
+          if (url.hostname === 'somospanas.com') void route.continue();
+          else void route.abort();
+        });
+        await page.addInitScript(() => {
+          try {
+            window.localStorage.setItem('fp_tema', 'dia');
+            window.localStorage.setItem('fp_locale', 'es');
+          } catch {
+            // Sin almacenamiento la página usa sistema y español.
+          }
+        });
+        await page.goto(ORIGEN, { waitUntil: 'domcontentloaded' });
+        await page.getByTestId('portal-landing').waitFor({ state: 'visible' });
+        await page.getByTestId('portal-avatar-greeting').waitFor({ state: 'visible' });
+        await page.getByTestId('portal-hero-meet').click();
+        await page.getByTestId('napster-avatar-live').waitFor({ state: 'visible' });
+        // La sesión simulada cae al guion fijo; se espera el cambio y se asienta.
+        await page.getByTestId('napster-avatar-tutorial').waitFor({ state: 'visible', timeout: 20_000 });
+        await page.waitForTimeout(500);
+        let min = await page.evaluate(() => window.scrollY);
+        let max = min;
+        for (let i = 0; i < 20; i += 1) {
+          await page.waitForTimeout(250);
+          const y = await page.evaluate(() => window.scrollY);
+          if (y < min) min = y;
+          if (y > max) max = y;
+        }
+        expect(max - min, `${viewport.etiqueta}: scrollY ${min}→${max}`).toBeLessThanOrEqual(4);
+      } finally {
+        await page.close();
+      }
+    }
+  });
+
   for (const viewport of VIEWPORTS) {
     for (const { tema, fondo, tinta } of TEMAS) {
       it(`primera pantalla ${viewport.etiqueta} en ${tema}: dorado único, sin menús, AA`, async () => {

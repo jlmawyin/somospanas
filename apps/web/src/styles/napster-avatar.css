@@ -10,6 +10,8 @@
   padding: var(--sp-space-lg);
   margin: var(--sp-space-lg) 0;
   max-width: 44rem;
+  /* NAP-U15: los cambios dentro de la tarjeta no mueven la ventana por anclaje. */
+  overflow-anchor: none;
 }
 
 .napster-card h2 {
@@ -216,6 +218,8 @@
   margin: 0;
   padding: 0;
   max-height: 12rem;
+  /* NAP-U15: los subtítulos ya tienen su sitio desde «Conectando…». */
+  min-height: 12rem;
   overflow-y: auto;
 }
 
@@ -348,6 +352,11 @@
   align-items: center;
   gap: var(--sp-space-sm);
   margin-top: var(--sp-space-md);
+}
+
+/* NAP-U15: la fila de conexión reserva su alto cuando el video ya se ve. */
+.napster-connecting-hidden {
+  visibility: hidden;
 }
 
 .napster-progress {

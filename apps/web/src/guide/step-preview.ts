@@ -14,6 +14,8 @@
  * cancelled preview never snaps back or overwrites the person's scroll.
  */
 
+import { isFullyOnScreen } from './scroll-visibility';
+
 export const GUIDE_STEP_SELECTOR = '[data-guide-step]';
 
 /** Phones and small tablets get the step preview; desktop keeps centered scroll. */
@@ -241,14 +243,17 @@ export function startGuideScroll(options: GuideScrollOptions): () => void {
   const mobile = options.mobile ?? guideIsMobileViewport();
   const step = options.step ?? guideStepFor(target);
   if (!mobile || !step) {
-    try {
-      target.scrollIntoView({
-        block: 'center',
-        inline: 'center',
-        behavior: reducedMotion ? 'auto' : 'smooth',
-      });
-    } catch {
-      // The ring still shows without the scroll.
+    // NAP-U15: un objetivo visible no centra la ventana; el anillo sigue.
+    if (!isFullyOnScreen(target)) {
+      try {
+        target.scrollIntoView({
+          block: 'center',
+          inline: 'center',
+          behavior: reducedMotion ? 'auto' : 'smooth',
+        });
+      } catch {
+        // The ring still shows without the scroll.
+      }
     }
     return () => undefined;
   }

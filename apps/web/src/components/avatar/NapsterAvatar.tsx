@@ -17,6 +17,7 @@ import { useNapsterSession, type NapsterSessionStatus } from './useNapsterSessio
 import { createAvatarToolRouter, type AvatarToolRouter } from './toolRouter';
 import { markCreateIntent } from './sessionIntent';
 import { AVATAR_OPEN_EVENT, tryClaimAvatarOpen } from './avatar-open';
+import { isFullyOnScreen } from '../../guide/scroll-visibility';
 import {
   AVATAR_REPORT_OPEN_EVENT,
   captionsToTranscript,
@@ -407,9 +408,14 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
       if (!tryClaimAvatarOpen()) return;
       startRef.current();
       try {
-        document
-          .querySelector('[data-testid="napster-avatar"],[data-testid="napster-avatar-fallback"]')
-          ?.scrollIntoView({ block: 'start' });
+        // NAP-U15: un solo desplazamiento inicial, y solo si la tarjeta no
+        // se ve entera; con 'nearest' la ventana apenas se mueve.
+        const card = document.querySelector(
+          '[data-testid="napster-avatar"],[data-testid="napster-avatar-fallback"]',
+        );
+        if (card instanceof HTMLElement && !isFullyOnScreen(card)) {
+          card.scrollIntoView({ block: 'nearest' });
+        }
       } catch {
         // El scroll es cortesía; la sesión ya arrancó.
       }
@@ -623,27 +629,30 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
           {texts.voiceOnly}
         </p>
       ) : null}
-      {showConnecting ? (
-        <div className="napster-connecting">
-          <div
-            className="napster-progress"
-            role="progressbar"
-            aria-live="polite"
-            aria-label={connectingLabel}
-            data-testid="napster-avatar-progress"
-          >
-            <span className="napster-spinner" aria-hidden="true" />
-          </div>
-          <button
-            type="button"
-            className="napster-btn napster-btn-secondary"
-            data-testid="napster-avatar-text-early"
-            onClick={session.readInstead}
-          >
-            {texts.preferReading}
-          </button>
+      {/* NAP-U15: la fila reserva su alto cuando el video ya se ve
+          (visibility oculta sin desmontar); el paso a video no mueve nada. */}
+      <div
+        className={showConnecting ? 'napster-connecting' : 'napster-connecting napster-connecting-hidden'}
+        aria-hidden={showConnecting ? undefined : true}
+      >
+        <div
+          className="napster-progress"
+          role="progressbar"
+          aria-live="polite"
+          aria-label={connectingLabel}
+          data-testid="napster-avatar-progress"
+        >
+          <span className="napster-spinner" aria-hidden="true" />
         </div>
-      ) : null}
+        <button
+          type="button"
+          className="napster-btn napster-btn-secondary"
+          data-testid="napster-avatar-text-early"
+          onClick={session.readInstead}
+        >
+          {texts.preferReading}
+        </button>
+      </div>
       <div className="napster-mic" aria-live="polite">
         <button
           type="button"
