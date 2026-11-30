@@ -44,9 +44,9 @@ export const paypalCatalog = defineCatalog({
     noProviderTitle: 'Proveedor PayPal no configurado en el servidor',
     noProviderBody:
       'El servidor reporta que las credenciales de PayPal Sandbox están ausentes. Los botones de pago directo no se pueden inicializar en este entorno sin configurar ',
-    noOnlinePaymentTitle: 'Cobro en línea no disponible en este sitio',
+    noOnlinePaymentTitle: 'Cuota directo al organizador',
     noOnlinePaymentBody:
-      'Este espacio aún no tiene procesador de pagos conectado. El organizador coordina el cobro por fuera de la app; aquí no aparece el botón de PayPal.',
+      'Cada invitado paga su cuota directo al organizador, por los medios que el organizador comparte con su grupo. Somos Panas no cobra comisión.',
     secureNote:
       'Paga de forma segura mediante PayPal Sandbox. El pago solo se considerará completado una vez que nuestro servidor capture y verifique la transacción.',
     loadingSdk: 'Cargando interfaz oficial de PayPal Sandbox...',
@@ -93,9 +93,9 @@ export const paypalCatalog = defineCatalog({
     noProviderTitle: 'PayPal provider not configured on the server',
     noProviderBody:
       'The server reports that the PayPal Sandbox credentials are missing. Direct payment buttons cannot start in this environment without setting ',
-    noOnlinePaymentTitle: 'Online checkout is not available on this site',
+    noOnlinePaymentTitle: 'Share paid directly to the organizer',
     noOnlinePaymentBody:
-      'This space does not have a payment processor connected yet. The organizer coordinates payment outside the app; the PayPal button does not appear here.',
+      'Each guest pays their share directly to the organizer, through the methods the organizer shares with the group. Somos Panas charges no fee.',
     secureNote:
       'Pay securely through PayPal Sandbox. The payment only counts as complete once our server captures and verifies the transaction.',
     loadingSdk: 'Loading the official PayPal Sandbox interface...',

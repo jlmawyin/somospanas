@@ -34,7 +34,23 @@ export interface NapsterCaption {
 
 /** Tope de espera en 429: Retry-After con máximo de 5 s y un solo reintento. */
 export const AVATAR_RETRY_MAX_MS = 5_000;
+/** NAP-U13: si el video tarda, el saludo sale a los 40 s del audio. */
+export const AVATAR_GREETING_TIMEOUT_MS = 40_000;
 const MAX_CAPTIONS = 50;
+
+/**
+ * NAP-U13: la sesión de video trae `greeting` (NAP-S12); el esquema de
+ * packages/shared aún no lo trae, así que se lee con un tipo local que
+ * compila antes y después del cambio de DSH.
+ */
+type AvatarSessionWithGreeting = AvatarSessionResponse & { greeting?: unknown };
+
+function sessionGreeting(session: AvatarSessionResponse): string | null {
+  const candidate = (session as AvatarSessionWithGreeting).greeting;
+  if (typeof candidate !== 'string') return null;
+  const trimmed = candidate.trim();
+  return trimmed.length > 0 ? trimmed.slice(0, 2000) : null;
+}
 
 /**
  * Evento de servidor tal como lo entrega `onData` (NAP-F3: el SDK no exporta
@@ -260,6 +276,10 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   const audioReadyRef = useRef(false);
   const videoReadyRef = useRef(false);
   const videoFailedRef = useRef(false);
+  // NAP-U13: saludo diferido de la sesión de video (`greeting`); una sola vez.
+  const greetingRef = useRef<string | null>(null);
+  const greetingSettledRef = useRef(false);
+  const greetingTimerRef = useRef<number | null>(null);
   const degradedRef = useRef(false);
   const requestedRef = useRef(false);
   const textRequestedRef = useRef(false);
@@ -297,14 +317,34 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     setMicState('ready');
   }, [setMicState]);
 
+  /** NAP-U13: limpia el temporizador de 40 s sin tocar el saludo guardado. */
+  const clearGreetingTimer = useCallback((): void => {
+    if (greetingTimerRef.current !== null) {
+      try {
+        window.clearTimeout(greetingTimerRef.current);
+      } catch {
+        // Sin temporizador, el video o su fallo siguen enviando el saludo.
+      }
+      greetingTimerRef.current = null;
+    }
+  }, []);
+
+  /** NAP-U13: el saludo pendiente vuelve a cero con cada intento de video. */
+  const resetGreetingState = useCallback((): void => {
+    clearGreetingTimer();
+    greetingRef.current = null;
+    greetingSettledRef.current = false;
+  }, [clearGreetingTimer]);
+
   /** NAP-U12b: el estado de medios vuelve a cero con cada intento de video. */
   const resetVideoState = useCallback((): void => {
     audioReadyRef.current = false;
     videoReadyRef.current = false;
     videoFailedRef.current = false;
+    resetGreetingState();
     setVideoReady(false);
     setVideoFailed(false);
-  }, []);
+  }, [resetGreetingState]);
 
   /**
    * NAP-U12b: el audio está listo (`onAvatarReady`, `ready` solo-audio o
@@ -451,6 +491,45 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     }
   }, [sendCommand, sendSocket]);
 
+  /**
+   * NAP-U13: envía el saludo diferido una sola vez, con el mismo canal de
+   * notifySystem (mensaje role system) pero con respuesta para que la guía lo
+   * diga cuando la cara ya se ve. Sin `greeting` no hace nada nuevo.
+   */
+  const trySendGreeting = useCallback((): void => {
+    const greeting = greetingRef.current;
+    if (!greeting || greetingSettledRef.current) return;
+    greetingSettledRef.current = true;
+    clearGreetingTimer();
+    sendCommand({
+      type: DataChannelMessageType.SEND_MESSAGE,
+      data: { role: 'system', text: greeting, trigger_response: true },
+    });
+    diagnostics.recordStatus('greeting.sent');
+  }, [sendCommand, diagnostics, clearGreetingTimer]);
+
+  /** NAP-U13: un mensaje de la persona antes del saludo lo cancela. */
+  const skipGreetingForPerson = useCallback((): void => {
+    if (!greetingRef.current || greetingSettledRef.current) return;
+    greetingSettledRef.current = true;
+    clearGreetingTimer();
+    diagnostics.recordStatus('greeting.skipped');
+  }, [diagnostics, clearGreetingTimer]);
+
+  /** NAP-U13: a los 40 s del audio sin video, el saludo sale igual. */
+  const scheduleGreetingTimer = useCallback((): void => {
+    if (!greetingRef.current || greetingSettledRef.current) return;
+    if (greetingTimerRef.current !== null) return;
+    try {
+      greetingTimerRef.current = window.setTimeout(() => {
+        greetingTimerRef.current = null;
+        trySendGreeting();
+      }, AVATAR_GREETING_TIMEOUT_MS);
+    } catch {
+      // Sin temporizador, el video o su fallo siguen enviando el saludo.
+    }
+  }, [trySendGreeting]);
+
   const pushCaption = useCallback((message: unknown): void => {
     if (!message || typeof message !== 'object') return;
     const record = message as { action?: unknown; content?: unknown; role?: unknown };
@@ -525,6 +604,13 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
         if (mode !== 'text') clearCreateIntent();
         router.setVisitor(session.visitor);
         applySessionIdentity(session);
+        // NAP-U13: el saludo diferido solo vale en video; en texto no hay nada nuevo.
+        if (mode !== 'text') {
+          clearGreetingTimer();
+          greetingRef.current = sessionGreeting(session);
+          greetingSettledRef.current = false;
+          if (greetingRef.current && audioReadyRef.current) scheduleGreetingTimer();
+        }
         diagnostics.recordStatus('token.received');
         return session;
       } catch (error) {
@@ -542,6 +628,12 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
           if (mode !== 'text') clearCreateIntent();
           router.setVisitor(session.visitor);
           applySessionIdentity(session);
+          if (mode !== 'text') {
+            clearGreetingTimer();
+            greetingRef.current = sessionGreeting(session);
+            greetingSettledRef.current = false;
+            if (greetingRef.current && audioReadyRef.current) scheduleGreetingTimer();
+          }
           diagnostics.recordStatus('token.received');
           return session;
         }
@@ -549,7 +641,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
         throw error;
       }
     },
-    [router, applySessionIdentity, diagnostics],
+    [router, applySessionIdentity, diagnostics, clearGreetingTimer, scheduleGreetingTimer],
   );
 
   const start = useCallback((): void => {
@@ -593,11 +685,13 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     setTextMessages([]);
     setTextReady(false);
     resetMic();
+    // NAP-U13: en modo texto no hay saludo diferido.
+    resetGreetingState();
     diagnostics.markStarted();
     diagnostics.recordStatus('text.started');
     setStatus('text');
     setTextRequested(true);
-  }, [resetMic, diagnostics]);
+  }, [resetMic, resetGreetingState, diagnostics]);
 
   const readInstead = startTextMode;
 
@@ -660,6 +754,8 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
       if (cancelled) return;
       readyRef.current = true;
       recordAudioReady();
+      // NAP-U13: con saludo pendiente, el reloj de 40 s arranca con el audio.
+      scheduleGreetingTimer();
       setStatus('live');
     };
 
@@ -667,6 +763,8 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
       if (cancelled) return;
       readyRef.current = true;
       recordVideoReady();
+      // NAP-U13: la cara ya se ve; el saludo sale una sola vez.
+      trySendGreeting();
       setVideoReady(true);
       setStatus('live');
     };
@@ -704,6 +802,16 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
           pushCaption(data.message);
           // NAP-U1: el habla de la avatar marca «procesando» hasta el final.
           const incoming = data.message as { action?: unknown; content?: unknown; role?: unknown } | null;
+          // NAP-U13: si la persona habla antes del saludo, el saludo se cancela.
+          if (
+            !!incoming &&
+            typeof incoming === 'object' &&
+            incoming.role === 'user' &&
+            typeof incoming.content === 'string' &&
+            incoming.content.trim().length > 0
+          ) {
+            skipGreetingForPerson();
+          }
           const isAssistantVoice =
             !!incoming &&
             typeof incoming === 'object' &&
@@ -738,6 +846,8 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
           // queda y la tarjeta muestra la nota discreta.
           if (!cancelled) {
             recordVideoFailed();
+            // NAP-U13: sin cara a la vista, el saludo sale igual una vez.
+            trySendGreeting();
             setVideoFailed(true);
           }
           break;
@@ -816,6 +926,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     return () => {
       cancelled = true;
       readyRef.current = false;
+      clearGreetingTimer();
       // NAP-U11: al pasar a texto la sesión sigue; el cierre final lo manda el chat.
       if (begun && !textRequestedRef.current) diagnostics.close();
       const instance = instanceRef.current;
