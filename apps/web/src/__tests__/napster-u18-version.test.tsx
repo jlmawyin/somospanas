@@ -26,7 +26,7 @@ describe('versión visible (NAP-U18)', () => {
 
   it('muestra la versión debajo de Somos Panas en el encabezado', () => {
     render(<SiteLogo />);
-    expect(screen.getByTestId('app-version')).toHaveTextContent(/^v1\.11n30$/);
+    expect(screen.getByTestId('app-version')).toHaveTextContent(/^v1.12n30$/);
     cleanup();
 
     render(
@@ -34,7 +34,7 @@ describe('versión visible (NAP-U18)', () => {
         <Header onNavigateHome={() => undefined} onNavigateCreate={() => undefined} />
       </I18nProvider>,
     );
-    expect(screen.getByTestId('app-version')).toHaveTextContent(/^v1\.11n30$/);
+    expect(screen.getByTestId('app-version')).toHaveTextContent(/^v1.12n30$/);
   });
 
   it('registra version:v1.12n30 como primer estado del diagnóstico y del reporte', () => {
