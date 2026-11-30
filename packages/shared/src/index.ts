@@ -1,5 +1,6 @@
 import type { ThemeKey } from './presentation.js';
 import type { PaymentProviderId } from './payments.js';
+import type { GuestListMode } from './guest-list.js';
 
 export type { ThemeKey, ThemeDefinition, TemplateInviteCopy, ContrastPair, MealKind } from './presentation.js';
 export {
@@ -31,6 +32,7 @@ export * from './i18n.js';
 export * from './payments.js';
 export * from './server-errors.js';
 export * from './avatar-session.js';
+export * from './guest-list.js';
 export * from './avatar-tools.js';
 export * from './avatar-tags.js';
 export {
@@ -60,6 +62,10 @@ export interface EventInput {
   visibility?: 'private' | 'public';
   /** NAP-S3: avatar del catálogo elegida para recibir a los invitados. */
   avatarId?: string | null;
+  /** NAP-13: medios de pago en texto plano; null si el organizador no los escribió. */
+  paymentMethods?: string | null;
+  /** NAP-13: lista reservada (por defecto al crear) o participativa. */
+  guestList?: GuestListMode;
   /** NAP-S2: etiqueta pedida para la dirección propia; el servidor aplica sufijo si está tomada. */
   preferredSubdomain?: string;
   /**
@@ -115,6 +121,10 @@ export interface FiestaEvent {
   avatarId?: string | null;
   /** NAP-S8: visibilidad pública o privada de la reunión. */
   visibility?: 'private' | 'public';
+  /** NAP-13: medios de pago en texto plano; null si no se escribieron. El servidor siempre los envía. */
+  paymentMethods?: string | null;
+  /** NAP-13: lista reservada o participativa. El servidor siempre la envía. */
+  guestList?: GuestListMode;
 }
 export interface Guest {
   id: string;
@@ -129,6 +139,10 @@ export interface Guest {
   removedAt?: string | null;
   /** True when a create, capture or refund lease is still unverified, so the seat was kept. */
   paymentPending?: boolean;
+  /** NAP-13: primera vez que el invitado avisó que pagó. No es un pago verificado. */
+  paidDeclaredAt?: string | null;
+  /** NAP-13: el organizador confirmó que recibió el pago. */
+  paidConfirmedAt?: string | null;
 }
 /** Ecuador domestic standard checkout estimate. Not a settled PayPal fee and not a guest surcharge. */
 export const PAYPAL_EC_DOMESTIC_RATE_BPS = 540;

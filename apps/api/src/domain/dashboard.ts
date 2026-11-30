@@ -43,6 +43,7 @@ const RECEIPT_ACTIONS = RECEIPT_TYPES.map((type) => PAYPAL_NOTIFICATION_PREFIX +
 export async function loadGuestBalances(db: Queryable, event: EventRow): Promise<Guest[]> {
   const { rows } = await db.query<GuestWithPaidRow>(
     `SELECT g.id, g.event_id, g.session_id, g.name, g.status, g.companions, g.obligation_version,
+            g.paid_declared_at, g.paid_confirmed_at,
             COALESCE(SUM(CASE WHEN l.kind = 'capture' THEN l.amount_cents ELSE -l.amount_cents END), 0) AS paid
        FROM guests g
        LEFT JOIN payment_ledger l ON l.guest_id = g.id
@@ -62,6 +63,8 @@ export async function loadGuestBalances(db: Queryable, event: EventRow): Promise
         status: row.status as RsvpStatus,
         companions: row.companions,
         obligation_version: row.obligation_version,
+        paid_declared_at: row.paid_declared_at,
+        paid_confirmed_at: row.paid_confirmed_at,
       },
       event.price_cents,
       sumToCents(row.paid),

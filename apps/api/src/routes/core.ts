@@ -1,8 +1,11 @@
-import type { Capabilities, CreatedEvent, Dashboard, FiestaEvent, Guest, HostInfo, Quote } from '@fiestapay/shared';
+import type { Capabilities, CreatedEvent, Dashboard, FiestaEvent, Guest, GuestListResponse, HostInfo, Quote } from '@fiestapay/shared';
+import { paidConfirmSchema } from '@fiestapay/shared';
 import type { FastifyInstance } from 'fastify';
 import { notFound } from '../errors.js';
 import { assertPrivateAccess, presentedAdminKey, resolveEventPortalGate } from '../domain/access.js';
 import { dashboardFor } from '../domain/dashboard.js';
+import { notifyOrganizer } from '../domain/guest-notify.js';
+import { confirmGuestPaid, declareGuestPaid, participantsGuestList } from '../domain/guest-payments.js';
 import {
   assertActive,
   bootstrapAdminKey,
@@ -27,6 +30,7 @@ import {
   avatarChoiceSchema,
   demoBodySchema,
   eventInputSchema,
+  guestIdParamSchema,
   joinSchema,
   parseOr400,
   rsvpSchema,
@@ -55,7 +59,7 @@ function isSandboxPayPalBaseUrl(raw: string): boolean {
 }
 
 export async function registerCoreRoutes(app: FastifyInstance, deps: RouteDeps): Promise<void> {
-  const { pool, config } = deps;
+  const { pool, config, email } = deps;
 
   app.get('/health', async () => ({ ok: true as const }));
 
@@ -263,9 +267,47 @@ export async function registerCoreRoutes(app: FastifyInstance, deps: RouteDeps):
       const change = parseOr400(rsvpSchema, req.body);
       const session = await requireSession(pool, config, req);
       const gate = await resolveEventPortalGate(pool, req, session.id);
-      return setRsvp(pool, session.id, slug, change, presentedAdminKey(req), gate);
+      return setRsvp(pool, session.id, slug, change, presentedAdminKey(req), gate, email);
     },
   );
+
+  /** NAP-13: el invitado avisa que pagó; es un aviso, no un pago verificado. */
+  app.post(
+    '/events/:slug/paid',
+    { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
+    async (req, reply): Promise<{ guest: Guest }> => {
+      const { slug } = parseOr400(slugParamSchema, req.params);
+      const session = await readSession(pool, config, req);
+      if (!session) return reply.code(403).send({ error: 'Sesion requerida' }) as unknown as { guest: Guest };
+      const gate = await resolveEventPortalGate(pool, req, session.id);
+      const resultado = await declareGuestPaid(pool, session.id, slug, gate);
+      if (resultado.firstDeclaration) {
+        await notifyOrganizer(pool, email, resultado.event, resultado.guest, 'paid');
+      }
+      return { guest: resultado.guest };
+    },
+  );
+
+  /** NAP-13: solo el organizador confirma o deshace el pago recibido. */
+  app.post(
+    '/events/:slug/guests/:guestId/paid-confirm',
+    { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
+    async (req): Promise<{ guest: Guest }> => {
+      const { slug, guestId } = parseOr400(guestIdParamSchema, req.params);
+      const { confirmed } = parseOr400(paidConfirmSchema, req.body);
+      const session = await readSession(pool, config, req);
+      const gate = await resolveEventPortalGate(pool, req, session?.id ?? null);
+      return confirmGuestPaid(pool, slug, guestId, presentedAdminKey(req), confirmed, gate);
+    },
+  );
+
+  /** NAP-13: lista «Quiénes van» solo en reuniones participativas y para sus integrantes. */
+  app.get('/events/:slug/guest-list', async (req): Promise<GuestListResponse> => {
+    const { slug } = parseOr400(slugParamSchema, req.params);
+    const session = await readSession(pool, config, req);
+    const gate = await resolveEventPortalGate(pool, req, session?.id ?? null);
+    return participantsGuestList(pool, slug, session?.id ?? null, presentedAdminKey(req), gate);
+  });
 
   app.post(
     '/events/:slug/quote',

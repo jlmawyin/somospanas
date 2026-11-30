@@ -62,7 +62,9 @@ const sinParametros: AvatarToolParameters = {
  * - location        → lugar (`location`; `#event-location`).
  * - headcount       → cuántos van (`headcount`; `#event-capacity`).
  * - perPersonCents  → cuota por persona (`perPersonCents`; `#event-price`, priceDollars).
+ * - paymentMethods  → cómo pagan los invitados (revisión; `#event-payment-methods`).
  * - visibility      → privada o pública (revisión; control de visibilidad).
+ * - guestList       → reservada o participativa (revisión; `#event-guest-list`).
  */
 export const AVATAR_DRAFT_STEPS = [
   'template',
@@ -71,7 +73,9 @@ export const AVATAR_DRAFT_STEPS = [
   'location',
   'headcount',
   'perPersonCents',
+  'paymentMethods',
   'visibility',
+  'guestList',
 ] as const;
 export type AvatarDraftStep = (typeof AVATAR_DRAFT_STEPS)[number];
 
@@ -180,6 +184,20 @@ export const AVATAR_TOOLS = {
           type: 'integer',
           minimum: 1,
           description: 'Cuota por persona en centavos enteros (30 dólares = 3000).',
+        },
+        /** NAP-13: medios de pago en texto plano; la web los muestra en la tarjeta «Cómo pagar». */
+        paymentMethods: {
+          type: 'string',
+          maxLength: 500,
+          description:
+            'ES: cómo pagan los invitados, en texto plano y máximo 500 caracteres (por ejemplo: transferencia a mi cuenta, billetera digital o efectivo). EN: how guests pay, as plain text up to 500 characters (for example: bank transfer to my account, digital wallet or cash).',
+        },
+        /** NAP-13: lista reservada o participativa. */
+        guestList: {
+          type: 'string',
+          enum: ['private', 'participants'],
+          description:
+            'ES: lista de invitados, private (reservada, solo el organizador la ve) o participants (los integrantes ven quiénes van y quién tiene el pago confirmado). EN: guest list, private (only the organizer sees it) or participants (members see who is coming and whose payment the organizer confirmed).',
         },
         visibility: {
           type: 'string',

@@ -63,6 +63,12 @@
               ]
             }
           },
+          "napsterTags": {
+            "type": "array",
+            "maxItems": 10,
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1, "maxLength": 40 }
+          },
           "agentIdEs": { "type": ["string", "null"] },
           "agentIdEn": { "type": ["string", "null"] },
           "default": { "type": "boolean" }
