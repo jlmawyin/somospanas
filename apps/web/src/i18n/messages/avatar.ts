@@ -19,6 +19,7 @@ export const avatarCatalog = defineCatalog({
     startVideo: 'Conversar con video y voz',
     preferReading: 'Prefiero leer',
     connecting: 'Conectando con tu guía…',
+    connectingWith: (name: string) => `Conectando con ${name}…`,
     liveLabel: 'Conversando con tu guía por video y voz',
     endSession: 'Terminar',
     captionsTitle: 'Subtítulos',
@@ -84,6 +85,16 @@ export const avatarCatalog = defineCatalog({
     eventAvatarNeedName: 'Escribe tu nombre para continuar.',
     eventAvatarPreviewAlt: 'Vista previa de tu foto',
     eventAvatarLoading: 'Comprobando tu avatar…',
+    reportLink: '¿Algo falló? Enviar reporte',
+    reportNotice:
+      'Se enviará la conversación de esta sesión y datos técnicos para revisar el problema. Se borra en 14 días.',
+    reportNoteLabel: '¿Qué pasó?',
+    reportNotePlaceholder: 'Opcional: cuéntanos qué viste',
+    reportSend: 'Enviar reporte',
+    reportSending: 'Enviando…',
+    reportCancel: 'Cancelar',
+    reportSent: (ref: string) => `Reporte enviado. Código: ${ref}`,
+    reportFailed: 'No se pudo enviar; intenta de nuevo',
   },
   en: {
     // NAP-U1: igual que en español, sin «pana» como nombre.
@@ -95,6 +106,7 @@ export const avatarCatalog = defineCatalog({
     startVideo: 'Talk with video and voice',
     preferReading: 'I prefer to read',
     connecting: 'Connecting to your guide…',
+    connectingWith: (name: string) => `Connecting with ${name}…`,
     liveLabel: 'Talking with your guide by video and voice',
     endSession: 'End',
     captionsTitle: 'Captions',
@@ -160,5 +172,15 @@ export const avatarCatalog = defineCatalog({
     eventAvatarNeedName: 'Write your name to continue.',
     eventAvatarPreviewAlt: 'Preview of your photo',
     eventAvatarLoading: 'Checking your avatar…',
+    reportLink: 'Something wrong? Send a report',
+    reportNotice:
+      "This session's conversation and technical data will be sent so we can check the problem. It is deleted after 14 days.",
+    reportNoteLabel: 'What happened?',
+    reportNotePlaceholder: 'Optional: tell us what you saw',
+    reportSend: 'Send report',
+    reportSending: 'Sending…',
+    reportCancel: 'Cancel',
+    reportSent: (ref: string) => `Report sent. Code: ${ref}`,
+    reportFailed: 'Could not send; try again',
   },
 });

@@ -17,6 +17,13 @@ import { useNapsterSession, type NapsterSessionStatus } from './useNapsterSessio
 import { createAvatarToolRouter, type AvatarToolRouter } from './toolRouter';
 import { markCreateIntent } from './sessionIntent';
 import { AVATAR_OPEN_EVENT, tryClaimAvatarOpen } from './avatar-open';
+import {
+  AVATAR_REPORT_OPEN_EVENT,
+  captionsToTranscript,
+  createAvatarDiagnostics,
+  postAvatarReport,
+  type AvatarDiagnostics,
+} from './avatar-diagnostics';
 
 type LocaleKey = 'es' | 'en';
 
@@ -116,9 +123,19 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const captionsRef = useRef<HTMLOListElement | null>(null);
   const [draft, setDraft] = useState('');
+  // NAP-U11: un solo diagnóstico por tarjeta, compartido por el router (cada
+  // tool), la sesión (estados y errores) y el reporte manual.
+  const diagRef = useRef<AvatarDiagnostics | null>(null);
+  if (!diagRef.current) {
+    diagRef.current = createAvatarDiagnostics({ lang, visitor: 'public' });
+  }
   const routerRef = useRef<AvatarToolRouter | null>(null);
   if (!routerRef.current) {
-    routerRef.current = createAvatarToolRouter({ visitor: 'public', inviteSlug: eventSlug });
+    routerRef.current = createAvatarToolRouter({
+      visitor: 'public',
+      inviteSlug: eventSlug,
+      reportTool: (name, code, ms) => diagRef.current?.recordTool(name, code, ms),
+    });
   }
   const session = useNapsterSession({
     lang,
@@ -128,9 +145,35 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     avatarId,
     restartToken,
     router: routerRef.current,
+    diagnostics: diagRef.current,
+  });
+  // NAP-U11: confirmación en línea del reporte manual («¿Algo falló?»).
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportNote, setReportNote] = useState('');
+  const [reportState, setReportState] = useState<{ status: 'idle' | 'sending' | 'sent' | 'failed'; ref?: string }>({
+    status: 'idle',
   });
   const { status, reason, captions, textMessages, textReady, degradedToPublic, agent, firstName, mic, muted, notifyLocation } = session;
   const guestGreeting = eventTitle && !degradedToPublic ? eventTitle : null;
+  // NAP-U11: mientras conecta, la foto con el nombre de la guía.
+  const connectingName = firstName ?? guideName ?? null;
+  const connectingLabel = connectingName ? texts.connectingWith(connectingName) : texts.connecting;
+  // NAP-U11: el reporte manual solo se envía con este clic.
+  const sendReport = async (): Promise<void> => {
+    if (reportState.status === 'sending') return;
+    setReportState({ status: 'sending' });
+    try {
+      const transcript = captionsToTranscript(captions, textMessages);
+      const ref = await postAvatarReport(session.diagnostics.buildReport(transcript, reportNote));
+      setReportState({ status: 'sent', ref });
+    } catch {
+      setReportState({ status: 'failed' });
+    }
+  };
+  const closeReport = (): void => {
+    setReportOpen(false);
+    setReportState({ status: 'idle' });
+  };
   const micLabel =
     mic === 'listening'
       ? texts.micListening
@@ -239,6 +282,14 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     };
     document.addEventListener(AVATAR_OPEN_EVENT, onOpen);
     return () => document.removeEventListener(AVATAR_OPEN_EVENT, onOpen);
+  }, []);
+
+  // NAP-U11: show_on_screen{report-problem} abre la confirmación en línea;
+  // el envío siempre es un clic de la persona.
+  useEffect(() => {
+    const onReportOpen = (): void => setReportOpen(true);
+    document.addEventListener(AVATAR_REPORT_OPEN_EVENT, onReportOpen);
+    return () => document.removeEventListener(AVATAR_REPORT_OPEN_EVENT, onReportOpen);
   }, []);
 
   if (!avatarEnabled) {
@@ -390,6 +441,15 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
             {texts.endSession}
           </button>
         </div>
+        <NapsterReportPanel
+          open={reportOpen}
+          note={reportNote}
+          sendState={reportState}
+          onOpen={() => setReportOpen(true)}
+          onNote={setReportNote}
+          onSend={() => void sendReport()}
+          onCancel={closeReport}
+        />
         <p className="napster-powered" data-testid="napster-powered">
           {texts.poweredBy}
         </p>
@@ -400,7 +460,7 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   return (
     <section className="napster-card" data-testid="napster-avatar-live" aria-labelledby="napster-session">
       <h2 id="napster-session" className="napster-status">
-        {status === 'live' ? texts.liveLabel : texts.connecting}
+        {status === 'live' ? texts.liveLabel : connectingLabel}
       </h2>
       <div className="napster-video-wrap">
         <div ref={containerRef} className="napster-video" data-testid="napster-avatar-video" />
@@ -413,6 +473,27 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
           />
         ) : null}
       </div>
+      {status === 'connecting' ? (
+        <div className="napster-connecting">
+          <div
+            className="napster-progress"
+            role="progressbar"
+            aria-live="polite"
+            aria-label={connectingLabel}
+            data-testid="napster-avatar-progress"
+          >
+            <span className="napster-spinner" aria-hidden="true" />
+          </div>
+          <button
+            type="button"
+            className="napster-btn napster-btn-secondary"
+            data-testid="napster-avatar-text-early"
+            onClick={session.readInstead}
+          >
+            {texts.preferReading}
+          </button>
+        </div>
+      ) : null}
       <div className="napster-mic" aria-live="polite">
         <button
           type="button"
@@ -448,6 +529,15 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
           {texts.endSession}
         </button>
       </div>
+      <NapsterReportPanel
+        open={reportOpen}
+        note={reportNote}
+        sendState={reportState}
+        onOpen={() => setReportOpen(true)}
+        onNote={setReportNote}
+        onSend={() => void sendReport()}
+        onCancel={closeReport}
+      />
       <div className="napster-captions">
         <h3>{texts.captionsTitle}</h3>
         <ol ref={captionsRef} aria-live="polite" data-testid="napster-avatar-captions">
@@ -465,5 +555,111 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
         {texts.poweredBy}
       </p>
     </section>
+  );
+};
+
+interface NapsterReportPanelProps {
+  open: boolean;
+  note: string;
+  sendState: { status: 'idle' | 'sending' | 'sent' | 'failed'; ref?: string };
+  onOpen: () => void;
+  onNote: (value: string) => void;
+  onSend: () => void;
+  onCancel: () => void;
+}
+
+/**
+ * Control discreto «¿Algo falló? Enviar reporte» (NAP-U11): vive en el panel
+ * de la guía en video y en modo texto. Abre una confirmación en línea con el
+ * aviso de 14 días, el campo opcional y los dos botones; el reporte solo se
+ * envía con el clic en «Enviar reporte».
+ */
+const NapsterReportPanel: React.FC<NapsterReportPanelProps> = ({
+  open,
+  note,
+  sendState,
+  onOpen,
+  onNote,
+  onSend,
+  onCancel,
+}) => {
+  const texts = useMessages(avatarCatalog);
+  if (!open) {
+    return (
+      <div className="napster-report">
+        <button
+          type="button"
+          className="napster-report-link"
+          data-testid="napster-report-open"
+          onClick={onOpen}
+        >
+          {texts.reportLink}
+        </button>
+      </div>
+    );
+  }
+  if (sendState.status === 'sent' && sendState.ref) {
+    return (
+      <div className="napster-report" data-testid="napster-report-panel" role="status">
+        <p className="napster-report-sent" data-testid="napster-report-sent">
+          {texts.reportSent(sendState.ref)}
+        </p>
+        <div className="napster-actions">
+          <button
+            type="button"
+            className="napster-btn napster-btn-secondary"
+            data-testid="napster-report-cancel"
+            onClick={onCancel}
+          >
+            {texts.reportCancel}
+          </button>
+        </div>
+      </div>
+    );
+  }
+  const sending = sendState.status === 'sending';
+  return (
+    <div className="napster-report" data-testid="napster-report-panel">
+      <p className="napster-report-notice" data-testid="napster-report-notice">
+        {texts.reportNotice}
+      </p>
+      <label className="napster-report-field" htmlFor="napster-report-note">
+        <span>{texts.reportNoteLabel}</span>
+        <input
+          id="napster-report-note"
+          data-testid="napster-report-note"
+          value={note}
+          maxLength={500}
+          placeholder={texts.reportNotePlaceholder}
+          autoComplete="off"
+          disabled={sending}
+          onChange={(event) => onNote(event.target.value)}
+        />
+      </label>
+      {sendState.status === 'failed' ? (
+        <p className="napster-report-error" role="alert" data-testid="napster-report-error">
+          {texts.reportFailed}
+        </p>
+      ) : null}
+      <div className="napster-actions">
+        <button
+          type="button"
+          className="napster-btn"
+          data-testid="napster-report-send"
+          disabled={sending}
+          onClick={onSend}
+        >
+          {sending ? texts.reportSending : texts.reportSend}
+        </button>
+        <button
+          type="button"
+          className="napster-btn napster-btn-secondary"
+          data-testid="napster-report-cancel"
+          onClick={onCancel}
+        >
+          {texts.reportCancel}
+        </button>
+      </div>
+    </div>
   );
 };

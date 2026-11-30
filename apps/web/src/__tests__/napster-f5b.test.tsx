@@ -88,8 +88,15 @@ describe('avatar gating por capabilities.avatar (NAP-F5b)', () => {
     expect(session).toHaveBeenCalledTimes(1);
   });
 
-  it('el panel de recordatorios abre la avatar sin llamar a la red', async () => {
+  it('el panel de recordatorios abre la avatar sin llamar a la red salvo diagnósticos', async () => {
+    // NAP-U11: el 503 dispara diagnósticos a /api/avatar-reports; nada más sale a la red.
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    fetchSpy.mockImplementation(async () =>
+      new Response(JSON.stringify({ ok: true, ref: 'ABC123' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
     const session = vi
       .spyOn(api, 'createAvatarSession')
       .mockRejectedValue(new AvatarSessionError('caído', 503, 'avatar_upstream'));
@@ -103,6 +110,7 @@ describe('avatar gating por capabilities.avatar (NAP-F5b)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Preparar recordatorios' }));
     expect(await screen.findByTestId('napster-avatar-fallback')).toBeInTheDocument();
     expect(session).toHaveBeenCalledTimes(1);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(fetchSpy).toHaveBeenCalled();
+    for (const [url] of fetchSpy.mock.calls) expect(url).toBe('/api/avatar-reports');
   });
 });

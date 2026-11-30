@@ -174,16 +174,26 @@ describe('NapsterAvatar (NAP-F3)', () => {
 
   it('409 abre el chat de texto con la misma avatar (NAP-F4w)', async () => {
     // NAP-F4w supera a F3: el 409 de video ya no muestra el recorrido fijo.
+    // NAP-U11: el 409 y el sdk disparan diagnósticos a /api/avatar-reports;
+    // la cola de sesión se enruta por URL para no mezclarse con ellos.
     const sockets: FakeSocket[] = [];
     vi.stubGlobal('WebSocket', fakeWebSocket(sockets));
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({ error: 'avatar_busy' }, 409))
-      .mockResolvedValueOnce(jsonResponse({ ...SESSION, socketUrl: 'wss://napster.example.com/s?token=t' }, 200));
+    const sessionQueue = [
+      jsonResponse({ error: 'avatar_busy' }, 409),
+      jsonResponse({ ...SESSION, socketUrl: 'wss://napster.example.com/s?token=t' }, 200),
+    ];
+    fetchMock.mockImplementation(async (url: unknown) => {
+      if (url === '/api/avatar-reports') return jsonResponse({ ok: true, ref: 'ABC123' }, 200);
+      const next = sessionQueue.shift();
+      if (!next) throw new Error(`llamada inesperada a ${String(url)}`);
+      return next;
+    });
     mount();
     fireEvent.click(screen.getByTestId('napster-avatar-start'));
     await screen.findByTestId('napster-avatar-text');
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(sockets).toHaveLength(1);
+    await waitFor(() => expect(sockets).toHaveLength(1));
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/avatar-session')).toHaveLength(2);
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/avatar-reports').length).toBeGreaterThanOrEqual(1);
   });
 
   it('503 muestra el respaldo genérico con los cuatro pasos', async () => {
@@ -293,13 +303,18 @@ describe('NapsterAvatar (NAP-F3)', () => {
     });
   });
 
+  function beaconsTo(url: string): unknown[] {
+    return sendBeacon.mock.calls.filter(([to]) => to === url);
+  }
+
   it('«Terminar» destruye, avisa el cierre y vuelve a la bienvenida', async () => {
     await startLiveSession();
     fireEvent.click(screen.getByTestId('napster-avatar-end'));
     await screen.findByTestId('napster-avatar-start');
     expect(fakeInstance.destroy).toHaveBeenCalled();
-    expect(sendBeacon).toHaveBeenCalledTimes(1);
-    expect(sendBeacon.mock.calls[0][0]).toBe('/api/avatar-session/end');
+    expect(beaconsTo('/api/avatar-session/end')).toHaveLength(1);
+    // NAP-U11: el cierre también envía los tiempos del diagnóstico.
+    expect(beaconsTo('/api/avatar-reports')).toHaveLength(1);
   });
 
   it('destroy + beacon al desmontar con sesión viva', async () => {
@@ -308,8 +323,9 @@ describe('NapsterAvatar (NAP-F3)', () => {
     expect(view).toBeTruthy();
     cleanup();
     expect(fakeInstance.destroy).toHaveBeenCalled();
-    expect(sendBeacon).toHaveBeenCalledTimes(1);
-    expect(sendBeacon.mock.calls[0][0]).toBe('/api/avatar-session/end');
+    expect(beaconsTo('/api/avatar-session/end')).toHaveLength(1);
+    // NAP-U11: el cierre también envía los tiempos del diagnóstico.
+    expect(beaconsTo('/api/avatar-reports')).toHaveLength(1);
   });
 
   it('doble montaje de StrictMode no crea dos sesiones', async () => {
@@ -337,7 +353,9 @@ describe('NapsterAvatar (NAP-F3)', () => {
       window.dispatchEvent(new Event('pagehide'));
     });
     expect(fakeInstance.destroy).toHaveBeenCalled();
-    expect(sendBeacon).toHaveBeenCalledTimes(1);
+    expect(beaconsTo('/api/avatar-session/end')).toHaveLength(1);
+    // NAP-U11: el cierre también envía los tiempos del diagnóstico.
+    expect(beaconsTo('/api/avatar-reports')).toHaveLength(1);
   });
 
   it('el cambio de sección avisa al agente con mensaje de sistema sin respuesta', async () => {
