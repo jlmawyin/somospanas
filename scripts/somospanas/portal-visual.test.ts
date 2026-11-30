@@ -135,6 +135,10 @@ async function startApiServer(): Promise<ChildProcess> {
       PORT: String(PUERTO),
       SERVE_WEB: '1',
       WEB_DIST_DIR: join(RAIZ, 'apps', 'web', 'dist'),
+      // NAP-U19-D1: todas las páginas salen de 127.0.0.1 y el límite global
+      // (300/min por IP) devolvía 429 en JS y CSS, dejando la SPA en blanco.
+      // Sube el tope solo para esta prueba; el limitador sigue activo.
+      RATE_LIMIT_MAX: '100000',
     },
     stdio: 'pipe',
   });
