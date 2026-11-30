@@ -14,6 +14,10 @@ The main homepage, `somospanas.com`, shows only the events its owner marked publ
 
 The avatar decides the visitor type on the server. It does not trust the browser. On the root site the visitor is public unless they ask to create a space. On a site subdomain, that site's administrator is a creator. If the link carries an event, the visitor is a guest and the event must exist and pass the same server-side access control.
 
+## How a meetup is created
+
+From the homepage you can ask the guide to help you create your meetup: the interview opens on the same screen, without changing pages. One sentence with what it is, when, where, how many are coming, and the per-person share is enough (for example, “a dinner on December 12 at 8 at my place, 10 people, 20 dollars each”); the guide fills all those details together in the draft and asks only for what is missing. You review the invitation and press Publish; the guide never publishes.
+
 ## How a space is created
 
 1. The person needs an account with a verified email on the root site.
@@ -57,6 +61,6 @@ The public homepage does not show guest data: no names, emails, per-person amoun
 
 ## What the avatar does and does not do
 
-The avatar explains Somos Panas, answers questions, shows open events, and guides people on screen. It introduces itself with the name of the avatar chosen from the catalog (for example, Elena) and never with a generic nickname. It can suggest avatars by tag so the person chooses who to talk with and who will receive their guests. In the creator interview it asks one at a time for the meetup type, date, time, place, how many are coming, the share, and whether it will be public or private. After each answer it confirms in one short sentence and moves to the next question without asking permission; only at the end does it invite the person to review and press Publish. It fills each draft step with only that step's data: the headcount, the per-person share in cents, and whether the meetup is public or private; it highlights the recovery email card on screen. It can list public events, open one from the last list, prepare a new space, highlight an allowed element, fill an event draft, write a reminder, show event details, and open the avatar settings.
+The avatar explains Somos Panas, answers questions, shows open events, and guides people on screen. It introduces itself with the name of the avatar chosen from the catalog (for example, Elena) and never with a generic nickname. It can suggest avatars by tag so the person chooses who to talk with and who will receive their guests. In the creator interview it gathers the meetup type, date, time, place, how many are coming, the share, and the visibility the person gives in one answer, and asks only for what is missing. It confirms in one short sentence and continues without asking permission; only at the end does it invite the person to review and press Publish. It fills the draft with the new details from each answer; if the person gives several in one sentence, it sends them together in a single fill_event_draft call and asks only for what is missing. The headcount goes in headcount, the per-person share in cents, and visibility in its field; it highlights the recovery email card on screen. It can list public events, open one from the last list, prepare a new space, highlight an allowed element, fill an event draft, write a reminder, show event details, and open the avatar settings.
 
 It does not publish, confirm attendance, send messages, delete, pay, approve payments, or change data on the person's behalf. It does not invent features, prices, dates, or links. If something does not exist, it says so and offers the section or form that does exist.

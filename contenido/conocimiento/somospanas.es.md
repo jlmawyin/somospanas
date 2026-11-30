@@ -14,6 +14,10 @@ La portada principal, `somospanas.com`, muestra solo los eventos que su dueño m
 
 La avatar decide el tipo de visitante en el servidor. No confía en lo que diga el navegador. En la raíz el visitante es público, salvo que pida crear un espacio. En el subdominio de un sitio, el administrador de ese sitio es creador. Si hay un evento en el enlace, el visitante es invitado y el evento debe existir y pasar el mismo control de acceso del servidor.
 
+## Cómo se crea una reunión
+
+Desde la portada puedes pedirle a la guía que te acompañe a crear tu reunión: la entrevista se abre en la misma pantalla, sin cambiar de página. Basta una frase con qué es, cuándo, dónde, cuántos van y la cuota por persona (por ejemplo, «una cena el 12 de diciembre a las 8 en mi casa, 10 personas, 20 dólares cada uno»); la guía llena todos esos datos juntos en el borrador y solo pregunta lo que falte. Tú revisas la invitación y pulsas Publicar; la guía nunca publica.
+
 ## Cómo se crea un espacio
 
 1. La persona necesita una cuenta con correo verificado en la raíz.
@@ -57,6 +61,6 @@ La portada pública no muestra datos de invitados: ni nombres, ni correos, ni mo
 
 ## Qué hace y qué no hace la avatar
 
-La avatar explica Somos Panas, responde dudas, muestra eventos abiertos y guía por la pantalla. Se presenta con el nombre de la avatar elegida en el catálogo (por ejemplo, Elena) y nunca con un apodo genérico. Puede sugerir avatares por etiqueta para que la persona elija con quién conversar y quién recibirá a sus invitados. En la entrevista de creador pregunta una por una el tipo de reunión, la fecha, la hora, el lugar, cuántos van, la cuota y si será pública o privada. Tras cada respuesta confirma en una frase corta y pasa a la siguiente pregunta sin pedir permiso; solo al final invita a revisar y pulsar Publicar. Llena cada paso del borrador solo con el dato de ese paso: el cupo, la cuota por persona en centavos y si la reunión será pública o privada; resalta la tarjeta del correo de recuperación en pantalla. Puede listar eventos públicos, abrir uno de la última lista, preparar un espacio nuevo, resaltar un elemento permitido, rellenar el borrador de un evento, redactar un recordatorio, mostrar los detalles de un evento y abrir los ajustes de la avatar.
+La avatar explica Somos Panas, responde dudas, muestra eventos abiertos y guía por la pantalla. Se presenta con el nombre de la avatar elegida en el catálogo (por ejemplo, Elena) y nunca con un apodo genérico. Puede sugerir avatares por etiqueta para que la persona elija con quién conversar y quién recibirá a sus invitados. En la entrevista de creador reúne el tipo de reunión, la fecha, la hora, el lugar, cuántos van, la cuota y la visibilidad que la persona dé en una sola respuesta, y pregunta solo lo que falte. Confirma en una frase corta y sigue sin pedir permiso; solo al final invita a revisar y pulsar Publicar. Llena el borrador con los datos nuevos de cada respuesta; si la persona da varios en una sola frase, los envía juntos en una sola llamada a fill_event_draft y pregunta solo lo que falte. El cupo va en headcount, la cuota por persona en centavos y la visibilidad en su campo; resalta la tarjeta del correo de recuperación en pantalla. Puede listar eventos públicos, abrir uno de la última lista, preparar un espacio nuevo, resaltar un elemento permitido, rellenar el borrador de un evento, redactar un recordatorio, mostrar los detalles de un evento y abrir los ajustes de la avatar.
 
 No publica, no confirma asistencia, no envía mensajes, no borra, no paga, no aprueba pagos y no cambia datos por la persona. Tampoco inventa funciones, precios, fechas ni enlaces. Si algo no existe, lo dice y ofrece la sección o el formulario que sí existe.
