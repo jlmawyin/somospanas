@@ -206,7 +206,13 @@ describeDb('avatar con foto del organizador (NAP-F6s)', () => {
   it('NAP-S15: el purgado de 72 h borra foto, agentes y companion', async () => {
     const { client, event } = await createOwnedEvent();
     const token = await uploadReady(client, event);
-    await pool.query(`UPDATE events SET ends_at = now() - interval '73 hours' WHERE id = $1`, [event.id]);
+    await pool.query(
+      `UPDATE events
+          SET starts_at = now() - interval '5 days',
+              ends_at = now() - interval '4 days'
+        WHERE id = $1`,
+      [event.id],
+    );
     const napsterClient = createNapsterClient({ apiKey: 'napster-secret', baseUrl: 'https://napster.test', fetchImpl: fetchMock });
     await purgeExpiredEvents(pool, new Date(), napsterClient);
 
