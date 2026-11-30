@@ -263,11 +263,19 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
     for (const viewport of VIEWPORTS) {
       const page = await browser!.newPage({ viewport: { width: viewport.width, height: viewport.height } });
       try {
-        await page.route('**/*', (route) => {
+        await page.route('**/*', async (route) => {
           const url = new URL(route.request().url());
+          // La portada ignora capabilities.avatar, pero la sesión simulada
+          // declara la guía disponible conservando la respuesta real.
+          if (url.pathname === '/api/capabilities') {
+            const response = await route.fetch();
+            const json = (await response.json()) as Record<string, unknown>;
+            await route.fulfill({ response, json: { ...json, avatar: true } });
+            return;
+          }
           // Sesión simulada: el navegador nunca llega al API ni a Napster.
           if (url.pathname === '/api/avatar-session') {
-            void route.fulfill({
+            await route.fulfill({
               status: 503,
               contentType: 'application/json',
               body: JSON.stringify({ error: 'avatar_disabled' }),
@@ -289,8 +297,8 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
         await page.getByTestId('portal-landing').waitFor({ state: 'visible' });
         await page.getByTestId('portal-avatar-greeting').waitFor({ state: 'visible' });
         await page.getByTestId('portal-hero-meet').click();
-        await page.getByTestId('napster-avatar-live').waitFor({ state: 'visible' });
-        // La sesión simulada cae al guion fijo; se espera el cambio y se asienta.
+        // Con 503 la tarjeta pasa enseguida al respaldo; «Conectando» es
+        // transitorio y no se espera. El estado estable es el guion fijo.
         await page.getByTestId('napster-avatar-tutorial').waitFor({ state: 'visible', timeout: 20_000 });
         await page.waitForTimeout(500);
         let min = await page.evaluate(() => window.scrollY);
@@ -403,16 +411,24 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
   }
 
   // NAP-U16: con la creación abierta y la sesión simulada (la petición queda
-  // pendiente: la guía sigue «Conectando…» sin llegar al API ni a Napster),
-  // la guía se ve arriba del pliegue y acoplada tras bajar, día y noche.
+  // pendiente: la guía sigue activa sin llegar al API ni a Napster), la guía
+  // se ve arriba del pliegue y acoplada tras bajar, día y noche.
   for (const viewport of GUIA_VIEWPORTS) {
     for (const { tema } of TEMAS) {
       it(`guía siempre visible ${viewport.etiqueta} en ${tema}: arriba y acoplada`, async () => {
         expect(browser).toBeTruthy();
         const page = await browser!.newPage({ viewport: { width: viewport.width, height: viewport.height } });
         try {
-          await page.route('**/*', (route) => {
+          await page.route('**/*', async (route) => {
             const url = new URL(route.request().url());
+            // La portada ignora capabilities.avatar, pero la sesión simulada
+            // declara la guía disponible conservando la respuesta real.
+            if (url.pathname === '/api/capabilities') {
+              const response = await route.fetch();
+              const json = (await response.json()) as Record<string, unknown>;
+              await route.fulfill({ response, json: { ...json, avatar: true } });
+              return;
+            }
             // Sesión simulada: sin respuesta no hay llamada real a Napster.
             if (url.pathname === '/api/avatar-session') return;
             if (url.hostname === 'somospanas.com') void route.continue();
@@ -430,7 +446,17 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
           await page.getByTestId('portal-landing').waitFor({ state: 'visible' });
           await page.getByTestId('portal-avatar-greeting').waitFor({ state: 'visible' });
           await page.getByTestId('portal-hero-create').click();
-          const tarjeta = page.getByTestId('napster-avatar-live');
+          // Sesión pendiente: el estado estable es «Conectando» (video) o el
+          // chat (texto) según el SDK; ambos valen como guía a la vista.
+          await page.waitForFunction(
+            () =>
+              !!document.querySelector(
+                '[data-testid="napster-avatar-live"],[data-testid="napster-avatar-text"]',
+              ),
+            undefined,
+            { timeout: 15_000 },
+          );
+          const tarjeta = page.locator('[data-testid="napster-avatar-live"],[data-testid="napster-avatar-text"]');
           await tarjeta.waitFor({ state: 'visible' });
           await page.getByTestId('interview-panel').waitFor({ state: 'visible' });
 
