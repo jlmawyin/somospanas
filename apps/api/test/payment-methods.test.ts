@@ -12,10 +12,71 @@ import { createPool, type Pool } from '../src/db/pool.js';
 import { notifyOrganizer, resetGuestNotifyLimits } from '../src/domain/guest-notify.js';
 import type { EmailAdapter, OutboundEmail } from '../src/email/types.js';
 import { sha256 } from '../src/lib/ids.js';
-import { announceSkipWithoutDatabase, body, Client, DATABASE_URL, testConfig } from './harness.js';
+import { announceSkipWithoutDatabase, body, DATABASE_URL, testConfig } from './harness.js';
 
 announceSkipWithoutDatabase('payment-methods.test');
 const describeDb = DATABASE_URL ? describe : describe.skip;
+
+const ROOT_HOST = 'somospanas.com';
+const ROOT_ORIGIN = 'https://somospanas.com';
+const LEGACY_HOST = 'fiestapay.somospanas.com';
+const LEGACY_ORIGIN = 'http://localhost:5173';
+
+/** NAP-S2: cada reunión atiende sus rutas en su propio subdominio, no en la raíz. */
+const eventRoutes = new Map<string, { host: string; origin: string }>();
+
+/**
+ * Cliente de creación y de reunión. Crea en la raíz (proveedor `none`) o en el legado
+ * (`paypal_sandbox`) y, tras conocer el subdominio, habla cada reunión por su host.
+ */
+class RootClient {
+  cookie: string | undefined;
+  private readonly adminKeys = new Map<string, string>();
+
+  constructor(
+    private readonly app: FastifyInstance,
+    private readonly mode: 'root' | 'legacy' = 'root',
+  ) {}
+
+  private headers(url: string): Record<string, string> {
+    const match = url.split('?')[0]?.match(/\/api\/events\/([^/]+)/);
+    const slug = match?.[1] ? decodeURIComponent(match[1]) : null;
+    const route = slug ? eventRoutes.get(slug) : undefined;
+    const host = route?.host ?? (this.mode === 'legacy' ? LEGACY_HOST : ROOT_HOST);
+    const origin = route?.origin ?? (this.mode === 'legacy' ? LEGACY_ORIGIN : ROOT_ORIGIN);
+    const headers: Record<string, string> = { host, origin };
+    if (this.cookie) headers.cookie = this.cookie;
+    const key = slug ? this.adminKeys.get(slug) : undefined;
+    if (key) headers['x-fiesta-admin-key'] = key;
+    return headers;
+  }
+
+  private absorb<T extends { cookies: { name: string; value?: string }[]; body: string }>(res: T): T {
+    const set = res.cookies.find((cookie) => cookie.name === 'fp_session');
+    if (set?.value) this.cookie = `fp_session=${set.value}`;
+    try {
+      const data = JSON.parse(res.body) as { event?: { slug?: string }; adminKey?: unknown };
+      if (data.event?.slug && typeof data.adminKey === 'string' && data.adminKey.length > 0) {
+        this.adminKeys.set(data.event.slug, data.adminKey);
+      }
+    } catch {
+      // No todas las respuestas crean una reunión.
+    }
+    return res;
+  }
+
+  async post(url: string, payload: Record<string, unknown> = {}) {
+    return this.absorb(await this.app.inject({ method: 'POST', url, payload, headers: this.headers(url) }));
+  }
+
+  async put(url: string, payload: Record<string, unknown> = {}) {
+    return this.absorb(await this.app.inject({ method: 'PUT', url, payload, headers: this.headers(url) }));
+  }
+
+  async get(url: string) {
+    return this.absorb(await this.app.inject({ method: 'GET', url, headers: this.headers(url) }));
+  }
+}
 
 class FakeEmail implements EmailAdapter {
   messages: OutboundEmail[] = [];
@@ -55,15 +116,24 @@ describeDb('NAP-13 pagos directos y lista participativa', () => {
   let app: FastifyInstance;
   let email: FakeEmail;
 
-  async function crearEvento(over: Record<string, unknown> = {}) {
-    const client = new Client(app);
+  async function crearEvento(over: Record<string, unknown> = {}, mode: 'root' | 'legacy' = 'root') {
+    const client = new RootClient(app, mode);
     const res = await client.post('/api/events', payload(over));
     expect(res.statusCode).toBe(200);
-    return { client, event: body<CreatedEvent>(res).event, adminKey: body<CreatedEvent>(res).adminKey };
+    const creado = body<CreatedEvent>(res);
+    // NAP-S2: la respuesta de la raíz trae el subdominio donde vive la reunión.
+    if (mode === 'root') {
+      expect(creado.event.subdomain).toBeTruthy();
+      const host = `${creado.event.subdomain}.somospanas.com`;
+      eventRoutes.set(creado.event.slug, { host, origin: `https://${host}` });
+    } else {
+      eventRoutes.set(creado.event.slug, { host: LEGACY_HOST, origin: LEGACY_ORIGIN });
+    }
+    return { client, event: creado.event, adminKey: creado.adminKey };
   }
 
   async function unirse(slug: string, status: 'yes' | 'no' | 'maybe' = 'yes', name = `Invitado ${randomBytes(2).toString('hex')}`) {
-    const client = new Client(app);
+    const client = new RootClient(app);
     expect((await client.post(`/api/events/${slug}/join`, { name })).statusCode).toBe(200);
     expect((await client.post(`/api/events/${slug}/rsvp`, { status, companions: 0 })).statusCode).toBe(200);
     return client;
@@ -94,6 +164,7 @@ describeDb('NAP-13 pagos directos y lista participativa', () => {
   beforeEach(() => {
     email.messages = [];
     email.fail = false;
+    eventRoutes.clear();
     resetGuestNotifyLimits();
   });
 
@@ -105,7 +176,7 @@ describeDb('NAP-13 pagos directos y lista participativa', () => {
     expect(event.paymentMethods).toBe('Transferencia a mi cuenta o efectivo');
     expect(event.guestList).toBe('participants');
 
-    const publica = body<{ event: FiestaEvent }>(await new Client(app).get(`/api/events/${event.slug}`));
+    const publica = body<{ event: FiestaEvent }>(await new RootClient(app).get(`/api/events/${event.slug}`));
     expect(publica.event.paymentMethods).toBe('Transferencia a mi cuenta o efectivo');
     expect(publica.event.guestList).toBe('participants');
 
@@ -140,7 +211,7 @@ describeDb('NAP-13 pagos directos y lista participativa', () => {
     const segundo = await guestClient.post(`/api/events/${event.slug}/paid`);
     expect(segundo.statusCode).toBe(200);
     expect(body<{ guest: Guest }>(segundo).guest.paidDeclaredAt).toBe(primeroGuest.paidDeclaredAt);
-    expect((await new Client(app).post(`/api/events/${event.slug}/paid`)).statusCode).toBe(403);
+    expect((await new RootClient(app).post(`/api/events/${event.slug}/paid`)).statusCode).toBe(403);
   });
 
   it('/paid: no y maybe no declaran pago', async () => {
@@ -168,12 +239,8 @@ describeDb('NAP-13 pagos directos y lista participativa', () => {
   });
 
   it('/paid: una reunión con PayPal responde 409 paid_not_available', async () => {
-    const { event } = await crearEvento();
+    const { event } = await crearEvento({}, 'legacy');
     const guestClient = await unirse(event.slug, 'yes');
-    await pool.query(
-      `UPDATE events SET tenant_id = (SELECT id FROM tenants WHERE slug = 'fiestapay') WHERE id = $1`,
-      [event.id],
-    );
     const res = await guestClient.post(`/api/events/${event.slug}/paid`);
     expect(res.statusCode).toBe(409);
     expect(body<{ error: string }>(res).error).toBe('paid_not_available');
@@ -231,7 +298,7 @@ describeDb('NAP-13 pagos directos y lista participativa', () => {
     ).toBe('guest_list_private');
 
     await client.put(`/api/events/${event.slug}`, payload({ guestList: 'participants' }));
-    const ajeno = await new Client(app).get(`/api/events/${event.slug}/guest-list`);
+    const ajeno = await new RootClient(app).get(`/api/events/${event.slug}/guest-list`);
     expect(ajeno.statusCode).toBe(403);
     expect(ajeno.json<{ error: string }>().error).toBe('not_participant');
 
@@ -312,7 +379,7 @@ describeDb('NAP-13 pagos directos y lista participativa', () => {
     const { event } = await crearEvento();
     await verificarContacto(event.id);
     email.fail = true;
-    const guestClient = new Client(app);
+    const guestClient = new RootClient(app);
     expect((await guestClient.post(`/api/events/${event.slug}/join`, { name: 'Ana' })).statusCode).toBe(200);
     expect(
       (await guestClient.post(`/api/events/${event.slug}/rsvp`, { status: 'yes', companions: 0 })).statusCode,
