@@ -156,6 +156,12 @@ export const AVATAR_TOOLS = {
       type: 'object',
       properties: {
         title: { type: 'string', minLength: 1, maxLength: 120, description: 'Título del evento.' },
+        /** NAP-U18: el paso 1 de la entrevista también puede viajar con su valor. */
+        template: {
+          type: 'string',
+          enum: ['comida', 'casa', 'viaje', 'evento'],
+          description: 'Tipo de reunión: comida, casa, viaje o evento.',
+        },
         startsAt: {
           type: 'string',
           pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$',

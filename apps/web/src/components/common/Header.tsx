@@ -3,6 +3,7 @@ import { UI_LABELS } from '@fiestapay/shared';
 import { useI18n, useMessages } from '../../i18n/I18nContext';
 import { LanguageSelector } from '../../i18n/LanguageSelector';
 import { headerCatalog } from '../../i18n/catalogs/header';
+import { APP_VERSION_LABEL } from '../../version';
 
 interface HeaderProps {
   onNavigateHome: () => void;
@@ -73,6 +74,19 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
             <div style={{ fontSize: '0.725rem', color: 'var(--color-teal)', fontWeight: 700, letterSpacing: '0.02em' }}>
               {m.tagline}
+            </div>
+            {/* NAP-U18: versión discreta para identificar el despliegue probado. */}
+            <div
+              data-testid="app-version"
+              style={{
+                fontSize: '0.65rem',
+                color: 'var(--color-ink-muted)',
+                fontWeight: 700,
+                letterSpacing: '0.03em',
+                lineHeight: 1.2,
+              }}
+            >
+              {APP_VERSION_LABEL}
             </div>
           </div>
         </button>
