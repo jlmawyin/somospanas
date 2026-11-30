@@ -52,6 +52,8 @@ describe('fila de avatares (NAP-U3)', () => {
 
   beforeEach(() => {
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     bodies.length = 0;
     fetchMock.mockReset();
     fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {

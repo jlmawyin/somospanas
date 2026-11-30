@@ -709,3 +709,62 @@ html:has(.napster-card.napster-docked) {
   font-size: 0.875rem;
   margin: 0;
 }
+
+/* NAP-U19: paso de consentimiento antes de cualquier sesion de la guia. La
+ * etiqueta va en tinta (par AA en dia y noche); sin la casilla no hay token,
+ * SDK ni microfono. */
+.napster-consent-step {
+  display: flex;
+  gap: var(--sp-space-sm);
+  align-items: flex-start;
+  margin: var(--sp-space-md) 0 0;
+}
+
+.napster-consent-step input[type='checkbox'] {
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.15rem;
+  accent-color: var(--sp-color-blue);
+}
+
+.napster-consent-step label {
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--sp-color-ink);
+}
+
+.napster-consent-step a {
+  color: var(--sp-color-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.napster-consent-step input:focus-visible,
+.napster-consent-step a:focus-visible {
+  outline: 2px solid var(--sp-color-blue);
+  outline-offset: 2px;
+}
+
+/* NAP-U19: etiqueta de IA junto a la guia y al avatar del organizador:
+ * discreta (muted) y legible en dia y noche. */
+.napster-ai-label {
+  font-size: 0.75rem;
+  color: var(--sp-color-ink-muted);
+  margin: var(--sp-space-sm) 0 0;
+}
+
+/* NAP-U19: en la mini acoplada la etiqueta es una pastilla absoluta: no ocupa
+ * flujo y la tira movil conserva sus 110-130 px. */
+.napster-card.napster-docked .napster-ai-label {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.3rem;
+  margin: 0;
+  font-size: 0.65rem;
+  line-height: 1.2;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--sp-radius-full);
+  background: var(--sp-color-surface-subtle);
+  border: 1px solid var(--sp-color-border);
+}

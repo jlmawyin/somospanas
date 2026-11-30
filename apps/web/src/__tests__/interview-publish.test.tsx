@@ -76,6 +76,8 @@ describe('publicar desde la entrevista (NAP-U3)', () => {
 
   beforeEach(() => {
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     posts.length = 0;
     sendCommand.mockReset();
     config = null;

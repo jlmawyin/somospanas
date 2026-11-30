@@ -8,6 +8,7 @@ import React, { useEffect, useState } from 'react';
 import { api, type AvatarCatalogItem } from '../../api/client';
 import { useMessages } from '../../i18n/I18nContext';
 import { interviewCatalog } from '../../i18n/messages/interview';
+import { legalCatalog } from '../../i18n/messages/legal';
 import '../../styles/create-interview.css';
 
 interface HostAvatarProps {
@@ -21,6 +22,7 @@ interface HostAvatarProps {
 
 export const HostAvatar: React.FC<HostAvatarProps> = ({ slug, currentId, photoStatus = null, onChanged }) => {
   const m = useMessages(interviewCatalog);
+  const legal = useMessages(legalCatalog);
   const [avatars, setAvatars] = useState<AvatarCatalogItem[]>([]);
   const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -69,6 +71,9 @@ export const HostAvatar: React.FC<HostAvatarProps> = ({ slug, currentId, photoSt
       <p className="host-avatar-current" data-testid="host-avatar-current">
         <img src={current.previewUrl} alt="" width={48} height={48} loading="lazy" data-testid="host-avatar-photo" />
         <span data-testid="host-avatar-name">{current.displayName}</span>
+      </p>
+      <p className="host-avatar-note" data-testid="host-avatar-ai-label">
+        {legal.aiLabel}
       </p>
       {photoFirst ? <p className="host-avatar-note">{m.hostPhotoPriority}</p> : null}
       {changing ? (

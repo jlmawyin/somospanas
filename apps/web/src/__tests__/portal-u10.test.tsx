@@ -59,6 +59,8 @@ describe('héroe con dos botones (NAP-U10)', () => {
     localStorage.clear();
     window.history.replaceState({}, '', '/');
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     vi.spyOn(api, 'getPortalEvents').mockResolvedValue({ events: [] });
     vi.spyOn(api, 'createAvatarSession').mockResolvedValue(SESION_PUBLICA as never);
     Element.prototype.scrollIntoView = vi.fn();
@@ -138,6 +140,8 @@ describe('sección ¿Qué es Somos Panas? (NAP-U10)', () => {
     localStorage.clear();
     window.history.replaceState({}, '', '/');
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     vi.spyOn(api, 'getPortalEvents').mockResolvedValue({ events: [] });
     Element.prototype.scrollIntoView = vi.fn();
   });

@@ -75,6 +75,8 @@ describe('NapsterAvatar creador en el legado (NAP-F4)', () => {
     vi.restoreAllMocks();
     fetchMock.mockReset();
     localStorage.clear();
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     vi.stubGlobal('fetch', fetchMock);
     Element.prototype.scrollIntoView = vi.fn();
     initMock.mockImplementation(async (getToken, config) => {

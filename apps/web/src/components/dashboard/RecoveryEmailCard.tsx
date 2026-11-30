@@ -3,6 +3,7 @@ import { api } from '../../api/client';
 import type { RecoveryContactStatus } from '../../types';
 import { useMessages } from '../../i18n/I18nContext';
 import { recoveryEmailCatalog } from '../../i18n/messages/organizerRecovery';
+import { legalCatalog } from '../../i18n/messages/legal';
 
 interface RecoveryEmailCardProps {
   slug: string;
@@ -19,6 +20,7 @@ const stateLabel = (contact: RecoveryContactStatus, m: EmailCopy): string => {
 
 export const RecoveryEmailCard: React.FC<RecoveryEmailCardProps> = ({ slug, available }) => {
   const m = useMessages(recoveryEmailCatalog);
+  const legal = useMessages(legalCatalog);
   const [contact, setContact] = useState<RecoveryContactStatus | null>(null);
   const [email, setEmail] = useState('');
   const [note, setNote] = useState<string | null>(null);
@@ -82,6 +84,12 @@ export const RecoveryEmailCard: React.FC<RecoveryEmailCardProps> = ({ slug, avai
         <>
           <p style={{ fontSize: '0.875rem', color: 'var(--color-ink-muted)', marginBottom: '0.75rem' }}>
             {m.lead}
+          </p>
+          <p
+            data-testid="recovery-email-purpose"
+            style={{ fontSize: '0.875rem', color: 'var(--color-ink-muted)', marginBottom: '0.75rem' }}
+          >
+            {legal.recoveryPurpose}
           </p>
           <p style={{ fontSize: '0.875rem', marginBottom: '0.75rem' }}>{contact ? stateLabel(contact, m) : m.reading}</p>
           <form onSubmit={(event) => void save(event)} style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>

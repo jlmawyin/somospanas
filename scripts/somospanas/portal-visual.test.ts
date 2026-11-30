@@ -265,6 +265,44 @@ async function medirContrastesCreacion(page: Page): Promise<
   });
 }
 
+/** NAP-U19: contraste de un texto contra su fondo efectivo (primer ancestro opaco). */
+async function medirContrasteU19(page: Page, selector: string): Promise<number> {
+  return page.evaluate((sel: string) => {
+    const rgba = (css: string): { r: number; g: number; b: number; a: number } => {
+      const m = css.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+      return {
+        r: Number(m?.[1] ?? 0),
+        g: Number(m?.[2] ?? 0),
+        b: Number(m?.[3] ?? 0),
+        a: m?.[4] === undefined ? 1 : Number(m[4]),
+      };
+    };
+    const luminancia = (c: { r: number; g: number; b: number }): number => {
+      const canal = (v: number): number => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * canal(c.r) + 0.7152 * canal(c.g) + 0.0722 * canal(c.b);
+    };
+    const el = document.querySelector(sel);
+    if (!el) throw new Error(`falta ${sel}`);
+    let fondo = 'rgb(255, 255, 255)';
+    let actual: Element | null = el;
+    while (actual) {
+      const bg = getComputedStyle(actual).backgroundColor;
+      if (rgba(bg).a > 0) {
+        fondo = bg;
+        break;
+      }
+      actual = actual.parentElement;
+    }
+    const [a, b] = [luminancia(rgba(getComputedStyle(el).color)), luminancia(rgba(fondo))].sort(
+      (x, y) => y - x,
+    );
+    return (a + 0.05) / (b + 0.05);
+  }, selector);
+}
+
 describe('portada raíz — primera pantalla NAP-U2', () => {
   let api: ChildProcess | null = null;
   let browser: Browser | null = null;
@@ -342,6 +380,8 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
           try {
             window.localStorage.setItem('fp_tema', 'dia');
             window.localStorage.setItem('fp_locale', 'es');
+            // NAP-U19: «Conoce» exige consentimiento guardado.
+            window.localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
           } catch {
             // Sin almacenamiento la página usa sistema y español.
           }
@@ -487,6 +527,8 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
             try {
               window.localStorage.setItem('fp_tema', temaFijado);
               window.localStorage.setItem('fp_locale', 'es');
+              // NAP-U19: el dorado exige consentimiento guardado.
+              window.localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
             } catch {
               // Sin almacenamiento la página usa sistema y español.
             }
@@ -624,6 +666,90 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
           try {
             mkdirSync(ARTIFACTS, { recursive: true });
             await page.screenshot({ path: join(ARTIFACTS, `u17-creacion-${viewport.etiqueta}-${tema}.png`) });
+          } catch {
+            // En local sin /opt la captura solo vive en el reporte.
+          }
+        } finally {
+          await page.unrouteAll({ behavior: 'ignoreErrors' });
+          await page.close();
+        }
+      });
+    }
+  }
+
+  // NAP-U19: aviso de demo, paso de consentimiento y política en día y noche.
+  // Sin consentimiento guardado, «Conoce» muestra la casilla sin llamar a la
+  // sesión (la ruta 503 es red de seguridad, sin llamadas reales a Napster).
+  // El texto del aviso y la etiqueta de la casilla cumplen AA (4,5:1).
+  for (const viewport of VIEWPORTS) {
+    for (const { tema } of TEMAS) {
+      it(`legal U19 ${viewport.etiqueta} en ${tema}: aviso, consentimiento y política AA`, async () => {
+        expect(browser).toBeTruthy();
+        const page = await browser!.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+        try {
+          await page.route('**/*', (route) => {
+            const url = new URL(route.request().url());
+            if (url.pathname === '/api/avatar-session') {
+              void route.fulfill({
+                status: 503,
+                contentType: 'application/json',
+                body: JSON.stringify({ error: 'avatar_disabled' }),
+              });
+              return;
+            }
+            if (url.hostname === 'somospanas.com') void route.continue();
+            else void route.abort();
+          });
+          await page.addInitScript((temaFijado: string) => {
+            try {
+              window.localStorage.setItem('fp_tema', temaFijado);
+              window.localStorage.setItem('fp_locale', 'es');
+              window.localStorage.removeItem('sp_consent_v1');
+              window.sessionStorage.clear();
+            } catch {
+              // Sin almacenamiento la página usa sistema y español.
+            }
+          }, tema);
+          await page.goto(ORIGEN, { waitUntil: 'domcontentloaded' });
+          await page.getByTestId('portal-landing').waitFor({ state: 'visible' });
+          await page.getByTestId('portal-avatar-greeting').waitFor({ state: 'visible' });
+
+          // Aviso arriba con enlace a la política y contraste AA.
+          const aviso = page.getByTestId('demo-notice');
+          await aviso.waitFor({ state: 'visible' });
+          expect(await page.getByTestId('demo-notice-link').getAttribute('href')).toBe('/privacidad');
+          const contrasteAviso = await medirContrasteU19(page, '[data-testid="demo-notice-text"]');
+          expect(contrasteAviso, `aviso: ${contrasteAviso.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+          try {
+            mkdirSync(ARTIFACTS, { recursive: true });
+            await page.screenshot({ path: join(ARTIFACTS, `u19-aviso-${viewport.etiqueta}-${tema}.png`) });
+          } catch {
+            // En local sin /opt la captura solo vive en el reporte.
+          }
+
+          // «Conoce» sin consentimiento: paso con la casilla sin marcar, AA.
+          await page.getByTestId('portal-hero-meet').click();
+          await page.getByTestId('napster-consent-step').waitFor({ state: 'visible' });
+          expect(await page.getByTestId('napster-consent-check').isChecked()).toBe(false);
+          expect(await page.getByTestId('napster-consent-continue').isDisabled()).toBe(true);
+          const contrasteCasilla = await medirContrasteU19(page, '[data-testid="napster-consent-label"]');
+          expect(contrasteCasilla, `casilla: ${contrasteCasilla.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+          try {
+            await page.screenshot({ path: join(ARTIFACTS, `u19-consentimiento-${viewport.etiqueta}-${tema}.png`) });
+          } catch {
+            // En local sin /opt la captura solo vive en el reporte.
+          }
+
+          // Política con las 10 secciones y el contacto reemplazado.
+          await page.goto(`${ORIGEN}/privacidad`, { waitUntil: 'domcontentloaded' });
+          await page.getByTestId('privacy-page').waitFor({ state: 'visible' });
+          expect(await page.locator('[data-testid^="privacy-section-"]').count()).toBe(10);
+          const textoPolitica = (await page.getByTestId('privacy-page').textContent()) ?? '';
+          expect(textoPolitica).toContain('hola@somospanas.com');
+          expect(textoPolitica).not.toContain('{contacto}');
+          expect(await page.getByTestId('legal-footer-privacy').getAttribute('href')).toBe('/privacidad');
+          try {
+            await page.screenshot({ path: join(ARTIFACTS, `u19-politica-${viewport.etiqueta}-${tema}.png`) });
           } catch {
             // En local sin /opt la captura solo vive en el reporte.
           }

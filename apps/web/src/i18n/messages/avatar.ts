@@ -62,7 +62,8 @@ export const avatarCatalog = defineCatalog({
       'Sube tu foto y Napster creará un avatar con tu cara para recibir a tus invitados. La foto debe ser tuya; Napster la usa solo para generar el avatar y se borra del servidor cuando está listo.',
     eventAvatarNameLabel: 'Tu nombre',
     eventAvatarPhotoLabel: 'Tu foto (JPG o PNG, máx. 5 MB)',
-    eventAvatarConsent: 'Esta foto es mía y autorizo crear un avatar con ella para recibir a mis invitados',
+    eventAvatarConsent:
+      'Acepto que Somos Panas y Napster procesen mi foto, voz y video para esta demo, según la Política de privacidad.',
     eventAvatarSubmit: 'Crear mi avatar',
     eventAvatarUploading: 'Subiendo tu foto…',
     eventAvatarGenerating: 'Generando tu avatar… mientras tanto tus invitados ven a la avatar general',
@@ -163,7 +164,8 @@ export const avatarCatalog = defineCatalog({
       'Upload your photo and Napster will build an avatar with your face to greet your guests. The photo must be yours; Napster only uses it to generate the avatar and it is deleted from the server once ready.',
     eventAvatarNameLabel: 'Your first name',
     eventAvatarPhotoLabel: 'Your photo (JPG or PNG, max 5 MB)',
-    eventAvatarConsent: 'This photo is mine and I authorize creating an avatar with it to greet my guests',
+    eventAvatarConsent:
+      'I agree that Somos Panas and Napster process my photo, voice and video for this demo, as described in the Privacy Policy.',
     eventAvatarSubmit: 'Create my avatar',
     eventAvatarUploading: 'Uploading your photo…',
     eventAvatarGenerating: 'Generating your avatar… meanwhile your guests see the general avatar',

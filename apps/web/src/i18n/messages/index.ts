@@ -53,6 +53,8 @@ export {
 
 /** Catálogo suelto de la avatar Napster (NAP-F3); fuera de los mapas con claves fijas. */
 export { avatarCatalog };
+/** Catálogo suelto legal de la demo (NAP-U19); fuera de los mapas con claves fijas. */
+export { legalCatalog } from './legal';
 /** Catálogos sueltos de la entrevista y de compartir (NAP-U3). */
 export { interviewCatalog } from './interview';
 export { shareCatalog } from './share';

@@ -1,0 +1,208 @@
+{
+  "actualizado": "30 de noviembre de 2026",
+  "contacto": "hola@somospanas.com",
+  "es": {
+    "titulo": "Política de privacidad",
+    "secciones": [
+      {
+        "id": "responsable",
+        "titulo": "Quién es el responsable",
+        "parrafos": [
+          "El responsable de tus datos es Jorge Mawyín – XYZcode Xtreme, Guayaquil, Ecuador.",
+          "Contacto de privacidad: {contacto}."
+        ],
+        "lista": []
+      },
+      {
+        "id": "datos",
+        "titulo": "Qué datos recogemos",
+        "parrafos": [
+          "Del organizador: título, fecha, lugar, cuota y medios de pago que escribe; nombre opcional; correo opcional de recuperación y avisos; foto opcional para crear su avatar (solo foto propia y con consentimiento).",
+          "De los invitados: nombre, respuesta (sí, no o tal vez), acompañantes y el aviso «Ya pagué».",
+          "Conversación con la guía: la voz y el video, y el texto si se usa el chat, viajan en vivo a Napster. Somos Panas no graba audio ni video. Si la persona pulsa «Enviar reporte», se guarda la conversación de esa sesión con datos técnicos (estados y tiempos).",
+          "Datos técnicos: diagnóstico anónimo de la sesión (estados, tiempos y versión), sin la conversación."
+        ],
+        "lista": []
+      },
+      {
+        "id": "finalidad",
+        "titulo": "Para qué usamos tus datos",
+        "parrafos": [
+          "Para crear y mostrar la invitación, gestionar las confirmaciones y los avisos de pago, crear el avatar, mantener la conversación con la guía, enviar los correos que el organizador pidió y revisar fallas reportadas.",
+          "No hay publicidad, venta de datos ni perfiles."
+        ],
+        "lista": []
+      },
+      {
+        "id": "destinatarios",
+        "titulo": "Quién más recibe tus datos",
+        "parrafos": [
+          "Hay transferencia internacional: tus datos salen de Ecuador hacia estos proveedores."
+        ],
+        "lista": [
+          "Napster: procesa la voz, el video, el texto de la conversación y la foto del avatar, fuera de Ecuador.",
+          "Contabo: hosting del servidor, fuera de Ecuador.",
+          "El proveedor de correo que envía desde hola@somospanas.com."
+        ]
+      },
+      {
+        "id": "plazos",
+        "titulo": "Cuánto tiempo guardamos tus datos",
+        "parrafos": [
+          "72 horas después de que termina la reunión, el sistema borra: título, descripción, lugar y nombre del organizador, nombres de invitados, chats y el correo de recuperación. Quedan solo registros técnicos y contables mínimos, sin nombres.",
+          "Foto del avatar: se borra al cerrar la reunión, en ese borrado de 72 horas o al momento con «Borrar mis datos».",
+          "Reportes enviados: 14 días.",
+          "El organizador puede borrar su correo antes."
+        ],
+        "lista": []
+      },
+      {
+        "id": "derechos",
+        "titulo": "Tus derechos",
+        "parrafos": [
+          "Tienes derecho de acceso, rectificación, eliminación, oposición y portabilidad, escribiendo a {contacto}.",
+          "Respondemos en un máximo de 15 días.",
+          "Puedes retirar tu consentimiento en cualquier momento borrando los datos de este sitio en tu navegador o con el botón «Retirar consentimiento» al final de esta página."
+        ],
+        "lista": []
+      },
+      {
+        "id": "edad",
+        "titulo": "Edad mínima",
+        "parrafos": ["Somos Panas es para personas de 18 años o más, o con autorización de padres o tutores."],
+        "lista": []
+      },
+      {
+        "id": "ia",
+        "titulo": "Contenido generado con IA",
+        "parrafos": [
+          "La guía, su voz y su video, y el avatar con foto se generan con inteligencia artificial de Napster."
+        ],
+        "lista": []
+      },
+      {
+        "id": "cookies",
+        "titulo": "Cookies y almacenamiento",
+        "parrafos": [
+          "Sin analytics, píxeles ni publicidad.",
+          "Cookie fp_session: técnica (httpOnly), para recordar tu respuesta en este dispositivo.",
+          "El SDK de Napster no guarda claves propias en tu navegador: su sesión vive en memoria y conserva la página en un marco interno, sin localStorage ni sessionStorage."
+        ],
+        "lista": [
+          "localStorage fp_tema (tema día/noche).",
+          "localStorage fp_locale (idioma).",
+          "localStorage fp_admin_<reunión> (clave de organizador en este dispositivo).",
+          "localStorage fp_demo_payment_slug y fiestapay_order_<reunión> (solo el sitio histórico de demostración).",
+          "localStorage sp_consent_v1 (tu consentimiento para esta demo, con fecha).",
+          "sessionStorage sp_demo_notice_v1 (aviso de demo cerrado en esta visita)."
+        ]
+      },
+      {
+        "id": "cambios",
+        "titulo": "Cambios de esta política",
+        "parrafos": ["Esta política se actualizó por última vez el 30 de noviembre de 2026."],
+        "lista": []
+      }
+    ]
+  },
+  "en": {
+    "titulo": "Privacy Policy",
+    "secciones": [
+      {
+        "id": "responsable",
+        "titulo": "Who is responsible",
+        "parrafos": [
+          "The controller of your data is Jorge Mawyín – XYZcode Xtreme, Guayaquil, Ecuador.",
+          "Privacy contact: {contacto}."
+        ],
+        "lista": []
+      },
+      {
+        "id": "datos",
+        "titulo": "What data we collect",
+        "parrafos": [
+          "From the organizer: title, date, place, fee and payment methods they write; optional name; optional recovery and notice email; optional photo to create their avatar (only their own photo and with consent).",
+          "From guests: name, answer (yes, no or maybe), companions and the “Already paid” notice.",
+          "Conversation with the guide: voice and video, and text if the chat is used, travel live to Napster. Somos Panas does not record audio or video. If the person presses “Send report”, that session's conversation is saved with technical data (states and times).",
+          "Technical data: anonymous session diagnostics (states, times and version), without the conversation."
+        ],
+        "lista": []
+      },
+      {
+        "id": "finalidad",
+        "titulo": "What we use your data for",
+        "parrafos": [
+          "To create and show the invitation, manage confirmations and payment notices, create the avatar, keep the conversation with the guide, send the emails the organizer requested and review reported failures.",
+          "There is no advertising, data sale or profiling."
+        ],
+        "lista": []
+      },
+      {
+        "id": "destinatarios",
+        "titulo": "Who else receives your data",
+        "parrafos": ["There is an international transfer: your data leaves Ecuador to these providers."],
+        "lista": [
+          "Napster: processes the voice, video, conversation text and avatar photo, outside Ecuador.",
+          "Contabo: server hosting, outside Ecuador.",
+          "The email provider that sends from hola@somospanas.com."
+        ]
+      },
+      {
+        "id": "plazos",
+        "titulo": "How long we keep your data",
+        "parrafos": [
+          "72 hours after the meeting ends, the system deletes: title, description, place and organizer name, guest names, chats and the recovery email. Only minimal technical and accounting records remain, with no names.",
+          "Avatar photo: deleted when the meeting closes, in that 72-hour wipe or right away with “Delete my data”.",
+          "Sent reports: 14 days.",
+          "The organizer can delete their email earlier."
+        ],
+        "lista": []
+      },
+      {
+        "id": "derechos",
+        "titulo": "Your rights",
+        "parrafos": [
+          "You have the rights of access, rectification, erasure, objection and portability by writing to {contacto}.",
+          "We answer within 15 days at most.",
+          "You can withdraw your consent at any time by clearing this site's data in your browser or with the “Withdraw consent” button at the end of this page."
+        ],
+        "lista": []
+      },
+      {
+        "id": "edad",
+        "titulo": "Minimum age",
+        "parrafos": ["Somos Panas is for people 18 or older, or with parent or guardian authorization."],
+        "lista": []
+      },
+      {
+        "id": "ia",
+        "titulo": "AI-generated content",
+        "parrafos": ["The guide, its voice and video, and the photo avatar are generated with Napster artificial intelligence."],
+        "lista": []
+      },
+      {
+        "id": "cookies",
+        "titulo": "Cookies and storage",
+        "parrafos": [
+          "No analytics, pixels or advertising.",
+          "fp_session cookie: technical (httpOnly), to remember your answer on this device.",
+          "The Napster SDK keeps no keys of its own in your browser: its session lives in memory and keeps the page in an internal frame, with no localStorage or sessionStorage."
+        ],
+        "lista": [
+          "localStorage fp_tema (day/night theme).",
+          "localStorage fp_locale (language).",
+          "localStorage fp_admin_<meeting> (organizer key on this device).",
+          "localStorage fp_demo_payment_slug and fiestapay_order_<meeting> (historic demo site only).",
+          "localStorage sp_consent_v1 (your consent for this demo, with date).",
+          "sessionStorage sp_demo_notice_v1 (demo notice dismissed on this visit)."
+        ]
+      },
+      {
+        "id": "cambios",
+        "titulo": "Changes to this policy",
+        "parrafos": ["This policy was last updated on November 30, 2026."],
+        "lista": []
+      }
+    ]
+  }
+}

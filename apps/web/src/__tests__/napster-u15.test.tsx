@@ -73,6 +73,8 @@ describe('el clic en Conoce no centra el botón (NAP-U15 pieza 1)', () => {
     vi.restoreAllMocks();
     localStorage.clear();
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     window.history.replaceState({}, '', '/');
     vi.spyOn(api, 'getPortalEvents').mockResolvedValue({ events: [] });
     vi.spyOn(api, 'getAvatars').mockResolvedValue({ avatars: [] } as never);
@@ -110,6 +112,8 @@ describe('onOpen solo desplaza con la tarjeta fuera de pantalla (NAP-U15 pieza 2
     vi.restoreAllMocks();
     localStorage.clear();
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
   });
 
   afterEach(() => {
@@ -202,6 +206,8 @@ describe('los focus() del SDK no desplazan (NAP-U15 pieza 3)', () => {
       return fakeInstance;
     });
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     render(
       <I18nProvider>
         <PortalLandingView onNavigateRegister={vi.fn()} onNavigateLogin={vi.fn()} />
@@ -223,6 +229,8 @@ describe('la guía no centra lo que ya se ve (NAP-U15 pieza 1)', () => {
     vi.restoreAllMocks();
     localStorage.clear();
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
   });
 
   afterEach(() => {
@@ -289,6 +297,8 @@ describe('la tarjeta reserva su alto desde Conectando (NAP-U15 pieza 4)', () => 
     fetchMock.mockReset();
     capturedConfig = null;
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     vi.stubGlobal('fetch', fetchMock);
     Element.prototype.scrollIntoView = vi.fn();
     window.history.replaceState({}, '', '/');

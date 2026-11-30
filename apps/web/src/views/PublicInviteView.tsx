@@ -8,6 +8,8 @@ import { api, ApiError } from '../api/client';
 import { useI18n, useMessages } from '../i18n/I18nContext';
 import { inviteCatalog } from '../i18n/messages/invite';
 import { avatarCatalog } from '../i18n/messages/avatar';
+import { legalCatalog } from '../i18n/messages/legal';
+import { privacyHref } from '../lib/privacidad';
 import { InviteHeroIllustration } from '../components/invite/InviteHeroIllustration';
 import { ThemeScope } from '../components/events/ThemeScope';
 import { TicketCutout } from '../components/common/TicketCutout';
@@ -73,6 +75,7 @@ export const PublicInviteView: React.FC<PublicInviteViewProps> = ({
   const { locale, formatMoney } = useI18n();
   const m = useMessages(inviteCatalog);
   const avatarTexts = useMessages(avatarCatalog);
+  const legal = useMessages(legalCatalog);
   const copyRef = useRef(m);
   copyRef.current = m;
   const localeRef = useRef(locale);
@@ -801,6 +804,14 @@ export const PublicInviteView: React.FC<PublicInviteViewProps> = ({
           ) : null}
         </div>
       </article>
+
+      {/* NAP-U19: línea de privacidad de la invitación. */}
+      <p className="invite-privacy-line" data-testid="invite-privacy-line">
+        {legal.invitePrivacyLine} ·{' '}
+        <a data-testid="invite-privacy-link" href={privacyHref(locale === 'en' ? 'en' : 'es')}>
+          {legal.footerPrivacy}
+        </a>
+      </p>
 
       {/* QR Share Modal */}
       <QrShareModal

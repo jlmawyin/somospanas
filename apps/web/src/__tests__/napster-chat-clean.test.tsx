@@ -90,6 +90,8 @@ describe('NapsterAvatar chat limpio (NAP-U1)', () => {
     sockets.length = 0;
     capturedConfig = null;
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     vi.stubGlobal('fetch', fetchMock);
     vi.stubGlobal(
       'WebSocket',

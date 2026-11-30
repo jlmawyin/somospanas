@@ -20,6 +20,7 @@ import { ModerationPanel } from '../components/dashboard/ModerationPanel';
 import { ReminderDrafts } from '../components/dashboard/ReminderDrafts';
 import { OrganizerLinkCard } from '../components/dashboard/OrganizerLinkCard';
 import { RecoveryEmailCard } from '../components/dashboard/RecoveryEmailCard';
+import { DeleteMyDataCard } from '../components/dashboard/DeleteMyDataCard';
 import { QrShareModal } from '../components/dashboard/QrShareModal';
 import { CreateEventForm } from '../components/events/CreateEventForm';
 import { Modal } from '../components/common/Modal';
@@ -497,6 +498,7 @@ export const OrganizerDashboardView: React.FC<OrganizerDashboardViewProps> = ({
             <OrganizerLinkCard slug={slug} adminKey={storedKey} recoveryAvailable={capabilities?.email === true} />
           )}
           <RecoveryEmailCard slug={slug} available={capabilities?.email === true} />
+          <DeleteMyDataCard slug={slug} />
         </>
       ) : null}
 
