@@ -251,6 +251,24 @@ describe('mini guía acoplada con el mismo nodo (NAP-U16 pieza 1)', () => {
     expect(screen.getByTestId('napster-dock-back')).toHaveTextContent('Back');
   });
 
+  it('el modo texto que aún conecta también se acopla', async () => {
+    // NAP-U16: el estado real del visual es «Conectando el chat…» (texto sin
+    // socket abierto); dockKey debe cubrirlo igual que el chat listo.
+    render(
+      <I18nProvider>
+        <NapsterAvatar previewUrl="https://ejemplo.test/elena.jpg" />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByTestId('napster-avatar-read'));
+    const card = (await screen.findByTestId('napster-avatar-text')) as HTMLElement;
+    expect(screen.getByText('Conectando el chat…')).toBeInTheDocument();
+    Object.defineProperty(card, 'offsetHeight', { configurable: true, value: 500 });
+    dockOut();
+    expect(card.classList.contains('napster-docked')).toBe(true);
+    expect(card).toHaveAttribute('aria-label', 'Guía en vivo');
+    expect(ioInstances).toBe(1);
+  });
+
   it('en modo texto la mini conserva cara, última línea y Terminar', async () => {
     render(
       <I18nProvider>
@@ -317,7 +335,9 @@ describe('guía antes del formulario en celular (NAP-U16 pieza 2)', () => {
     );
     expect(portalCss).toContain('.portal-hero-creating .portal-hero-avatar');
     expect(portalCss).toContain('order: -1');
-    expect(portalCss).toContain('@media (max-width: 767px)');
+    // NAP-U16: ordena todo el rango apilado; la rejilla de dos columnas
+    // empieza en 900 px, así que la tableta de 768 también lo necesita.
+    expect(portalCss).toContain('@media (max-width: 899px)');
   });
 
   it('en /create la guía va en la primera columna del grid', () => {

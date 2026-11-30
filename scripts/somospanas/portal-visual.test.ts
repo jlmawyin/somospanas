@@ -53,10 +53,11 @@ function runNpm(args: string[]): void {
 function ensureBuild(): void {
   // NAP-U2-D2: el API importa @fiestapay/shared desde dist; se recompila siempre para no usar uno viejo.
   runNpm(['run', 'build', '-w', '@fiestapay/shared']);
+  // NAP-U16: el dist de la web podía quedar de un commit anterior (solo se
+  // compilaba si faltaba index.html) y la prueba medía una portada vieja sin
+  // guía acoplada ni orden móvil. Se recompila siempre, como shared.
+  runNpm(['run', 'build', '-w', '@fiestapay/web']);
   const dist = join(RAIZ, 'apps', 'web', 'dist', 'index.html');
-  if (!existsSync(dist)) {
-    runNpm(['run', 'build', '-w', '@fiestapay/web']);
-  }
   if (!existsSync(dist)) throw new Error('apps/web/dist/index.html no existe tras el build');
 }
 

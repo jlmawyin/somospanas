@@ -238,7 +238,9 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   }, [captions]);
 
   // NAP-U16: qué tarjeta se puede acoplar (video o texto). En reposo y en el
-  // recorrido fijo no hay sesión que mantener a la vista.
+  // recorrido fijo no hay sesión que mantener a la vista. `text` cubre también
+  // «Conectando el chat…» (texto aún sin socket), el estado de la prueba
+  // visual; no depende de `textReady`.
   const dockKey = status === 'text' ? 'text' : status === 'connecting' || status === 'live' ? 'live' : null;
 
   // NAP-U16: si la tarjeta sale de la vista con sesión activa, se acopla como
