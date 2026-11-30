@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { CreatedEvent, RecoveryContactUpdate, RecoveryRequestResult, RecoveryStatus } from '@fiestapay/shared';
+import { formatMoney } from '@fiestapay/shared';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import { migrate } from '../src/db/migrate.js';
@@ -294,7 +295,8 @@ describeDb('recuperacion opcional del organizador', () => {
 
     const same = body<RecoveryContactUpdate>(await owner.put(`/api/events/${event.slug}/recovery/contact`, { email: 'Fiesta-Test@Example.Test' }));
     expect(same.delivery).toBe('unchanged');
-    expect(fake.sent.length).toBe(before + 1);
+    // NAP-S14: el alta envió confirmación y la verificación agregó el resumen.
+    expect(fake.sent.length).toBe(before + 2);
 
     const matched = await request(event.slug, MAILBOX);
     expect(matched.body).toBe(unknown.body);
@@ -320,6 +322,63 @@ describeDb('recuperacion opcional del organizador', () => {
     const hash = await pool.query<{ admin_key_hash: Buffer }>('SELECT admin_key_hash FROM events WHERE id = $1', [event.id]);
     expect(hash.rows[0]!.admin_key_hash.equals(sha256(recovered.adminKey))).toBe(true);
     expect(hash.rows[0]!.admin_key_hash.equals(sha256(key))).toBe(false);
+  });
+
+  it('NAP-S14: la confirmación nombra la reunión, con tildes y sin «fiesta»', async () => {
+    const { owner, event } = await ownerOf('Asado de prueba');
+    await owner.put(`/api/events/${event.slug}/recovery/contact`, { email: MAILBOX });
+    const mail = fake.sent.at(-1)!;
+    expect(mail.subject).toBe(`Confirma tu correo para «${event.title}»`);
+    expect(mail.text).toContain(event.title);
+    expect(mail.text).toContain('reunión');
+    expect(mail.text).toContain('recuperación');
+    expect(mail.text).toContain('botón');
+    expect(mail.text).toContain('página');
+    expect(mail.text).toContain('If you did not request this');
+    expect(mail.text).not.toContain('fiesta');
+    expect(mail.text).not.toContain('recuperacion');
+  });
+
+  it('NAP-S14: envía un solo resumen al verificar, con datos y enlace, sin clave ni admin', async () => {
+    const { owner, event, key } = await ownerOf('Cena de prueba');
+    await pool.query('UPDATE events SET payment_methods = $2 WHERE id = $1', [event.id, 'Transferencia 123']);
+    await owner.put(`/api/events/${event.slug}/recovery/contact`, { email: MAILBOX });
+    const verifyToken = tokenOf(fake.sent.at(-1)!);
+    const beforeSummary = fake.sent.length;
+
+    expect((await consume(verifyToken)).statusCode).toBe(200);
+    expect(fake.sent.length).toBe(beforeSummary + 1);
+    const summary = fake.sent.at(-1)!;
+    expect(summary.to).toBe(MAILBOX);
+    expect(summary.subject).toBe(`Tu reunión en Somos Panas: ${event.title}`);
+    expect(summary.text).toContain(event.title);
+    expect(summary.text).toContain('Lugar: Casa');
+    expect(summary.text).toContain(`Cuota por persona: ${formatMoney(2500, 'es')}`);
+    expect(summary.text).toContain('Transferencia 123');
+    expect(summary.text).toContain(`${event.subdomain}.somospanas.com`);
+    expect(summary.text).toContain('somospanas.com/recover');
+    expect(summary.text).not.toContain(key);
+    expect(summary.text).not.toContain('/admin');
+    expect(summary.text).not.toMatch(/\b[0-9a-f]{64}\b/);
+
+    expect((await consume(verifyToken)).statusCode).toBe(400);
+    expect(fake.sent.length).toBe(beforeSummary + 1);
+  });
+
+  it('NAP-S14: no envía el resumen si la verificación falla', async () => {
+    const before = fake.sent.length;
+    expect((await consume('A'.repeat(43))).statusCode).toBe(400);
+    expect(fake.sent.length).toBe(before);
+  });
+
+  it('NAP-S14: un fallo del resumen no rompe la verificación', async () => {
+    const { owner, event } = await ownerOf('Resumen con fallo');
+    await owner.put(`/api/events/${event.slug}/recovery/contact`, { email: MAILBOX });
+    const verifyToken = tokenOf(fake.sent.at(-1)!);
+    fake.next = 'throw';
+    expect((await consume(verifyToken)).statusCode).toBe(200);
+    const status = body<RecoveryStatus>(await owner.get(`/api/events/${event.slug}/recovery`));
+    expect(status.contact.state).toBe('verified');
   });
 
   it('invalida el token al cambiar, quitar, caducar o purgar, y conserva la fila del evento', async () => {

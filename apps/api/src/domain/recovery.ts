@@ -3,7 +3,7 @@ import type { RecoveryConsumeResult, RecoveryContactStatus, RecoveryContactUpdat
 import type { EmailConfig } from '../config.js';
 import { withTransaction, type Pool, type PoolClient } from '../db/pool.js';
 import { HttpError, badGateway, badRequest, gone, notFound, unavailable } from '../errors.js';
-import { recoveryEmail } from '../email/compose.js';
+import { eventSummaryEmail, recoveryEmail } from '../email/compose.js';
 import { maskMailbox, normalizeMailbox } from '../email/address.js';
 import type { EmailAdapter, EmailSendResult } from '../email/types.js';
 import { newId, sha256 } from '../lib/ids.js';
@@ -194,10 +194,11 @@ async function handoff(
   origin: string,
   to: string,
   token: string,
+  eventTitle: string,
 ): Promise<EmailSendResult> {
   let result: EmailSendResult;
   try {
-    result = await adapter.send(recoveryEmail(purpose, origin, to, token));
+    result = await adapter.send(recoveryEmail(purpose, origin, to, token, eventTitle));
   } catch {
     result = { status: 'failed' };
   }
@@ -289,12 +290,12 @@ export async function setRecoveryContact(
     const issued = await insertToken(client, event, 'verify', emailHash, mail.limits.tokenTtlSeconds);
     await audit(client, event.id, 'recovery_contact_set');
     const saved = await loadContact(client, event.id);
-    return { kind: 'send' as const, eventId: event.id, to: email, ...issued, contact: contactStatus(saved) };
+    return { kind: 'send' as const, eventId: event.id, eventTitle: event.title, to: email, ...issued, contact: contactStatus(saved) };
   });
   if (outcome.kind === 'gone') throw gone('Este evento ya no esta disponible');
   if (outcome.kind === 'limited') throw new HttpError(429, RECOVERY_LIMIT);
   if (outcome.kind === 'unchanged') return { contact: outcome.contact, delivery: 'unchanged' };
-  const result = await handoff(pool, mail.adapter, outcome.eventId, outcome.id, 'verify', mail.origin, outcome.to, outcome.token);
+  const result = await handoff(pool, mail.adapter, outcome.eventId, outcome.id, 'verify', mail.origin, outcome.to, outcome.token, outcome.eventTitle);
   if (result.status === 'accepted') return { contact: outcome.contact, delivery: 'accepted' };
   if (result.status === 'rejected') throw badGateway('El servidor de salida rechazo el correo y no queda verificado');
   if (result.status === 'timeout') throw badGateway('El envio no confirmo a tiempo. Si no llega, solicita otro enlace');
@@ -357,16 +358,20 @@ export async function requestRecoveryLink(
     if (!contact?.verified_at || !sameDigest(contact.email_hash, emailHash)) return { kind: 'silent' as const };
     await client.query(`DELETE FROM recovery_tokens WHERE event_id = $1 AND purpose = 'recover'`, [event.id]);
     const issued = await insertToken(client, event, 'recover', emailHash, mail.limits.tokenTtlSeconds);
-    return { kind: 'send' as const, eventId: event.id, to: contact.email, ...issued };
+    return { kind: 'send' as const, eventId: event.id, eventTitle: event.title, to: contact.email, ...issued };
   });
   if (outcome.kind === 'limited') throw new HttpError(429, RECOVERY_LIMIT);
   if (outcome.kind === 'send') {
-    await handoff(pool, mail.adapter, outcome.eventId, outcome.id, 'recover', mail.origin, outcome.to, outcome.token);
+    await handoff(pool, mail.adapter, outcome.eventId, outcome.id, 'recover', mail.origin, outcome.to, outcome.token, outcome.eventTitle);
   }
   return PUBLIC_ACCEPTED;
 }
 
-export async function consumeRecoveryToken(pool: Pool, rawToken: string): Promise<RecoveryConsumeResult> {
+export async function consumeRecoveryToken(
+  pool: Pool,
+  rawToken: string,
+  adapter: EmailAdapter | null = null,
+): Promise<RecoveryConsumeResult> {
   if (typeof rawToken !== 'string' || rawToken.length < 43 || rawToken.length > 200 || !/^[A-Za-z0-9_-]+$/.test(rawToken)) {
     throw badRequest('El enlace no es valido. Solicita uno nuevo.');
   }
@@ -409,9 +414,24 @@ export async function consumeRecoveryToken(pool: Pool, rawToken: string): Promis
     if ((consumed.rowCount ?? 0) !== 1) return { kind: 'reused' as const };
     await client.query('DELETE FROM recovery_tokens WHERE event_id = $1 AND id <> $2', [event.id, token.id]);
     if (token.purpose === 'verify') {
+      const firstVerification = !contact?.verified_at;
       await client.query('UPDATE organizer_contacts SET verified_at = now(), updated_at = now() WHERE event_id = $1', [event.id]);
       await audit(client, event.id, 'recovery_email_verified');
-      return { kind: 'verify' as const, slug: event.slug };
+      return {
+        kind: 'verify' as const,
+        slug: event.slug,
+        notify: firstVerification,
+        to: contact!.email,
+        event: {
+          title: event.title,
+          startsAt: event.starts_at,
+          location: event.location,
+          priceCents: event.price_cents,
+          paymentMethods: event.payment_methods ?? null,
+          subdomain: event.subdomain ?? null,
+          slug: event.slug,
+        },
+      };
     }
     const adminKey = randomBytes(32).toString('base64url');
     await client.query('UPDATE events SET admin_key_hash = $2 WHERE id = $1', [event.id, sha256(adminKey)]);
@@ -422,6 +442,17 @@ export async function consumeRecoveryToken(pool: Pool, rawToken: string): Promis
   if (outcome.kind === 'expired') throw badRequest('Este enlace caduco. Solicita uno nuevo.');
   if (outcome.kind === 'reused') throw badRequest('Este enlace ya se uso. Solicita uno nuevo.');
   if (outcome.kind === 'unknown') throw badRequest('El enlace no es valido. Solicita uno nuevo.');
-  if (outcome.kind === 'verify') return { purpose: 'verify', slug: outcome.slug, verified: true };
+  if (outcome.kind === 'verify') {
+    if (outcome.notify && adapter) {
+      // NAP-S14: resumen único al verificar; un fallo no revierte la confirmación.
+      try {
+        const result = await adapter.send(eventSummaryEmail(outcome.to, outcome.event));
+        if (result.status !== 'accepted') console.warn(`recovery-summary: ${result.status}`);
+      } catch {
+        console.warn('recovery-summary: failed');
+      }
+    }
+    return { purpose: 'verify', slug: outcome.slug, verified: true };
+  }
   return { purpose: 'recover', slug: outcome.slug, adminKey: outcome.adminKey };
 }
