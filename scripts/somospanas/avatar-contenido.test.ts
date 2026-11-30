@@ -81,7 +81,12 @@ describe('contenido de la avatar (NAP-S7)', () => {
     for (const lang of ['es', 'en'] as const) {
       expect(faq?.respuesta[lang]).toMatch(lang === 'es' ? /reuniones entre amigos/i : /meetups among friends/i);
       expect(faq?.respuesta[lang]).toMatch(/QR/);
-      expect(faq?.respuesta[lang]).toMatch(lang === 'es' ? /sin cobro en línea/i : /no online checkout/i);
+      expect(faq?.respuesta[lang]).toMatch(
+        lang === 'es' ? /directo al organizador/i : /directly to the organizer/i,
+      );
+      expect(faq?.respuesta[lang]).not.toMatch(
+        lang === 'es' ? /sin cobro en línea|fuera del sitio/i : /no online checkout|outside the site/i,
+      );
     }
   });
 
@@ -212,6 +217,69 @@ describe('contenido de la avatar (NAP-S7)', () => {
         expect(pregunta?.pregunta[lang]?.trim()).toBeTruthy();
         expect(pregunta?.respuesta[lang]?.trim()).toBeTruthy();
       }
+    }
+  });
+
+  it('NAP-S12: el saludo público y las instrucciones usan la cuota en positivo', () => {
+    for (const lang of ['es', 'en'] as const) {
+      const saludo = AVATAR[lang].initialSpeech.public as string;
+      const prohibidos = lang === 'es'
+        ? [/sin cobro en línea/i, /fuera del sitio/i, /PayPal/i]
+        : [/no online checkout/i, /outside the site/i, /PayPal/i];
+      for (const prohibido of prohibidos) expect(saludo).not.toMatch(prohibido);
+      expect(saludo).toMatch(lang === 'es' ? /directo al organizador/i : /directly to the organizer/i);
+
+      const invitado = AVATAR[lang].initialSpeech.guest as string;
+      expect(invitado).not.toMatch(lang === 'es' ? /no hay cobro en línea/i : /no online checkout/i);
+      expect(invitado).toMatch(lang === 'es' ? /directo al organizador/i : /directly to the organizer/i);
+
+      const texto = AVATAR[lang].instructions as string;
+      expect(texto).toMatch(
+        lang === 'es'
+          ? /Tu saludo inicial puede llegarte como mensaje de sistema cuando tu video ya se ve en pantalla/i
+          : /Your initial greeting may arrive as a system message once your video is already visible on screen/i,
+      );
+      expect(texto).toMatch(
+        lang === 'es'
+          ? /Si la persona ya te habló antes, respóndele primero y no repitas la presentación/i
+          : /If the person has already spoken to you, answer them first and do not repeat the introduction/i,
+      );
+      expect(texto).toMatch(lang === 'es' ? /explica primero cómo sí se paga/i : /first explain how payment works/i);
+      expect(texto).toMatch(
+        lang === 'es' ? /cada invitado paga su cuota directo al organizador/i : /each guest pays their share directly to the organizer/i,
+      );
+      expect(texto).toMatch(
+        lang === 'es' ? /Nunca empieces la respuesta con lo que no hay/i : /Never start the answer with what is not available/i,
+      );
+      expect(texto).toMatch(
+        lang === 'es' ? /no cobra, no guarda el dinero ni hace reembolsos/i : /never charges, never holds the money, and does not issue refunds/i,
+      );
+      expect(texto).toMatch(lang === 'es' ? /host legado histórico/i : /historical legacy host/i);
+    }
+  });
+
+  it('NAP-S12: la FAQ de la cuota empieza con el mensaje positivo', () => {
+    const faq = PREGUNTAS.preguntas.find((item: { id: string }) => item.id === 'colecta-reunion-nueva') as
+      | { pregunta: Record<string, string>; respuesta: Record<string, string> }
+      | undefined;
+    expect(faq).toBeDefined();
+    for (const lang of ['es', 'en'] as const) {
+      expect(faq?.respuesta[lang]).toMatch(
+        lang === 'es'
+          ? /^Cada invitado paga su cuota directo al organizador/
+          : /^Each guest pays their share directly to the organizer/,
+      );
+      expect(faq?.respuesta[lang]).not.toMatch(
+        lang === 'es' ? /no hay PayPal|sin cobro en línea/i : /no PayPal|no online checkout/i,
+      );
+    }
+  });
+
+  it('NAP-S12: el conocimiento cuenta la cuota en positivo', () => {
+    for (const lang of ['es', 'en'] as const) {
+      const fuente = readFileSync(join(CONTENIDO, 'conocimiento', `somospanas.${lang}.md`), 'utf8');
+      expect(fuente).toMatch(lang === 'es' ? /directo al organizador/i : /directly to the organizer/i);
+      expect(fuente).not.toMatch(lang === 'es' ? /sin cobro en línea|fuera del sitio/i : /no online checkout|outside the site/i);
     }
   });
 

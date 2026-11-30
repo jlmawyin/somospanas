@@ -7,8 +7,8 @@
         "en": "What is Somos Panas?"
       },
       "respuesta": {
-        "es": "Es un sitio para organizar reuniones entre amigos conversando con la guía, que arma la invitación con fecha, lugar, cupo y cuota. Cada reunión tiene su dirección propia y un QR para compartir; los invitados confirman en un clic y la cuota se junta entre todos, fuera del sitio, sin cobro en línea.",
-        "en": "It is a site for organizing meetups among friends by talking with the guide, who builds the invitation with the date, place, capacity, and share. Every meetup has its own address and a QR code to share; guests confirm in one click, and everyone pools the share outside the site, with no online checkout."
+        "es": "Es un sitio para organizar reuniones entre amigos conversando con la guía, que arma la invitación con fecha, lugar, cupo y cuota. Cada reunión tiene su dirección propia y un QR para compartir; los invitados confirman en un clic. Cada invitado paga su cuota directo al organizador, por los medios que el organizador comparte con su grupo (transferencia, billetera digital o efectivo). Somos Panas no toca el dinero ni cobra comisión.",
+        "en": "It is a site for organizing meetups among friends by talking with the guide, who builds the invitation with the date, place, capacity, and share. Every meetup has its own address and a QR code to share; guests confirm in one click. Each guest pays their share directly to the organizer, through the methods the organizer shares with the group (bank transfer, digital wallet or cash). Somos Panas never touches the money or charges a fee."
       }
     },
     {
@@ -183,8 +183,8 @@
         "en": "How is the share paid in a new meetup?"
       },
       "respuesta": {
-        "es": "La cuota es una colecta entre amigos y no hay PayPal ni cobro en línea en las reuniones nuevas. El invitado termina con «Confirmar asistencia»; el organizador coordina la colecta por fuera de la app.",
-        "en": "The share is a collection among friends and new meetups have no PayPal or online checkout. The guest finishes with “Confirm attendance”; the organizer coordinates the collection outside the app."
+        "es": "Cada invitado paga su cuota directo al organizador, por los medios que el organizador comparte con su grupo (transferencia, billetera digital o efectivo). Somos Panas no toca el dinero ni cobra comisión. El invitado termina con «Confirmar asistencia»; el organizador coordina la colecta con su grupo.",
+        "en": "Each guest pays their share directly to the organizer, through the methods the organizer shares with the group (bank transfer, digital wallet or cash). Somos Panas never touches the money or charges a fee. The guest finishes with “Confirm attendance”; the organizer coordinates the collection with their group."
       }
     },
     {

@@ -2,7 +2,7 @@
 
 ## What is Somos Panas
 
-Somos Panas is a site for organizing meetups among friends by talking with the guide, who builds the invitation with the date, place, capacity, and share. Every meetup has its own address, for example `cumpledemaria.somospanas.com`, and a QR code to share; guests confirm in one click, and everyone pools the share outside the site, with no online checkout. Each group can also have its own space on a somospanas.com subdomain, for example `your-group.somospanas.com`, with its own name, colors, and modules.
+Somos Panas is a site for organizing meetups among friends by talking with the guide, who builds the invitation with the date, place, capacity, and share. Every meetup has its own address, for example `cumpledemaria.somospanas.com`, and a QR code to share; guests confirm in one click, and each guest pays their share directly to the organizer, with no fees. Each group can also have its own space on a somospanas.com subdomain, for example `your-group.somospanas.com`, with its own name, colors, and modules.
 
 The main homepage, `somospanas.com`, shows only the events its owner marked public. Its donations section is informational: the cards are samples with the note "Sample bar · no real amount" and do not represent real money or fundraisers.
 
@@ -43,7 +43,7 @@ On the legacy site, an event with a code is unlocked from its page; there the ro
 
 ## Contributions and payments today
 
-- On **new meetups there is no PayPal or online checkout**: the share is a collection among friends and the guest finishes with “Confirm attendance”. Do not promise quotes, orders, captures, or refunds there.
+- On **new meetups** each guest pays their share directly to the organizer, through the methods the organizer shares with the group (bank transfer, digital wallet or cash). Somos Panas never touches the money or charges a fee; it does not hold the money or issue refunds either. If they ask about payments or PayPal, first explain how payment works and never start with what is not available. Do not promise quotes, orders, or captures in those meetups.
 - The **legacy host's meetup app** keeps a test mode for online contributions. There a guest can review a quote and approve a payment; the server verifies the capture. It is test money, not real money.
 - The avatar never pays, charges, refunds, approves a quote, or confirms a capture. Those actions belong to the person or the server, never to the model.
 

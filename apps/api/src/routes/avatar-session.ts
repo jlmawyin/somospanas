@@ -193,12 +193,17 @@ export async function registerAvatarSessionRoutes(app: FastifyInstance, deps: Ro
 
     try {
       const esTexto = body.mode === 'text';
+      // NAP-S12: en video el saludo se difiere a `greeting`; la web lo envía como mensaje de
+      // sistema cuando la cara ya se ve, para que la persona no oiga un saludo sin avatar.
+      const saludo = buildInitialSpeech(contexto);
       const peticion: Record<string, unknown> = {
         channelType: esTexto ? 'websocket' : 'webrtc',
         externalClientProfile: buildExternalClientProfile(contexto),
-        initialSpeech: buildInitialSpeech(contexto),
       };
-      if (esTexto) peticion.modality = 'text';
+      if (esTexto) {
+        peticion.modality = 'text';
+        peticion.initialSpeech = saludo;
+      }
       const conexion = await cliente.createConnection(agentId, peticion);
       const handle = randomUUID();
       handles.set(handle, { connectionId: conexion.connectionId, expiresAt: Date.now() + TTL_HANDLE_MS });
@@ -212,6 +217,8 @@ export async function registerAvatarSessionRoutes(app: FastifyInstance, deps: Ro
       };
       // NAP-F4s: solo el modo texto necesita abrir el socket; la URL sale del token del servidor.
       if (esTexto) respuesta.socketUrl = socketUrlDesdeToken(conexion.token);
+      // NAP-S12: en video la web recibe el saludo aparte y lo dice cuando `readyVideo` llega.
+      if (!esTexto) respuesta.greeting = saludo;
       return respuesta;
     } catch (error) {
       if (!(error instanceof NapsterError)) return responderError(reply, 502, 'avatar_upstream');
