@@ -2819,12 +2819,17 @@ html[data-tema="noche"] body.sp-tema-body .invite-facts {
   outline-offset: 2px;
 }
 
-/* NAP-U19: pagina de politica de privacidad. */
+/* NAP-U19: pagina de politica de privacidad, tarjeta con fondo de superficie
+ * y tinta del tema en dia y noche (NAP-U19.2: sin fondo propio, de noche el
+ * cuerpo quedaba dia con tinta noche y no se leia). */
 .sp-privacy {
   max-width: 44rem;
   margin: 0 auto;
-  padding: 0.5rem 0 1rem;
+  padding: 1.5rem;
   color: var(--sp-color-ink);
+  background: var(--sp-color-surface);
+  border: 1px solid var(--sp-color-border);
+  border-radius: var(--sp-radius-lg);
 }
 
 .sp-privacy h1 {

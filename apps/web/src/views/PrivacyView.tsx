@@ -4,7 +4,7 @@
  * {contacto} se reemplaza al pintar. Cada idioma enlaza al otro y ofrece
  * retirar el consentimiento de la demo en este dispositivo.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import privacidad from '../../../../contenido/privacidad.json';
 import { useMessages } from '../i18n/I18nContext';
 import { legalCatalog } from '../i18n/messages/legal';
@@ -26,6 +26,22 @@ function paint(text: string, contacto: string): string {
 export const PrivacyView: React.FC<PrivacyViewProps> = ({ lang, onSwitchLanguage, onNavigateHome }) => {
   const m = useMessages(legalCatalog);
   const [withdrawn, setWithdrawn] = useState(false);
+  // NAP-U19.2 (U17): el body acompaña al tema; sin esto, de noche el fondo
+  // queda día con tinta noche y la política no se lee.
+  useEffect(() => {
+    try {
+      document.body.classList.add('sp-tema-body');
+    } catch {
+      // Sin DOM no hay marco que teñir.
+    }
+    return () => {
+      try {
+        document.body.classList.remove('sp-tema-body');
+      } catch {
+        // El DOM ya se fue con la vista.
+      }
+    };
+  }, []);
   const copy = lang === 'en' ? privacidad.en : privacidad.es;
   const contacto = privacidad.contacto;
   return (

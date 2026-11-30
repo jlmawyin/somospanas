@@ -493,17 +493,20 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     const onOpen = (): void => {
       if (statusRef.current !== 'idle' && statusRef.current !== 'fallback') return;
       // NAP-U19: sin consentimiento no se pide token ni se inicia el SDK; se
-      // lleva a la tarjeta, que muestra el paso con la casilla.
+      // lleva al paso con la casilla. NAP-U19.2: si la casilla o «Continuar»
+      // no se ven enteros (héroe en celular), un solo desplazamiento nearest
+      // y el foco en la casilla sin desplazar (lo permite U15).
       if (statusRef.current === 'idle' && readConsent() === null) {
         try {
-          const card = document.querySelector(
-            '[data-testid="napster-avatar"],[data-testid="napster-avatar-fallback"]',
-          );
-          if (card instanceof HTMLElement && !isFullyOnScreen(card)) {
-            card.scrollIntoView({ block: 'nearest' });
-          }
+          const check = document.querySelector('[data-testid="napster-consent-check"]');
+          const cont = document.querySelector('[data-testid="napster-consent-continue"]');
+          const checkOk = check instanceof HTMLElement && isFullyOnScreen(check);
+          const contOk = cont instanceof HTMLElement && isFullyOnScreen(cont);
+          if (!contOk && cont instanceof HTMLElement) cont.scrollIntoView({ block: 'nearest' });
+          else if (!checkOk && check instanceof HTMLElement) check.scrollIntoView({ block: 'nearest' });
+          if (check instanceof HTMLElement) check.focus({ preventScroll: true });
         } catch {
-          // El scroll es cortesía; la casilla ya está en la tarjeta.
+          // El scroll y el foco son cortesía; la casilla ya está en la tarjeta.
         }
         return;
       }

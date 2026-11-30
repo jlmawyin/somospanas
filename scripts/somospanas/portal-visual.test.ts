@@ -734,6 +734,30 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
           expect(await page.getByTestId('napster-consent-continue').isDisabled()).toBe(true);
           const contrasteCasilla = await medirContrasteU19(page, '[data-testid="napster-consent-label"]');
           expect(contrasteCasilla, `casilla: ${contrasteCasilla.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+          // NAP-U19.2: en celular la casilla y «Continuar» quedan en la ventana.
+          if (viewport.width < 768) {
+            await page.waitForFunction(
+              () => {
+                const dentro = (sel: string): boolean => {
+                  const el = document.querySelector(sel);
+                  if (!(el instanceof HTMLElement)) return false;
+                  const caja = el.getBoundingClientRect();
+                  return (
+                    caja.top >= 0 &&
+                    caja.left >= 0 &&
+                    caja.bottom <= window.innerHeight &&
+                    caja.right <= window.innerWidth
+                  );
+                };
+                return (
+                  dentro('[data-testid="napster-consent-check"]') &&
+                  dentro('[data-testid="napster-consent-continue"]')
+                );
+              },
+              undefined,
+              { timeout: 5000 },
+            );
+          }
           try {
             await page.screenshot({ path: join(ARTIFACTS, `u19-consentimiento-${viewport.etiqueta}-${tema}.png`) });
           } catch {
@@ -741,13 +765,21 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
           }
 
           // Política con las 10 secciones y el contacto reemplazado.
-          await page.goto(`${ORIGEN}/privacidad`, { waitUntil: 'domcontentloaded' });
+          // NAP-U19.2: respuesta 200 y load antes de esperar el pintado.
+          const respuestaPolitica = await page.goto(`${ORIGEN}/privacidad`, { waitUntil: 'domcontentloaded' });
+          expect(respuestaPolitica?.ok()).toBe(true);
+          await page.waitForLoadState('load');
           await page.getByTestId('privacy-page').waitFor({ state: 'visible' });
           expect(await page.locator('[data-testid^="privacy-section-"]').count()).toBe(10);
           const textoPolitica = (await page.getByTestId('privacy-page').textContent()) ?? '';
           expect(textoPolitica).toContain('hola@somospanas.com');
           expect(textoPolitica).not.toContain('{contacto}');
           expect(await page.getByTestId('legal-footer-privacy').getAttribute('href')).toBe('/privacidad');
+          // NAP-U19.2: título y párrafo de la política en AA, día y noche.
+          const contrasteTitulo = await medirContrasteU19(page, '#privacy-title');
+          expect(contrasteTitulo, `título política: ${contrasteTitulo.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+          const contrasteParrafo = await medirContrasteU19(page, '[data-testid="privacy-section-datos"] p');
+          expect(contrasteParrafo, `párrafo política: ${contrasteParrafo.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
           try {
             await page.screenshot({ path: join(ARTIFACTS, `u19-politica-${viewport.etiqueta}-${tema}.png`) });
           } catch {

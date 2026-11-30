@@ -26,6 +26,7 @@ import { PrivacyView } from '../views/PrivacyView';
 import { PortalLandingView } from '../views/PortalLandingView';
 import { PublicInviteView } from '../views/PublicInviteView';
 import { CONSENT_KEY } from '../components/avatar/consent';
+import { openAvatar } from '../components/avatar/avatar-open';
 import { privacyHref } from '../lib/privacidad';
 import type { FiestaEvent } from '../types';
 
@@ -111,6 +112,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
   sessionStorage.clear();
+  document.body.classList.remove('sp-tema-body');
 });
 
 describe('aviso de demo en todas las paginas (NAP-U19 pieza 1)', () => {
@@ -255,6 +257,51 @@ describe('consentimiento antes de la guia (NAP-U19 pieza 3)', () => {
     expect(localStorage.getItem(CONSENT_KEY)).not.toBeNull();
   });
 
+  it('si «Continuar» queda fuera, el aviso desplaza una vez y enfoca la casilla (NAP-U19.2)', () => {
+    render(
+      <I18nProvider>
+        <NapsterAvatar />
+      </I18nProvider>,
+    );
+    const check = screen.getByTestId('napster-consent-check') as HTMLElement;
+    const cont = screen.getByTestId('napster-consent-continue') as HTMLElement;
+    const rect = (top: number, bottom: number): DOMRect =>
+      ({ top, bottom, left: 8, right: 300, width: 292, height: bottom - top, x: 8, y: top }) as DOMRect;
+    check.getBoundingClientRect = () => rect(100, 130);
+    cont.getBoundingClientRect = () => rect(900, 950);
+    const scrollCheck = vi.fn();
+    const scrollCont = vi.fn();
+    check.scrollIntoView = scrollCheck;
+    cont.scrollIntoView = scrollCont;
+    openAvatar();
+    expect(scrollCont).toHaveBeenCalledTimes(1);
+    expect(scrollCont).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(scrollCheck).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(check);
+  });
+
+  it('si paso y botón ya se ven, el aviso no desplaza pero enfoca la casilla (NAP-U19.2)', () => {
+    render(
+      <I18nProvider>
+        <NapsterAvatar />
+      </I18nProvider>,
+    );
+    const check = screen.getByTestId('napster-consent-check') as HTMLElement;
+    const cont = screen.getByTestId('napster-consent-continue') as HTMLElement;
+    const rect = (top: number, bottom: number): DOMRect =>
+      ({ top, bottom, left: 8, right: 300, width: 292, height: bottom - top, x: 8, y: top }) as DOMRect;
+    check.getBoundingClientRect = () => rect(100, 130);
+    cont.getBoundingClientRect = () => rect(200, 250);
+    const scrollCheck = vi.fn();
+    const scrollCont = vi.fn();
+    check.scrollIntoView = scrollCheck;
+    cont.scrollIntoView = scrollCont;
+    openAvatar();
+    expect(scrollCheck).not.toHaveBeenCalled();
+    expect(scrollCont).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(check);
+  });
+
   it('la subida de foto usa el mismo texto de consentimiento', async () => {
     vi.spyOn(api, 'getEventAvatar').mockResolvedValue({ status: 'none' } as never);
     render(
@@ -334,6 +381,18 @@ describe('politica /privacidad y /privacy (NAP-U19 pieza 2)', () => {
     fireEvent.click(screen.getByTestId('privacy-withdraw'));
     expect(localStorage.getItem(CONSENT_KEY)).toBeNull();
     expect(screen.getByTestId('privacy-withdrawn')).toBeInTheDocument();
+  });
+
+  it('la política tiñe el body con el tema y lo limpia al salir (NAP-U19.2)', () => {
+    expect(document.body.classList.contains('sp-tema-body')).toBe(false);
+    const { unmount } = render(
+      <I18nProvider>
+        <PrivacyView lang="es" onSwitchLanguage={vi.fn()} onNavigateHome={vi.fn()} />
+      </I18nProvider>,
+    );
+    expect(document.body.classList.contains('sp-tema-body')).toBe(true);
+    unmount();
+    expect(document.body.classList.contains('sp-tema-body')).toBe(false);
   });
 
   it('App sirve /privacidad y /privacy con aviso y pie', async () => {
