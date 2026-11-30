@@ -263,19 +263,13 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
     for (const viewport of VIEWPORTS) {
       const page = await browser!.newPage({ viewport: { width: viewport.width, height: viewport.height } });
       try {
-        await page.route('**/*', async (route) => {
+        // Sin stub de /api/capabilities: la portada lo ignora y route.fetch
+        // desde Node no resuelve el host de pruebas (cuelga y envenena).
+        await page.route('**/*', (route) => {
           const url = new URL(route.request().url());
-          // La portada ignora capabilities.avatar, pero la sesión simulada
-          // declara la guía disponible conservando la respuesta real.
-          if (url.pathname === '/api/capabilities') {
-            const response = await route.fetch();
-            const json = (await response.json()) as Record<string, unknown>;
-            await route.fulfill({ response, json: { ...json, avatar: true } });
-            return;
-          }
           // Sesión simulada: el navegador nunca llega al API ni a Napster.
           if (url.pathname === '/api/avatar-session') {
-            await route.fulfill({
+            void route.fulfill({
               status: 503,
               contentType: 'application/json',
               body: JSON.stringify({ error: 'avatar_disabled' }),
@@ -311,6 +305,7 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
         }
         expect(max - min, `${viewport.etiqueta}: scrollY ${min}→${max}`).toBeLessThanOrEqual(4);
       } finally {
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
         await page.close();
       }
     }
@@ -404,6 +399,7 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
             // En local sin /opt la captura solo vive en el reporte.
           }
         } finally {
+          await page.unrouteAll({ behavior: 'ignoreErrors' });
           await page.close();
         }
       });
@@ -419,16 +415,10 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
         expect(browser).toBeTruthy();
         const page = await browser!.newPage({ viewport: { width: viewport.width, height: viewport.height } });
         try {
-          await page.route('**/*', async (route) => {
+          // Sin stub de /api/capabilities: la portada lo ignora y route.fetch
+          // desde Node no resuelve el host de pruebas (cuelga y envenena).
+          await page.route('**/*', (route) => {
             const url = new URL(route.request().url());
-            // La portada ignora capabilities.avatar, pero la sesión simulada
-            // declara la guía disponible conservando la respuesta real.
-            if (url.pathname === '/api/capabilities') {
-              const response = await route.fetch();
-              const json = (await response.json()) as Record<string, unknown>;
-              await route.fulfill({ response, json: { ...json, avatar: true } });
-              return;
-            }
             // Sesión simulada: sin respuesta no hay llamada real a Napster.
             if (url.pathname === '/api/avatar-session') return;
             if (url.hostname === 'somospanas.com') void route.continue();
@@ -478,32 +468,50 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
             // En local sin /opt la captura solo vive en el reporte.
           }
 
-          // Tras bajar, la mini guía sigue a la vista con su tamaño.
+          // Tras bajar, la guía sigue a la vista: mini acoplada o tarjeta
+          // sticky. Su caja interseca la ventana con 80 px de alto visible.
           await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-          const mini = page.locator('.napster-card.napster-docked');
-          await mini.waitFor({ state: 'visible' });
-          const cajaMini = await mini.boundingBox();
-          expect(cajaMini).not.toBeNull();
+          await page.waitForFunction(
+            () => {
+              const card = document.querySelector(
+                '[data-testid="napster-avatar-live"],[data-testid="napster-avatar-text"]',
+              );
+              if (!(card instanceof HTMLElement)) return false;
+              const rect = card.getBoundingClientRect();
+              const vh = window.innerHeight || 0;
+              return Math.min(rect.bottom, vh) - Math.max(rect.top, 0) >= 80;
+            },
+            undefined,
+            { timeout: 10_000 },
+          );
+          const cajaGuia = await tarjeta.boundingBox();
+          expect(cajaGuia).not.toBeNull();
+          const altoVisible =
+            Math.min(cajaGuia!.y + cajaGuia!.height, viewport.height) - Math.max(cajaGuia!.y, 0);
+          expect(altoVisible).toBeGreaterThanOrEqual(80);
           if (viewport.width < 768) {
+            // En celular no hay sticky: la guía viaja acoplada con su tamaño.
+            const mini = page.locator('.napster-card.napster-docked');
+            await mini.waitFor({ state: 'visible' });
+            const cajaMini = await mini.boundingBox();
+            expect(cajaMini).not.toBeNull();
             expect(cajaMini!.height).toBeGreaterThanOrEqual(110);
             expect(cajaMini!.height).toBeLessThanOrEqual(130);
             expect(cajaMini!.width).toBeGreaterThan(viewport.width - 4);
-          } else {
-            expect(cajaMini!.width).toBeGreaterThanOrEqual(236);
-            expect(cajaMini!.width).toBeLessThanOrEqual(244);
           }
           try {
-            await page.screenshot({ path: join(ARTIFACTS, `u16-guia-${viewport.etiqueta}-${tema}-acoplada.png`) });
+            await page.screenshot({ path: join(ARTIFACTS, `u16-guia-${viewport.etiqueta}-${tema}-abajo.png`) });
           } catch {
             // En local sin /opt la captura solo vive en el reporte.
           }
 
-          // Al volver arriba se desacopla.
+          // Al volver arriba se desacopla (o nunca se acopló, en sticky).
           await page.evaluate(() => window.scrollTo(0, 0));
           await page.waitForFunction(() => !document.querySelector('.napster-card.napster-docked'), undefined, {
             timeout: 5000,
           });
         } finally {
+          await page.unrouteAll({ behavior: 'ignoreErrors' });
           await page.close();
         }
       });
