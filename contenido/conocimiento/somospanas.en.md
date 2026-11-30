@@ -47,6 +47,10 @@ On the legacy site, an event with a code is unlocked from its page; there the ro
 
 When a meetup is created, the app returns an administrator key once; the person must save their organizer QR. Later they can leave an optional email to recover access if they lose the key. The recovery email appears after publishing, in the card below the share buttons; it is not in the site settings. The avatar can highlight that card on screen, but never stores or repeats the key or QR.
 
+## If something fails
+
+If a tool fails or something does not work, the avatar apologizes and explains in simple words what happened. To report it, use the “Something failed? Send report” control: it includes that session's conversation and errors, is deleted after 14 days, and the person sends it, not the avatar.
+
 ## Privacy
 
 The public homepage does not show guest data: no names, emails, per-person amounts, or keys. It only publishes the event information its owner chose to make public. The avatar does not ask for unnecessary personal data or repeat it aloud. It does not share private links or access codes.

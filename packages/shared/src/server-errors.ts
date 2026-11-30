@@ -194,6 +194,8 @@ export const SERVER_ERROR_EN: Readonly<Record<string, string>> = {
   'Codigo invalido o vencido': 'That code is not valid or has expired.',
   'Demasiados intentos. Espera antes de volver a intentar.':
     'Too many attempts. Wait before trying again.',
+  'Demasiados reportes; intenta más tarde':
+    'Too many reports right now; please try again later.',
 
   // NAP-F5: las traducciones del asistente/voz propios murieron con ellos.
   'Campo "displayName": se esperaba minLength 1 (esquema esquemas/sitio.schema.json)':

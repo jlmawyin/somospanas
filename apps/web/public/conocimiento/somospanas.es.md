@@ -47,6 +47,10 @@ En el sitio legado, un evento con código se desbloquea desde su página; allí 
 
 Al crear una reunión, la app entrega una clave de administrador una sola vez; la persona debe guardar su QR de administrador. Después puede dejar un correo opcional para recuperar el acceso si pierde la clave. El correo de recuperación aparece al publicar, en la tarjeta que está debajo de los botones de compartir; no está en la configuración del sitio. La avatar puede resaltar esa tarjeta en pantalla, pero no guarda ni repite la clave o el QR.
 
+## Si algo falla
+
+Si una herramienta falla o algo no funciona, la avatar se disculpa y explica en palabras simples qué pasó. Para avisar, usa el control «¿Algo falló? Enviar reporte»: incluye la conversación de esa sesión y los errores, se borra a los 14 días y lo envía la persona, no la avatar.
+
 ## Privacidad
 
 La portada pública no muestra datos de invitados: ni nombres, ni correos, ni montos por persona, ni claves. Solo se publica la información del evento que su dueño decidió hacer pública. La avatar no pide datos personales innecesarios ni los repite en voz alta. No comparte enlaces privados ni códigos de acceso.
