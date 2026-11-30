@@ -85,17 +85,84 @@ describe('contenido de la avatar (NAP-S7)', () => {
     }
   });
 
-  it('la regla pública llama a start_new_space y resalta el botón de crear', () => {
+  it("'public' crea en la misma pantalla con start_new_space", () => {
     for (const lang of ['es', 'en'] as const) {
       const texto = AVATAR[lang].instructions as string;
       expect(texto).toContain('start_new_space');
-      expect(texto).toMatch(lang === 'es' ? /Crea tu reunión/ : /Create your meetup/);
+      expect(texto).toMatch(lang === 'es' ? /misma pantalla/i : /same screen/i);
+      expect(texto).toMatch(lang === 'es' ? /sin cambiar de página/i : /without changing pages/i);
+      expect(texto).toMatch(lang === 'es' ? /aviso de sistema/i : /system notice/i);
+      expect(texto).toMatch(
+        lang === 'es' ? /empieza de inmediato por el tipo de reunión/i : /start immediately with the meetup type/i,
+      );
+      expect(texto).not.toMatch(lang === 'es' ? /pídele que lo pulse/i : /ask them to press it/i);
+    }
+  });
+
+  it('la regla de varios datos llena todo en una sola llamada', () => {
+    for (const lang of ['es', 'en'] as const) {
+      const texto = AVATAR[lang].instructions as string;
+      expect(texto).toMatch(lang === 'es' ? /varios datos en una sola respuesta/i : /several details in one answer/i);
+      expect(texto).toMatch(
+        lang === 'es' ? /una sola llamada a fill_event_draft/i : /single fill_event_draft call/i,
+      );
+      expect(texto).toMatch(lang === 'es' ? /primer paso que falte/i : /first missing step/i);
+      expect(texto).toMatch(lang === 'es' ? /nunca los ya llenados/i : /never the ones already filled/i);
+      expect(texto).toMatch(lang === 'es' ? /pregunta solo lo que falte/i : /ask only for what is missing/i);
       expect(texto).toMatch(
         lang === 'es'
-          ? /Nunca digas que crear no está disponible salvo que la tool devuelva error/
-          : /Never say creation is unavailable unless the tool returns an error/,
+          ? /confirma en una frase corta y sigue, sin pedir permiso/i
+          : /confirm in one short sentence and continue without asking permission/i,
       );
     }
+  });
+
+  it('el saludo de creador pide la reunión en una frase como instrucción', () => {
+    for (const lang of ['es', 'en'] as const) {
+      const saludo = AVATAR[lang].initialSpeech.creator as string;
+      const texto = AVATAR[lang].instructions as string;
+      expect(saludo).toContain('{avatar}');
+      expect(saludo).toMatch(lang === 'es' ? /primera intervención es exactamente esta/i : /first turn is exactly this/i);
+      expect(saludo).toMatch(lang === 'es' ? /sin acortarla/i : /without shortening it/i);
+      expect(saludo).toMatch(lang === 'es' ? /en una frase/i : /in one sentence/i);
+      expect(saludo).toMatch(lang === 'es' ? /cuota por persona/i : /per-person share/i);
+      expect(saludo).toMatch(lang === 'es' ? /revisas y publicas/i : /review and publish/i);
+      expect(saludo).not.toMatch(lang === 'es' ? /correo de recuperación/i : /recovery email/i);
+      expect(saludo).not.toMatch(lang === 'es' ? /nunca publico/i : /never publish/i);
+      expect(saludo).toMatch(lang === 'es' ? /si la sesión trae un evento/i : /if the session includes an event/i);
+      expect(texto).toMatch(lang === 'es' ? /correo de recuperación/i : /recovery email/i);
+      expect(texto).toMatch(lang === 'es' ? /nunca publiques tú/i : /never publish yourself/i);
+    }
+  });
+
+  it('ya no conserva la regla vieja de no reenviar campos de pasos anteriores', () => {
+    for (const lang of ['es', 'en'] as const) {
+      const texto = AVATAR[lang].instructions as string;
+      expect(texto).not.toMatch(
+        lang === 'es' ? /sin reenviar los campos de pasos anteriores/i : /without resending fields from earlier steps/i,
+      );
+      expect(texto).not.toMatch(
+        lang === 'es' ? /solo con el campo de ese paso[^.]*sin reenviar/i : /with only that step's field[^.]*without resending/i,
+      );
+    }
+  });
+
+  it('la FAQ y el conocimiento explican crear desde la portada en una frase', () => {
+    const faq = PREGUNTAS.preguntas.find((item: { id: string }) => item.id === 'crear-reunion-frase') as
+      | { pregunta: Record<string, string>; respuesta: Record<string, string> }
+      | undefined;
+    expect(faq).toBeDefined();
+    for (const lang of ['es', 'en'] as const) {
+      expect(faq?.pregunta[lang]?.trim()).toBeTruthy();
+      expect(faq?.respuesta[lang]).toMatch(lang === 'es' ? /portada/i : /homepage/i);
+      expect(faq?.respuesta[lang]).toMatch(lang === 'es' ? /misma pantalla/i : /same screen/i);
+      expect(faq?.respuesta[lang]).toMatch(lang === 'es' ? /una frase/i : /one sentence/i);
+      expect(faq?.respuesta[lang]).toMatch(lang === 'es' ? /Publicar/ : /Publish/);
+    }
+    const fuenteEs = readFileSync(join(CONTENIDO, 'conocimiento', 'somospanas.es.md'), 'utf8');
+    const fuenteEn = readFileSync(join(CONTENIDO, 'conocimiento', 'somospanas.en.md'), 'utf8');
+    expect(fuenteEs).toMatch(/## Cómo se crea una reunión[\s\S]*misma pantalla[\s\S]*una frase/i);
+    expect(fuenteEn).toMatch(/## How a meetup is created[\s\S]*same screen[\s\S]*one sentence/i);
   });
 
   it('la regla de errores invita a enviar el reporte y nunca dice que se envió', () => {
