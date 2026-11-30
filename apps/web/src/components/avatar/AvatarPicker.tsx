@@ -23,6 +23,8 @@ interface AvatarPickerProps {
   suggestedIds?: readonly string[];
   /** Etiqueta localizada («Fiesta») para el título de sugeridas. */
   suggestedTagLabel?: string | null;
+  /** NAP-13: la que devuelve `recommendAvatarId` con el tag; sin tag no hay insignia. */
+  recommendedId?: string | null;
   /** Con sesión en curso, cambiar pide confirmación (la vista reinicia). */
   sessionActive: boolean;
   onSelect: (id: string) => void;
@@ -33,6 +35,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
   selectedId,
   suggestedIds = [],
   suggestedTagLabel = null,
+  recommendedId = null,
   sessionActive,
   onSelect,
 }) => {
@@ -65,6 +68,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
   const card = (item: AvatarCatalogItem, prefix: string) => {
     const active = item.id === selectedId;
     const marked = suggested.has(item.id);
+    const recommended = recommendedId !== null && item.id === recommendedId;
     return (
       <button
         key={item.id}
@@ -73,6 +77,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
         aria-pressed={active}
         data-testid={`${prefix}-${item.id}`}
         data-suggested={marked || undefined}
+        data-recommended={recommended || undefined}
         onClick={() => choose(item)}
       >
         <img
@@ -88,6 +93,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
         />
         <span className="interview-pick-name">{item.displayName}</span>
         {marked ? <span className="interview-pick-badge">{m.pickerSuggested}</span> : null}
+        {recommended ? <span className="interview-pick-recommended">{m.pickerRecommended}</span> : null}
       </button>
     );
   };

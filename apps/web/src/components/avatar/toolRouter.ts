@@ -156,6 +156,7 @@ function validateToolArgs(
       for (const key of Object.keys(args)) {
         // NAP-U3: la entrevista trae step (sección en relleno).
         // NAP-U8: cupo, cuota y visibilidad; cada paso manda solo su campo.
+        // NAP-13: medios de pago y lista reservada/participativa.
         if (
           key !== 'title' &&
           key !== 'startsAt' &&
@@ -164,7 +165,9 @@ function validateToolArgs(
           key !== 'step' &&
           key !== 'headcount' &&
           key !== 'perPersonCents' &&
-          key !== 'visibility'
+          key !== 'visibility' &&
+          key !== 'paymentMethods' &&
+          key !== 'guestList'
         ) {
           return { ok: false };
         }
@@ -566,6 +569,15 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
     if (perPersonCents !== undefined) suggested.push('budgetCents');
     const visibility = args.visibility === 'public' || args.visibility === 'private' ? args.visibility : undefined;
     if (visibility !== undefined) suggested.push('visibility');
+    // NAP-13: texto plano ≤500; un valor inválido se ignora sin romper el resto.
+    const paymentMethods =
+      typeof args.paymentMethods === 'string' && args.paymentMethods.trim().length > 0
+        ? args.paymentMethods.trim().slice(0, 500)
+        : undefined;
+    if (paymentMethods !== undefined) suggested.push('paymentMethods');
+    const guestList =
+      args.guestList === 'private' || args.guestList === 'participants' ? args.guestList : undefined;
+    if (guestList !== undefined) suggested.push('guestList');
     const proposal: DraftEventProposal & { description?: string } = {
       template: 'evento',
       ...(title !== undefined ? { title } : {}),
@@ -576,6 +588,8 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
       ...(headcount !== undefined ? { headcount } : {}),
       ...(perPersonCents !== undefined ? { perPersonCents } : {}),
       ...(visibility !== undefined ? { visibility } : {}),
+      ...(paymentMethods !== undefined ? { paymentMethods } : {}),
+      ...(guestList !== undefined ? { guestList } : {}),
       includes: [],
       suggested,
       source: 'rules',

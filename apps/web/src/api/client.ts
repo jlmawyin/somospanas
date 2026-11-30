@@ -27,6 +27,7 @@ import type {
   EventAvatarErrorCode,
   EventAvatarStatusResponse,
   EventAvatarUpload,
+  GuestListResponse,
 } from '@fiestapay/shared';
 import {
   AVATAR_TAG_IDS,
@@ -126,6 +127,8 @@ export interface AvatarCatalogItem {
   loopUrl: string | null;
   /** NAP-U5: etiquetas cerradas para `suggest_avatars`. */
   tags: string[];
+  /** NAP-13: etiquetas que devuelve Napster; hoy vacío, listo para `recommendAvatarId`. */
+  napsterTags?: string[];
   default: boolean;
 }
 
@@ -145,6 +148,9 @@ function isAvatarCatalogItem(value: unknown): value is AvatarCatalogItem {
     (item.loopUrl === null || typeof item.loopUrl === 'string') &&
     Array.isArray(item.tags) &&
     item.tags.every((tag) => typeof tag === 'string') &&
+    (item.napsterTags === undefined ||
+      (Array.isArray(item.napsterTags) &&
+        item.napsterTags.every((tag) => typeof tag === 'string'))) &&
     typeof item.default === 'boolean'
   );
 }
@@ -342,7 +348,8 @@ export const api = {
     });
   },
 
-  async updateEvent(slug: string, input: EventInput): Promise<{ event: FiestaEvent }> {
+  // NAP-U14: edición parcial (medios de pago, lista); el formulario largo sigue mandando el EventInput completo.
+  async updateEvent(slug: string, input: Partial<EventInput>): Promise<{ event: FiestaEvent }> {
     return request<{ event: FiestaEvent }>(`/api/events/${encodeURIComponent(slug)}`, {
       method: 'PUT',
       body: JSON.stringify(input),
@@ -394,6 +401,38 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ status, companions }),
     });
+  },
+
+  /**
+   * NAP-13: el invitado avisa que pagó directo al organizador (reunión
+   * 'none', status 'yes'). Idempotente; solo la primera vez avisa por correo.
+   */
+  async declarePaid(slug: string): Promise<{ guest: Guest }> {
+    return request<{ guest: Guest }>(`/api/events/${encodeURIComponent(slug)}/paid`, {
+      method: 'POST',
+    });
+  },
+
+  /**
+   * NAP-13: el organizador confirma (o deshace) que recibió el pago de un
+   * invitado. Misma autorización que block/remove.
+   */
+  async confirmGuestPaid(slug: string, guestId: string, confirmed: boolean): Promise<{ guest: Guest }> {
+    return request<{ guest: Guest }>(
+      `/api/events/${encodeURIComponent(slug)}/guests/${encodeURIComponent(guestId)}/paid-confirm`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ confirmed }),
+      },
+    );
+  },
+
+  /**
+   * NAP-13: lista participativa (solo status 'yes', sin ids ni avisos).
+   * 403 si la reunión es reservada o quien pide no participa.
+   */
+  async getGuestList(slug: string): Promise<GuestListResponse> {
+    return request<GuestListResponse>(`/api/events/${encodeURIComponent(slug)}/guest-list`);
   },
 
   async getQuote(slug: string): Promise<{ quote: Quote }> {

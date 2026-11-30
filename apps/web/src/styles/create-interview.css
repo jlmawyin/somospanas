@@ -104,6 +104,13 @@
   color: var(--color-teal);
 }
 
+/* NAP-13: insignia de la recomendada para la reunión (misma familia que la sugerida). */
+.interview-pick-recommended {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-teal);
+}
+
 .interview-pick-more {
   justify-content: center;
   font-weight: 700;

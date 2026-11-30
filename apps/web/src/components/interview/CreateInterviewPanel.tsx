@@ -11,7 +11,7 @@
  * portada en maqueta `inline` (junto a la guía por defecto, sin selector).
  */
 import React, { useEffect, useRef, useState } from 'react';
-import type { AvatarDraftStep, TemplateKind, ThemeKey } from '@fiestapay/shared';
+import { PAYMENT_METHODS_MAX, type AvatarDraftStep, type GuestListMode, type TemplateKind, type ThemeKey } from '@fiestapay/shared';
 import { api, type CreateEventInput, type EventVisibility } from '../../api/client';
 import { rememberAdminKey } from '../../api/admin-key';
 import { preferredSubdomainFromLocation } from '../../api/host-info';
@@ -75,7 +75,7 @@ type InterviewStep = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 const STEP_ORDER: InterviewStep[] = [1, 2, 3, 4, 5, 6, 7];
 
-/** Paso que activa cada `step` de `fill_event_draft` (contrato NAP-S1; NAP-U9: `visibility` vive en la revisión). */
+/** Paso que activa cada `step` de `fill_event_draft` (contrato NAP-S1; NAP-U9: `visibility` vive en la revisión; NAP-13: `paymentMethods` y `guestList` también). */
 const STEP_BY_DRAFT: Record<AvatarDraftStep, InterviewStep> = {
   template: 1,
   date: 2,
@@ -83,7 +83,9 @@ const STEP_BY_DRAFT: Record<AvatarDraftStep, InterviewStep> = {
   location: 4,
   headcount: 5,
   perPersonCents: 6,
+  paymentMethods: 7,
   visibility: 7,
+  guestList: 7,
 };
 
 /** NAP-U12: paso al que aporta cada clave `suggested` del borrador. */
@@ -94,7 +96,9 @@ const STEP_BY_SUGGESTED: Record<string, InterviewStep> = {
   location: 4,
   headcount: 5,
   budgetCents: 6,
+  paymentMethods: 7,
   visibility: 7,
+  guestList: 7,
 };
 
 const TEMPLATES: TemplateKind[] = ['comida', 'casa', 'viaje', 'evento'];
@@ -151,6 +155,9 @@ export const CreateInterviewPanel: React.FC<CreateInterviewPanelProps> = ({
   const [address, setAddress] = useState(() => preferredSubdomainFromLocation() ?? '');
   // NAP-U9: privada por defecto; la avatar la llena y la persona la cambia a mano.
   const [visibility, setVisibility] = useState<EventVisibility>('private');
+  // NAP-13: medios de pago opcionales (texto plano ≤500) y lista reservada por defecto.
+  const [paymentMethods, setPaymentMethods] = useState('');
+  const [guestList, setGuestList] = useState<GuestListMode>('private');
   const [activeStep, setActiveStep] = useState<InterviewStep>(1);
   const [stepError, setStepError] = useState<string | null>(null);
   const [draftNotice, setDraftNotice] = useState<string | null>(null);
@@ -306,6 +313,22 @@ export const CreateInterviewPanel: React.FC<CreateInterviewPanelProps> = ({
     ) {
       setVisibility(proposal.visibility);
     }
+    // NAP-13: medios de pago y lista; lo escrito a mano nunca se pisa.
+    if (
+      wants.has('paymentMethods') &&
+      typeof proposal.paymentMethods === 'string' &&
+      proposal.paymentMethods.trim().length > 0 &&
+      !touched.has('paymentMethods')
+    ) {
+      setPaymentMethods(proposal.paymentMethods.trim().slice(0, PAYMENT_METHODS_MAX));
+    }
+    if (
+      wants.has('guestList') &&
+      (proposal.guestList === 'private' || proposal.guestList === 'participants') &&
+      !touched.has('guestList')
+    ) {
+      setGuestList(proposal.guestList);
+    }
     if (proposal.step && STEP_BY_DRAFT[proposal.step]) {
       const indicated = STEP_BY_DRAFT[proposal.step];
       const arrivedLater = [...wants].some((key) => (STEP_BY_SUGGESTED[key] ?? 0) > indicated);
@@ -391,10 +414,14 @@ export const CreateInterviewPanel: React.FC<CreateInterviewPanelProps> = ({
     setBusy(true);
     inFlightRef.current = true;
     try {
+      const cleanPaymentMethods = paymentMethods.trim();
       const payload: CreateEventInput = {
         ...built.payload,
         // NAP-U9: la elección viaja; pública nunca lleva código (el servidor responde 400 si lo trae).
         visibility,
+        // NAP-13: vacío se guarda como null; reservada por defecto.
+        paymentMethods: cleanPaymentMethods ? cleanPaymentMethods.slice(0, PAYMENT_METHODS_MAX) : null,
+        guestList,
         ...(cleanAddress ? { preferredSubdomain: cleanAddress } : {}),
         ...(avatarId ? { avatarId } : {}),
       };
@@ -618,7 +645,9 @@ export const CreateInterviewPanel: React.FC<CreateInterviewPanelProps> = ({
               ? formatMoney(Math.round(parseFloat(priceDollars) * 100))
               : m.reviewEmpty,
           ],
+          [m.reviewPaymentMethods, paymentMethods.trim() || m.reviewEmpty],
           [m.reviewVisibility, visibility === 'public' ? m.visibilityPublic : m.visibilityPrivate],
+          [m.reviewGuestList, guestList === 'participants' ? m.guestListParticipants : m.guestListPrivate],
         ];
         return (
           <div className="interview-fields">
@@ -662,6 +691,60 @@ export const CreateInterviewPanel: React.FC<CreateInterviewPanelProps> = ({
                 >
                   <span>{m.visibilityPublic}</span>
                   <span className="interview-visibility-note">{m.visibilityPublicNote}</span>
+                </button>
+              </div>
+            </div>
+            <div className="interview-payment-methods">
+              <label className="form-label" htmlFor="interview-payment-methods">
+                {m.payMethodsLabel}
+              </label>
+              <textarea
+                id="interview-payment-methods"
+                className="form-input"
+                data-testid="interview-payment-methods"
+                value={paymentMethods}
+                maxLength={PAYMENT_METHODS_MAX}
+                rows={3}
+                placeholder={m.payMethodsPlaceholder}
+                onChange={(event) => {
+                  setPaymentMethods(event.target.value);
+                  touch('paymentMethods');
+                }}
+              />
+              <p className="interview-hint">{m.payMethodsNote}</p>
+            </div>
+            <div className="interview-visibility" role="radiogroup" aria-labelledby="interview-guest-list-label">
+              <span className="form-label" id="interview-guest-list-label">
+                {m.guestListTitle}
+              </span>
+              <div className="interview-templates">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={guestList === 'private'}
+                  data-testid="interview-guest-list-private"
+                  className={`interview-template interview-visibility-option ${guestList === 'private' ? 'interview-template-active' : ''}`}
+                  onClick={() => {
+                    setGuestList('private');
+                    touch('guestList');
+                  }}
+                >
+                  <span>{m.guestListPrivate}</span>
+                  <span className="interview-visibility-note">{m.guestListPrivateNote}</span>
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={guestList === 'participants'}
+                  data-testid="interview-guest-list-participants"
+                  className={`interview-template interview-visibility-option ${guestList === 'participants' ? 'interview-template-active' : ''}`}
+                  onClick={() => {
+                    setGuestList('participants');
+                    touch('guestList');
+                  }}
+                >
+                  <span>{m.guestListParticipants}</span>
+                  <span className="interview-visibility-note">{m.guestListParticipantsNote}</span>
                 </button>
               </div>
             </div>
