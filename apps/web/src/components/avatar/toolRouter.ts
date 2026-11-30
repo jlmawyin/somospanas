@@ -20,6 +20,7 @@ import {
   type AvatarVisitor,
 } from '@fiestapay/shared';
 import { setAvatarSuggestion } from './avatar-suggest';
+import { openAvatarReportPanel } from './avatar-diagnostics';
 import type { DraftEventProposal } from '../../lib/draft-proposal';
 import { guidePrefersReducedMotion, setGuideDraftProposal, showOnScreen } from '../../guide/showOnScreen';
 import { api, type PortalListedEvent } from '../../api/client';
@@ -76,6 +77,11 @@ export interface AvatarToolRouterDeps {
   inviteSlug?: string;
   /** Presupuesto por tool; las pruebas lo acortan. */
   timeoutMs?: number;
+  /**
+   * NAP-U11: informa cada tool al diagnóstico (nombre, 'ok' o código de
+   * error, duración en ms). Nunca recibe los argumentos.
+   */
+  reportTool?: (name: string, code: string, ms: number) => void;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -385,7 +391,22 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
     } catch {
       compositor = null;
     }
-    if (!compositor) return { ok: false, error: 'unavailable' };
+    if (!compositor) {
+      // NAP-U11: la portada ya no trae el compositor; en la raíz se resalta
+      // el botón dorado «Crea tu reunión» con el mismo scroll y flash. Nunca
+      // navega ni pulsa por la persona.
+      let onRoot: boolean;
+      try {
+        onRoot = window.location.pathname === '/';
+      } catch {
+        onRoot = false;
+      }
+      if (onRoot && flashSelector('[data-testid="portal-hero-create"]')) {
+        markCreateIntent();
+        return { ok: true };
+      }
+      return { ok: false, error: 'unavailable' };
+    }
     flashSection('portal-section-compositor');
     markCreateIntent();
     if (typeof args.slug === 'string') {
@@ -420,6 +441,25 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
     // escribe el correo.
     if (target === 'recovery-email') {
       return flashSelector('[data-guide="recovery-email"]')
+        ? { ok: true, target }
+        : { ok: false, error: 'unavailable' };
+    }
+    // NAP-U11: el botón dorado de la portada; scroll y flash, sin pulsar.
+    if (target === 'crear-reunion') {
+      return flashSelector('[data-testid="portal-hero-create"]')
+        ? { ok: true, target }
+        : { ok: false, error: 'unavailable' };
+    }
+    // NAP-U11: abre la confirmación de reporte y la resalta en cualquier
+    // página con guía; nunca envía (el envío es un clic de la persona). La
+    // confirmación monta un tick después del aviso, así que se la espera.
+    if (target === 'report-problem') {
+      openAvatarReportPanel();
+      for (let i = 0; i < 5; i++) {
+        if (flashSelector('[data-testid="napster-report-panel"]')) return { ok: true, target };
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      return flashSelector('[data-testid="napster-report-open"]')
         ? { ok: true, target }
         : { ok: false, error: 'unavailable' };
     }
@@ -567,6 +607,25 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
   }
 
   async function route(call: AvatarFunctionCall): Promise<AvatarToolOutput> {
+    // NAP-U11: cada intento se informa al diagnóstico con su duración; los
+    // argumentos nunca salen de aquí.
+    const startedAt = Date.now();
+    const output = await run(call);
+    const report = deps.reportTool;
+    if (report) {
+      try {
+        const name = typeof call.name === 'string' && call.name.length > 0 ? call.name : 'unknown';
+        const code =
+          output.ok === false ? (typeof output.error === 'string' ? output.error : 'failed') : 'ok';
+        report(name, code, Math.max(0, Date.now() - startedAt));
+      } catch {
+        // Informar nunca rompe la tool.
+      }
+    }
+    return output;
+  }
+
+  async function run(call: AvatarFunctionCall): Promise<AvatarToolOutput> {
     const name = typeof call.name === 'string' ? call.name : '';
     if (!visitorTools().includes(name)) return notAllowed();
     let rawArgs: unknown = call.arguments;

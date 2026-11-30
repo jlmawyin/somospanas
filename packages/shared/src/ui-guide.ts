@@ -136,6 +136,7 @@ export interface ShowOnScreenResult {
 export const ROOT_UI_TARGETS = [
   'tutorial',
   'crear-espacio',
+  'crear-reunion',
   'eventos-publicos',
   'donaciones',
   'registro',
@@ -149,3 +150,11 @@ export const ROOT_UI_TARGETS = [
  */
 export const CREATE_UI_TARGETS = ['recovery-email'] as const;
 export type CreateUiTarget = (typeof CREATE_UI_TARGETS)[number];
+
+/**
+ * NAP-U11: ids de la guía válidos en todas las páginas con guía (portada,
+ * /create, invitación y panel). `report-problem` abre y resalta el control
+ * de reporte del panel de la guía; nunca envía (el envío es un clic).
+ */
+export const GUIDE_UI_TARGETS = ['report-problem'] as const;
+export type GuideUiTarget = (typeof GUIDE_UI_TARGETS)[number];

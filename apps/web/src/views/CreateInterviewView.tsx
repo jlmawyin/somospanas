@@ -42,6 +42,7 @@ import {
   formatEventRange,
 } from '../lib/event-presentation';
 import { NapsterAvatar } from '../components/avatar/NapsterAvatar';
+import { pickDefaultGuideAvatar } from '../components/avatar/defaultGuide';
 import { AvatarPicker } from '../components/avatar/AvatarPicker';
 import { EventAvatarSection } from '../components/avatar/EventAvatarSection';
 import { HostAvatar } from '../components/avatar/HostAvatar';
@@ -160,8 +161,7 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
       .then((res) => {
         if (!alive) return;
         setAvatars(res.avatars);
-        const favorite = res.avatars.find((item) => item.default) ?? res.avatars[0] ?? null;
-        setSelectedId(favorite ? favorite.id : null);
+        setSelectedId(pickDefaultGuideAvatar(res.avatars)?.avatarId ?? null);
       })
       .catch(() => {
         // Sin catálogo no hay fila; la sesión usa la default del servidor.

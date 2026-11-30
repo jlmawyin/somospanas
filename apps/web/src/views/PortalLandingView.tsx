@@ -18,6 +18,7 @@ import { SiteLogo } from '../components/brand/SiteLogo';
 import { ThemeToggle } from '../components/theme/ThemeToggle';
 import { AvatarSpotlight } from '../components/portal/AvatarSpotlight';
 import { NapsterAvatar } from '../components/avatar/NapsterAvatar';
+import { pickDefaultGuideAvatar, type DefaultGuide } from '../components/avatar/defaultGuide';
 import { openAvatar } from '../components/avatar/avatar-open';
 import { SampleInviteCard } from '../components/demo/SampleInviteCard';
 
@@ -101,6 +102,9 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
   const [listedEvents, setListedEvents] = useState<PortalListedEvent[]>([]);
   const [activeStep, setActiveStep] = useState(0);
   const [conocerActivo, setConocerActivo] = useState(false);
+  // NAP-U11: la misma foto y el mismo nombre de guía que en /create, para que
+  // al conectar no se vea un recuadro vacío.
+  const [guide, setGuide] = useState<DefaultGuide | null>(null);
   const pasos = (portada.hero as { pasos?: PasoPortada[] }).pasos ?? [];
   const muestra = (portada.hero as { muestra?: MuestraPortada }).muestra;
   const pasosTitulo = (portada.hero as { pasosTitulo?: Record<LocaleKey, string> }).pasosTitulo;
@@ -125,6 +129,22 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
   useEffect(() => {
     void loadEvents();
   }, [loadEvents]);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .getAvatars()
+      .then((res) => {
+        if (alive) setGuide(pickDefaultGuideAvatar(res.avatars));
+      })
+      .catch(() => {
+        // Sin catálogo la tarjeta usa la foto general; la portada sigue intacta.
+        if (alive) setGuide(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // NAP-U2: el body acompaña al tema solo en la raíz (tokens.css lo tiñe).
   useEffect(() => {
@@ -199,7 +219,7 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
           </div>
           <div className="portal-hero-avatar">
             {conocerActivo ? (
-              <NapsterAvatar />
+              <NapsterAvatar previewUrl={guide?.previewUrl} guideName={guide?.guideName} />
             ) : (
               <>
                 {saludo ? (
@@ -325,6 +345,7 @@ export const PortalLandingView: React.FC<PortalLandingViewProps> = ({
     botonCrear,
     conocerActivo,
     enlaceIdioma,
+    guide,
     lang,
     listedEvents,
     muestra,

@@ -222,24 +222,43 @@ describe('NapsterAvatar modo texto (NAP-F4w)', () => {
     expect(screen.getByTestId('napster-avatar-tutorial').querySelectorAll('li')).toHaveLength(4);
   });
 
+  function beaconsTo(url: string): unknown[] {
+    return sendBeacon.mock.calls.filter(([to]) => to === url);
+  }
+
+  function sessionCalls(): unknown[] {
+    return fetchMock.mock.calls.filter(([url]) => url === '/api/avatar-session');
+  }
+
   it('sin socketUrl no hay chat: recorrido fijo y handle cerrado', async () => {
     fetchMock.mockResolvedValue(jsonResponse(SESSION, 200));
     mount();
     fireEvent.click(screen.getByTestId('napster-avatar-read'));
     await screen.findByTestId('napster-avatar-fallback');
     expect(sockets).toHaveLength(0);
-    expect(sendBeacon).toHaveBeenCalledTimes(1);
-    expect(sendBeacon.mock.calls[0][0]).toBe('/api/avatar-session/end');
+    expect(beaconsTo('/api/avatar-session/end')).toHaveLength(1);
+    // NAP-U11: el cierre también envía los tiempos del diagnóstico.
+    expect(beaconsTo('/api/avatar-reports')).toHaveLength(1);
   });
 
   it('el video 409 abre el chat; si el chat falla, recorrido fijo', async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({ error: 'avatar_busy' }, 409))
-      .mockResolvedValueOnce(jsonResponse({ ...SESSION, socketUrl: SOCKET_URL }, 200));
+    // NAP-U11: los diagnósticos automáticos viajan a /api/avatar-reports;
+    // la cola de sesión se enruta por URL para no mezclarse con ellos.
+    const sessionQueue = [
+      jsonResponse({ error: 'avatar_busy' }, 409),
+      jsonResponse({ ...SESSION, socketUrl: SOCKET_URL }, 200),
+    ];
+    fetchMock.mockImplementation(async (url: unknown) => {
+      if (url === '/api/avatar-reports') return jsonResponse({ ok: true, ref: 'ABC123' }, 200);
+      const next = sessionQueue.shift();
+      if (!next) throw new Error(`llamada inesperada a ${String(url)}`);
+      return next;
+    });
     mount();
     fireEvent.click(screen.getByTestId('napster-avatar-start'));
     await screen.findByTestId('napster-avatar-text');
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(sockets).toHaveLength(1));
+    expect(sessionCalls()).toHaveLength(2);
     act(() => {
       sockets[0].simulateError();
     });
@@ -252,7 +271,8 @@ describe('NapsterAvatar modo texto (NAP-F4w)', () => {
     mount();
     fireEvent.click(screen.getByTestId('napster-avatar-start'));
     await screen.findByTestId('napster-avatar-fallback');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // NAP-U11: la sesión se pide una vez; el resto es diagnóstico automático.
+    expect(sessionCalls()).toHaveLength(1);
     expect(sockets).toHaveLength(0);
   });
 
@@ -261,7 +281,8 @@ describe('NapsterAvatar modo texto (NAP-F4w)', () => {
     fireEvent.click(screen.getByTestId('napster-avatar-end'));
     await screen.findByTestId('napster-avatar-start');
     expect(socket.closed).toBe(true);
-    expect(sendBeacon).toHaveBeenCalledTimes(1);
-    expect(sendBeacon.mock.calls[0][0]).toBe('/api/avatar-session/end');
+    expect(beaconsTo('/api/avatar-session/end')).toHaveLength(1);
+    // NAP-U11: el cierre también envía los tiempos del diagnóstico.
+    expect(beaconsTo('/api/avatar-reports')).toHaveLength(1);
   });
 });

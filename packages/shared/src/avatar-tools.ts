@@ -4,7 +4,7 @@
  * la web valida antes de actuar y nunca acepta URLs ni selectores generados por el modelo.
  */
 import { AVATAR_TAG_IDS } from './avatar-tags.js';
-import { CREATE_UI_TARGETS, ROOT_UI_TARGETS, UI_TARGET_IDS } from './ui-guide.js';
+import { CREATE_UI_TARGETS, GUIDE_UI_TARGETS, ROOT_UI_TARGETS, UI_TARGET_IDS } from './ui-guide.js';
 
 export const AVATAR_TOOL_NAMES = [
   'list_open_events',
@@ -41,6 +41,7 @@ export interface AvatarToolDefinition {
 export const AVATAR_SHOW_ON_SCREEN_TARGETS = [
   ...ROOT_UI_TARGETS,
   ...CREATE_UI_TARGETS,
+  ...GUIDE_UI_TARGETS,
   ...UI_TARGET_IDS,
 ] as const;
 export type AvatarShowOnScreenTarget = (typeof AVATAR_SHOW_ON_SCREEN_TARGETS)[number];

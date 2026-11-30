@@ -18,6 +18,7 @@ import type { AvatarLang, AvatarSessionResponse, AvatarVisitor } from '@fiestapa
 import { AvatarSessionError, api } from '../../api/client';
 import { createAvatarToolRouter, type AvatarToolRouter } from './toolRouter';
 import { clearCreateIntent, consumeCreateIntent, peekCreateIntent } from './sessionIntent';
+import { createAvatarDiagnostics, type AvatarDiagnostics } from './avatar-diagnostics';
 
 export type NapsterSessionStatus = 'idle' | 'connecting' | 'live' | 'text' | 'fallback';
 // NAP-F4w: el 409 de video abre el chat de texto; el recorrido fijo solo
@@ -126,6 +127,17 @@ function appendCleanMessage(
   return [...prev, { id, role, text, done: !delta }].slice(-MAX_CAPTIONS);
 }
 
+/**
+ * NAP-U11: código de diagnóstico para un fallo al pedir el token (403, 409,
+ * 429 o red). El token en sí nunca se guarda.
+ */
+function tokenErrorCode(error: unknown): string {
+  if (error instanceof AvatarSessionError) {
+    if (error.status === 403 || error.status === 409 || error.status === 429) return String(error.status);
+  }
+  return 'network';
+}
+
 /** NAP-U1: estados del botón del micrófono en el video. */
 export type NapsterMicState = 'ready' | 'listening' | 'processing' | 'denied' | 'error';
 
@@ -149,6 +161,11 @@ export interface UseNapsterSessionOptions {
   restartToken?: number;
   /** Router compartido (video y texto preservan la última lista). */
   router?: AvatarToolRouter;
+  /**
+   * NAP-U11: diagnóstico compartido con el router y el panel de reporte. Sin
+   * él, el hook crea uno propio.
+   */
+  diagnostics?: AvatarDiagnostics;
 }
 
 export interface UseNapsterSession {
@@ -188,6 +205,8 @@ export interface UseNapsterSession {
    * «published» con respuesta, video o texto; sin sesión lista no hace nada).
    */
   notifyPublished: () => void;
+  /** NAP-U11: historial de diagnóstico de esta tarjeta (estados, errores, tools). */
+  diagnostics: AvatarDiagnostics;
 }
 
 export function useNapsterSession(options: UseNapsterSessionOptions): UseNapsterSession {
@@ -234,6 +253,12 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   const ownRouterRef = useRef<AvatarToolRouter | null>(null);
   if (!ownRouterRef.current) ownRouterRef.current = createAvatarToolRouter({ visitor });
   const router = options.router ?? ownRouterRef.current;
+  const ownDiagRef = useRef<AvatarDiagnostics | null>(null);
+  if (!ownDiagRef.current && !options.diagnostics) {
+    ownDiagRef.current = createAvatarDiagnostics({ lang: options.lang, visitor });
+  }
+  const diagnostics = options.diagnostics ?? (ownDiagRef.current as AvatarDiagnostics);
+  diagnostics.setLang(options.lang);
 
   const setMicState = useCallback((next: NapsterMicState): void => {
     micRef.current = next;
@@ -268,6 +293,8 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   /** NAP-U1: reintenta la sesión de video tras denegado o error. */
   const micRetry = useCallback((): void => {
     resetMic();
+    diagnostics.markStarted();
+    diagnostics.recordStatus('connecting');
     if (!requestedRef.current) {
       requestedRef.current = true;
       textRequestedRef.current = false;
@@ -278,17 +305,22 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     }
     setStatus('connecting');
     setVideoAttempt((n) => n + 1);
-  }, [resetMic]);
+  }, [resetMic, diagnostics]);
 
   /**
    * NAP-U3: el servidor ya trae `avatar.{id, firstName, previewUrl}` y el
    * cliente lo acepta (zod de avatar en `api/client.ts`); lectura tipada.
    */
-  const applySessionIdentity = useCallback((session: AvatarSessionResponse): void => {
-    setAgent(typeof session.agent === 'string' ? session.agent : null);
-    const name = session.avatar?.firstName;
-    setFirstName(typeof name === 'string' && name.trim().length > 0 ? name.trim().slice(0, 60) : null);
-  }, []);
+  const applySessionIdentity = useCallback(
+    (session: AvatarSessionResponse): void => {
+      setAgent(typeof session.agent === 'string' ? session.agent : null);
+      const name = session.avatar?.firstName;
+      setFirstName(typeof name === 'string' && name.trim().length > 0 ? name.trim().slice(0, 60) : null);
+      diagnostics.setVisitor(session.visitor);
+      diagnostics.setAgent(typeof session.agent === 'string' ? session.agent : null);
+    },
+    [diagnostics],
+  );
 
   const sendCommand = useCallback(
     (command: Parameters<NapsterCompanionApiInstance['sendCommand']>[0]): void => {
@@ -376,6 +408,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   const mintSession = useCallback(
     async (mode?: 'text'): Promise<AvatarSessionResponse> => {
       mintErrorRef.current = null;
+      diagnostics.recordStatus('token.requested');
       const attempt = async (withSlug: boolean): Promise<AvatarSessionResponse> => {
         const slug = withSlug && !degradedRef.current ? eventSlugRef.current : undefined;
         // NAP-F4: la vista puede fijar intent; si no, vale la bandera de un uso.
@@ -397,6 +430,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
             if (!(error instanceof AvatarSessionError) || error.code !== 'avatar_rate_limited') {
               throw error;
             }
+            diagnostics.recordStatus('token.retry');
             await sleep(retryDelayMs(error.retryAfterSec));
             return await api.createAvatarSession({
               lang: langRef.current,
@@ -416,6 +450,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
         if (mode !== 'text') clearCreateIntent();
         router.setVisitor(session.visitor);
         applySessionIdentity(session);
+        diagnostics.recordStatus('token.received');
         return session;
       } catch (error) {
         // NAP-F4w: 404 con slug → se cae al saludo público sin revelar nada.
@@ -427,16 +462,19 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
         ) {
           degradedRef.current = true;
           setDegradedToPublic(true);
+          diagnostics.recordStatus('degraded.public');
           const session = await attempt(false);
           if (mode !== 'text') clearCreateIntent();
           router.setVisitor(session.visitor);
           applySessionIdentity(session);
+          diagnostics.recordStatus('token.received');
           return session;
         }
+        diagnostics.recordError(tokenErrorCode(error), 'token');
         throw error;
       }
     },
-    [router, applySessionIdentity],
+    [router, applySessionIdentity, diagnostics],
   );
 
   const start = useCallback((): void => {
@@ -450,9 +488,11 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     setAgent(null);
     setFirstName(null);
     resetMic();
+    diagnostics.markStarted();
+    diagnostics.recordStatus('connecting');
     setStatus('connecting');
     setRequested(true);
-  }, [resetMic]);
+  }, [resetMic, diagnostics]);
 
   const stop = useCallback((): void => {
     requestedRef.current = false;
@@ -475,9 +515,11 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     setTextMessages([]);
     setTextReady(false);
     resetMic();
+    diagnostics.markStarted();
+    diagnostics.recordStatus('text.started');
     setStatus('text');
     setTextRequested(true);
-  }, [resetMic]);
+  }, [resetMic, diagnostics]);
 
   const readInstead = startTextMode;
 
@@ -523,6 +565,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
       setRequested(false);
       setTextMessages([]);
       setTextReady(false);
+      diagnostics.recordStatus('text.started');
       setStatus('text');
       setTextRequested(true);
     };
@@ -538,6 +581,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     const markLive = (): void => {
       if (cancelled) return;
       readyRef.current = true;
+      diagnostics.recordStatus('video.ready');
       setStatus('live');
     };
 
@@ -601,6 +645,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
           toText();
           break;
         case 'no_credits_left':
+          diagnostics.recordError('sdk', 'video');
           toFallback('unavailable');
           break;
         default:
@@ -611,8 +656,11 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     // Patrón React de la doc oficial: un microtask deja que la limpieza de
     // StrictMode (setup→cleanup→setup) cancele el primer intento antes de init,
     // así el doble montaje jamás crea dos sesiones ni pide dos tokens.
+    // NAP-U11: `begun` evita que esa limpieza cancele el diagnóstico.
+    let begun = false;
     queueMicrotask(() => {
       if (cancelled) return;
+      begun = true;
       NapsterCompanionApiSdk.init(getToken, {
         layout: { type: 'inline', mountContainer: container },
         onData,
@@ -629,6 +677,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
         onError: () => {
           // NAP-U1: un fallo con la sesión viva se muestra en el micrófono
           // con reintento; antes de vivir se conserva la navegación anterior.
+          if (!cancelled) diagnostics.recordError('sdk', 'video');
           if (!cancelled && readyRef.current) {
             setMicState('error');
             return;
@@ -648,6 +697,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
           instanceRef.current = created;
         },
         () => {
+          if (!cancelled) diagnostics.recordError('sdk', 'video');
           toFallbackFromMintError();
         },
       );
@@ -658,6 +708,8 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     return () => {
       cancelled = true;
       readyRef.current = false;
+      // NAP-U11: al pasar a texto la sesión sigue; el cierre final lo manda el chat.
+      if (begun && !textRequestedRef.current) diagnostics.close();
       const instance = instanceRef.current;
       instanceRef.current = null;
       try {
@@ -746,7 +798,10 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
       }
     };
 
+    // NAP-U11: igual que en el video, la limpieza de StrictMode no cierra.
+    let begun = false;
     void (async () => {
+      begun = true;
       let session: AvatarSessionResponse;
       try {
         session = await mintSession('text');
@@ -761,6 +816,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
       // Sin socketUrl (servidor sin contrato de texto) no hay chat.
       if (!session.socketUrl) {
         api.queueAvatarSessionEnd(session.handle);
+        diagnostics.recordError('network', 'text');
         toFallback();
         return;
       }
@@ -770,6 +826,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
         // Doc channels/websockets: el token ya va en la URL; sin cabeceras.
         socket = new WebSocket(session.socketUrl);
       } catch {
+        diagnostics.recordError('network', 'text');
         toFallback();
         return;
       }
@@ -786,12 +843,16 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
         if (cancelled) return;
         opened = true;
         textReadyRef.current = true;
+        diagnostics.recordStatus('text.ready');
         setTextReady(true);
       };
       socket.onmessage = (event: MessageEvent) => onSocketMessage(socket, event.data);
       socket.onerror = () => {
         // El cierre propio también dispara close; toFallback es idempotente.
-        if (!opened) toFallback();
+        if (!opened) {
+          diagnostics.recordError('network', 'text');
+          toFallback();
+        }
       };
       socket.onclose = () => {
         textReadyRef.current = false;
@@ -803,6 +864,8 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     return () => {
       cancelled = true;
       textReadyRef.current = false;
+      // NAP-U11: al volver al video la sesión sigue; el cierre final lo manda el video.
+      if (begun && !requestedRef.current) diagnostics.close();
       const socket = socketRef.current;
       socketRef.current = null;
       try {
@@ -841,8 +904,11 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     return () => window.clearInterval(timer);
   }, [status, setMicState]);
 
+  const diagnosticsRef = useRef(diagnostics);
+  diagnosticsRef.current = diagnostics;
   useEffect(() => {
     const onPageHide = (): void => {
+      diagnosticsRef.current.close();
       const instance = instanceRef.current;
       instanceRef.current = null;
       try {
@@ -890,5 +956,6 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     sendText,
     notifyLocation,
     notifyPublished,
+    diagnostics,
   };
 }

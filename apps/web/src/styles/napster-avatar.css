@@ -309,6 +309,106 @@
   outline-offset: 2px;
 }
 
+/* NAP-U11: espera al arrancar con nombre, progreso y texto temprano. */
+.napster-connecting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-space-sm);
+  margin-top: var(--sp-space-md);
+}
+
+.napster-progress {
+  display: inline-flex;
+  align-items: center;
+}
+
+.napster-spinner {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  border: 3px solid var(--sp-color-border);
+  border-top-color: var(--sp-color-teal);
+  animation: napster-spin 1s linear infinite;
+}
+
+@keyframes napster-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* NAP-U11: control discreto de reporte con confirmación en línea. */
+.napster-report {
+  margin-top: var(--sp-space-md);
+}
+
+.napster-report-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--sp-font-body);
+  font-size: 0.875rem;
+  color: var(--sp-color-ink-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.napster-report-link:hover {
+  color: var(--sp-color-ink);
+}
+
+.napster-report-link:focus-visible {
+  outline: 2px solid var(--sp-color-blue);
+  outline-offset: 2px;
+}
+
+.napster-report-panel,
+.napster-report[data-testid='napster-report-panel'] {
+  border: 1px solid var(--sp-color-border);
+  border-radius: var(--sp-radius-md);
+  padding: var(--sp-space-sm) var(--sp-space-md);
+}
+
+.napster-report-notice {
+  font-size: 0.875rem;
+}
+
+.napster-report-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-space-xs);
+  font-size: 0.875rem;
+  color: var(--sp-color-ink);
+  margin-bottom: var(--sp-space-sm);
+}
+
+.napster-report-field input {
+  border: 1px solid var(--sp-color-border-dark);
+  border-radius: var(--sp-radius-sm);
+  padding: 0.5rem 0.65rem;
+  font-family: var(--sp-font-body);
+  font-size: 1rem;
+  color: var(--sp-color-ink);
+  background: var(--sp-color-cloudwhite);
+}
+
+.napster-report-field input:focus-visible {
+  outline: 2px solid var(--sp-color-blue);
+  outline-offset: 2px;
+}
+
+.napster-report-sent {
+  font-weight: 600;
+  color: var(--sp-color-ink);
+}
+
+.napster-report-error {
+  font-size: 0.875rem;
+  color: var(--sp-color-coral-hover, #b33a3a);
+}
+
 /* Resaltado temporal de secciones raíz para show_on_screen (toolRouter). */
 .napster-guide-flash {
   outline: 3px solid var(--sp-color-teal);
@@ -319,6 +419,9 @@
 @media (prefers-reduced-motion: reduce) {
   .napster-guide-flash {
     outline-style: dashed;
+  }
+  .napster-spinner {
+    animation: none;
   }
 }
 
