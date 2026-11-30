@@ -99,7 +99,7 @@ export const QuoteReviewCard: React.FC<QuoteReviewCardProps> = ({
     <section
       aria-label={copy.heading}
       style={{
-        backgroundColor: '#FFFFFF',
+        backgroundColor: 'var(--color-surface)',
         border: '2px solid var(--color-blue)',
         borderRadius: 'var(--radius-lg)',
         padding: '1.25rem',
@@ -238,7 +238,7 @@ export const QuoteReviewCard: React.FC<QuoteReviewCardProps> = ({
             <div
               style={{
                 backgroundColor: 'var(--color-coral-tint)',
-                color: 'var(--color-coral)',
+                color: 'var(--color-ink)',
                 padding: '0.5rem 0.75rem',
                 borderRadius: 'var(--radius-sm)',
                 fontSize: '0.825rem',

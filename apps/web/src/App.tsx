@@ -545,7 +545,7 @@ export const App: React.FC = () => {
             padding: '0.75rem 1rem',
             textAlign: 'center',
             fontSize: '0.875rem',
-            color: 'var(--color-coral)',
+            color: 'var(--color-ink)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

@@ -25,8 +25,8 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header
       style={{
-        backgroundColor: '#FFFFFF',
-        borderBottom: '1px solid var(--color-border)',
+        backgroundColor: 'var(--sp-color-surface)',
+        borderBottom: '1px solid var(--sp-color-border)',
         position: 'sticky',
         top: 0,
         zIndex: 50,
@@ -53,7 +53,7 @@ export const Header: React.FC<HeaderProps> = ({
               width: '38px',
               height: '38px',
               borderRadius: '10px',
-              backgroundColor: 'var(--color-blue)',
+              backgroundColor: 'var(--sp-color-blue)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -69,10 +69,10 @@ export const Header: React.FC<HeaderProps> = ({
             </svg>
           </div>
           <div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 900, color: 'var(--color-ink)', lineHeight: 1.1 }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 900, color: 'var(--sp-color-ink)', lineHeight: 1.1 }}>
               Somos Panas
             </div>
-            <div style={{ fontSize: '0.725rem', color: 'var(--color-teal)', fontWeight: 700, letterSpacing: '0.02em' }}>
+            <div style={{ fontSize: '0.725rem', color: 'var(--sp-color-teal)', fontWeight: 700, letterSpacing: '0.02em' }}>
               {m.tagline}
             </div>
             {/* NAP-U18: versión discreta para identificar el despliegue probado. */}

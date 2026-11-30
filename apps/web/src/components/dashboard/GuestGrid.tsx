@@ -165,7 +165,7 @@ export const GuestGrid: React.FC<GuestGridProps> = ({
                   data-testid={`guest-pending-note-${guest.id}`}
                   style={{
                     fontSize: '0.72rem',
-                    color: 'var(--color-coral)',
+                    color: 'var(--color-ink)',
                     fontWeight: 600,
                   }}
                 >
@@ -241,7 +241,7 @@ export const GuestGrid: React.FC<GuestGridProps> = ({
         cellRenderer: (params: ICellRendererParams<Guest>) => {
           const val = params.value || 0;
           return (
-            <span style={{ color: val > 0 ? 'var(--color-coral)' : 'var(--color-ink-muted)', fontWeight: 600 }}>
+            <span style={{ color: val > 0 ? 'var(--color-ink)' : 'var(--color-ink-muted)', fontWeight: 600 }}>
               {formatMoney(val)}
             </span>
           );

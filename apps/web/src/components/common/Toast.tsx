@@ -26,7 +26,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
           badgeText = m.success;
         } else if (toast.type === 'error') {
           borderColor = 'var(--color-coral)';
-          badgeColor = 'var(--color-coral)';
+          badgeColor = 'var(--color-coral-hover)';
           badgeText = m.error;
         } else if (toast.type === 'warning') {
           borderColor = 'var(--color-yellow-dark)';

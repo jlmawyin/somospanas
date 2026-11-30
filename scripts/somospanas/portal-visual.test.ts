@@ -207,6 +207,64 @@ async function medirContrastes(page: Page): Promise<Record<string, number>> {
   });
 }
 
+/** NAP-U17: contraste de la creación en línea sobre estilos computados reales. */
+async function medirContrastesCreacion(page: Page): Promise<
+  Record<string, { razon: number; grande: boolean; selector: string }>
+> {
+  return page.evaluate(() => {
+    const rgba = (css: string): { r: number; g: number; b: number; a: number } => {
+      const m = css.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+      return {
+        r: Number(m?.[1] ?? 0),
+        g: Number(m?.[2] ?? 0),
+        b: Number(m?.[3] ?? 0),
+        a: m?.[4] === undefined ? 1 : Number(m[4]),
+      };
+    };
+    const luminancia = (c: { r: number; g: number; b: number }): number => {
+      const canal = (v: number): number => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * canal(c.r) + 0.7152 * canal(c.g) + 0.0722 * canal(c.b);
+    };
+    const razon = (fg: string, bg: string): number => {
+      const [a, b] = [luminancia(rgba(fg)), luminancia(rgba(bg))].sort((x, y) => y - x);
+      return (a + 0.05) / (b + 0.05);
+    };
+    // Fondo efectivo: el propio o el primer ancestro con fondo no transparente.
+    const fondoEfectivo = (el: Element): string => {
+      let actual: Element | null = el;
+      while (actual) {
+        const bg = getComputedStyle(actual).backgroundColor;
+        if (rgba(bg).a > 0) return bg;
+        actual = actual.parentElement;
+      }
+      return 'rgb(255, 255, 255)';
+    };
+    const par = (
+      selector: string,
+      texto?: string,
+    ): { razon: number; grande: boolean; selector: string } => {
+      const el = document.querySelector(selector);
+      if (!el) throw new Error(`falta ${selector}`);
+      const nodo = texto ? (el.querySelector(texto) ?? el) : el;
+      const cs = getComputedStyle(nodo);
+      const px = Number.parseFloat(cs.fontSize);
+      const peso = cs.fontWeight === 'bold' ? 700 : Number.parseInt(cs.fontWeight, 10);
+      const grande = px >= 24 || (px >= 18.66 && peso >= 700);
+      return { razon: razon(cs.color, fondoEfectivo(nodo)), grande, selector };
+    };
+    return {
+      titulo: par('[data-testid="interview-panel"] .interview-head h1'),
+      pasoActivo: par('[data-testid="interview-step-1"]', '.interview-step-text'),
+      opcionElegida: par('[data-testid="interview-template-comida"]'),
+      etiqueta: par('[data-testid="interview-panel"] label[for="interview-title"]'),
+      campo: par('#interview-title'),
+    };
+  });
+}
+
 describe('portada raíz — primera pantalla NAP-U2', () => {
   let api: ChildProcess | null = null;
   let browser: Browser | null = null;
@@ -511,6 +569,64 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
           await page.waitForFunction(() => !document.querySelector('.napster-card.napster-docked'), undefined, {
             timeout: 5000,
           });
+        } finally {
+          await page.unrouteAll({ behavior: 'ignoreErrors' });
+          await page.close();
+        }
+      });
+    }
+  }
+
+  // NAP-U17: con la creación abierta y la sesión simulada (503 avatar_disabled
+  // servido por la ruta, sin llamadas reales a Napster), el título del panel,
+  // el paso activo, la opción elegida, una etiqueta y el texto de un campo
+  // cumplen AA en día y noche (4,5:1; 3:1 en texto grande).
+  for (const viewport of VIEWPORTS) {
+    for (const { tema } of TEMAS) {
+      it(`contraste creación U17 ${viewport.etiqueta} en ${tema}: título, paso, opción, etiqueta y campo AA`, async () => {
+        expect(browser).toBeTruthy();
+        const page = await browser!.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+        try {
+          await page.route('**/*', (route) => {
+            const url = new URL(route.request().url());
+            // Sesión simulada: el navegador nunca llega al API ni a Napster.
+            if (url.pathname === '/api/avatar-session') {
+              void route.fulfill({
+                status: 503,
+                contentType: 'application/json',
+                body: JSON.stringify({ error: 'avatar_disabled' }),
+              });
+              return;
+            }
+            if (url.hostname === 'somospanas.com') void route.continue();
+            else void route.abort();
+          });
+          await page.addInitScript((temaFijado: string) => {
+            try {
+              window.localStorage.setItem('fp_tema', temaFijado);
+              window.localStorage.setItem('fp_locale', 'es');
+            } catch {
+              // Sin almacenamiento la página usa sistema y español.
+            }
+          }, tema);
+          await page.goto(ORIGEN, { waitUntil: 'domcontentloaded' });
+          await page.getByTestId('portal-landing').waitFor({ state: 'visible' });
+          await page.getByTestId('portal-avatar-greeting').waitFor({ state: 'visible' });
+          await page.getByTestId('portal-hero-create').click();
+          await page.getByTestId('interview-panel').waitFor({ state: 'visible' });
+
+          const contrastes = await medirContrastesCreacion(page);
+          for (const [par, { razon, grande }] of Object.entries(contrastes)) {
+            const umbral = grande ? 3 : 4.5;
+            expect(razon, `${par}: ${razon.toFixed(2)}:1 (umbral ${umbral})`).toBeGreaterThanOrEqual(umbral);
+          }
+
+          try {
+            mkdirSync(ARTIFACTS, { recursive: true });
+            await page.screenshot({ path: join(ARTIFACTS, `u17-creacion-${viewport.etiqueta}-${tema}.png`) });
+          } catch {
+            // En local sin /opt la captura solo vive en el reporte.
+          }
         } finally {
           await page.unrouteAll({ behavior: 'ignoreErrors' });
           await page.close();

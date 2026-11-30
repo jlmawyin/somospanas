@@ -368,7 +368,7 @@ export const PayPalSection: React.FC<PayPalSectionProps> = ({
   return (
     <div
       style={{
-        backgroundColor: '#FFFFFF',
+        backgroundColor: 'var(--color-surface)',
         border: '1.5px solid var(--color-blue)',
         borderRadius: 'var(--radius-lg)',
         padding: '1.25rem',
@@ -470,7 +470,7 @@ export const PayPalSection: React.FC<PayPalSectionProps> = ({
             <div
               style={{
                 backgroundColor: 'var(--color-coral-tint)',
-                color: 'var(--color-coral)',
+                color: 'var(--color-ink)',
                 padding: '0.75rem',
                 borderRadius: 'var(--radius-md)',
                 fontSize: '0.85rem',

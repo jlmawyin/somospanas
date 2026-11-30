@@ -98,6 +98,21 @@ export const PublicInviteView: React.FC<PublicInviteViewProps> = ({
   useEffect(() => {
     scheduleAvatarPreload(() => DEFAULT_AVATAR_PREVIEW_URL);
   }, []);
+  // NAP-U17: el body acompaña al tema como en la portada (allí `portal-body`).
+  useEffect(() => {
+    try {
+      document.body.classList.add('sp-tema-body');
+    } catch {
+      // Sin DOM no hay marco que teñir.
+    }
+    return () => {
+      try {
+        document.body.classList.remove('sp-tema-body');
+      } catch {
+        // El DOM ya se fue con la vista.
+      }
+    };
+  }, []);
   useLayoutEffect(() => {
     scopeVersion.current += 1;
     return () => { scopeVersion.current += 1; };
@@ -534,7 +549,7 @@ export const PublicInviteView: React.FC<PublicInviteViewProps> = ({
 
           <p className="theme-phrase" style={{ margin: '0 0 0.35rem' }}>{copy.welcome}</p>
           {greeting ? (
-            <p style={{ margin: '0 0 0.35rem', color: 'var(--theme-muted, var(--color-ink-muted))' }}>{greeting}</p>
+            <p style={{ margin: '0 0 0.35rem', color: 'var(--sp-color-ink-muted)' }}>{greeting}</p>
           ) : null}
           {hostLine ? (
             <p style={{ margin: '0 0 0.5rem', fontWeight: 700 }}>{hostLine}</p>
@@ -674,7 +689,7 @@ export const PublicInviteView: React.FC<PublicInviteViewProps> = ({
                     key={idx}
                     style={{
                       backgroundColor: 'var(--color-teal-tint)',
-                      color: 'var(--color-teal)',
+                      color: 'var(--color-teal-hover)',
                       padding: '0.25rem 0.65rem',
                       borderRadius: 'var(--radius-full)',
                       fontSize: '0.8rem',
@@ -729,7 +744,7 @@ export const PublicInviteView: React.FC<PublicInviteViewProps> = ({
         <TicketCutout />
 
         {/* Guest RSVP & Payment Stub */}
-        <div style={{ padding: '1.5rem', backgroundColor: '#FAFCFE' }}>
+        <div style={{ padding: '1.5rem', backgroundColor: 'var(--color-surface-subtle)' }}>
           {activityBlocked && (
             <p className="funding-stopped-banner" role="status" style={{ marginBottom: '1rem' }}>
               {event.fundingStatus === 'failed' ? m.blockedFailed : m.blockedClosed}
