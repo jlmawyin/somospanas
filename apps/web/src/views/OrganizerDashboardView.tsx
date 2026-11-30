@@ -537,8 +537,10 @@ export const OrganizerDashboardView: React.FC<OrganizerDashboardViewProps> = ({
             slug={slug}
             event={event}
             guests={guests}
+            totals={dashboard.directPaymentTotals}
             onEvent={(next) => setDashboard((prev) => (prev ? { ...prev, event: next } : prev))}
             onGuests={(next) => setDashboard((prev) => (prev ? { ...prev, guests: next } : prev))}
+            onRefresh={() => setReloadTick((value) => value + 1)}
             onShowToast={onShowToast}
           />
         </>

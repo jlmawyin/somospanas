@@ -282,7 +282,20 @@ export interface PaymentListItem { orderId: string; guestName: string; amountCen
  * `people` counts confirmed attendees (1 + companions per "yes" guest). The web never re-adds amounts.
  */
 export interface GuestTotals { people: number; paidCents: number; dueCents: number }
-export interface Dashboard { event: FiestaEvent; guests: Guest[]; guestTotals?: GuestTotals; payments?: PaymentListItem[]; paymentActivity?: PaymentActivityItem[]; paypalNotifications?: PayPalNotificationItem[]; audit: { action: string; createdAt: string }[] }
+/**
+ * NAP-U18b: montos de pagos directos del panel, en centavos enteros.
+ * `confirmedCents` son pagos confirmados; `declaredCents`, avisos sin confirmar;
+ * `expectedCents`, todos los invitados con status 'yes'.
+ */
+export interface DirectPaymentTotals {
+  confirmedCents: number;
+  declaredCents: number;
+  expectedCents: number;
+  confirmedCount: number;
+  declaredCount: number;
+  expectedPeople: number;
+}
+export interface Dashboard { event: FiestaEvent; guests: Guest[]; guestTotals?: GuestTotals; directPaymentTotals?: DirectPaymentTotals; payments?: PaymentListItem[]; paymentActivity?: PaymentActivityItem[]; paypalNotifications?: PayPalNotificationItem[]; audit: { action: string; createdAt: string }[] }
 export const TEMPLATE_LABELS: Record<TemplateKind,string> = {comida:'Comida',casa:'Fiesta en casa',viaje:'Viaje conjunto',evento:'Evento'};
 export function usd(cents: number): string { return new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD'}).format(cents/100); }
 export function fixedQuote(priceCents: number, people: number, paidCents=0) {

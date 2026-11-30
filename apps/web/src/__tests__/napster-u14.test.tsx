@@ -22,6 +22,7 @@ import {
 import { setAvatarSuggestion } from '../components/avatar/avatar-suggest';
 import { createAvatarToolRouter } from '../components/avatar/toolRouter';
 import type { Capabilities, Dashboard, FiestaEvent, Guest } from '../types';
+import { formatMoney } from '@fiestapay/shared';
 
 vi.mock('@touchcastllc/napster-companion-api', () => ({
   NapsterCompanionApiSdk: { init: vi.fn() },
@@ -696,6 +697,14 @@ describe('panel con pagos directos y edición (NAP-U14 pieza 3)', () => {
       { id: 'g2', name: 'Beto', status: 'yes', companions: 1, paidCents: 0, dueCents: 0, paidDeclaredAt: '2026-11-30T09:00:00.000Z', paidConfirmedAt: '2026-11-30T09:30:00.000Z' },
       { id: 'g3', name: 'Celia', status: 'yes', companions: 0, paidCents: 0, dueCents: 0 },
     ],
+    directPaymentTotals: {
+      confirmedCents: 5000,
+      declaredCents: 2500,
+      expectedCents: 10000,
+      confirmedCount: 1,
+      declaredCount: 1,
+      expectedPeople: 4,
+    },
     audit: [],
   });
 
@@ -732,7 +741,10 @@ describe('panel con pagos directos y edición (NAP-U14 pieza 3)', () => {
 
     expect(await screen.findByTestId('dashboard-direct-payments')).toBeInTheDocument();
     expect(screen.getByTestId('direct-payments-totals')).toHaveTextContent(
-      'Avisaron que pagaron: 2 · Pagos confirmados: 1',
+      'Avisaron que pagaron: 1 · Pagos confirmados: 1',
+    );
+    expect(screen.getByTestId('direct-payments-money-totals')).toHaveTextContent(
+      `Recibido: ${formatMoney(5000, 'es')} · Avisaron: ${formatMoney(2500, 'es')} · Esperado: ${formatMoney(10000, 'es')}`,
     );
     expect(within(screen.getByTestId('direct-payment-guest-g1')).getByText('Avisó que pagó')).toBeInTheDocument();
     expect(within(screen.getByTestId('direct-payment-guest-g2')).getByText('Pago confirmado')).toBeInTheDocument();
@@ -746,14 +758,44 @@ describe('panel con pagos directos y edición (NAP-U14 pieza 3)', () => {
 
   it('marcar pago recibido confirma y quitar confirmación la deshace', async () => {
     const data = dashboardNone();
+    const recalcTotals = (): void => {
+      let confirmedCents = 0;
+      let declaredCents = 0;
+      let expectedCents = 0;
+      let confirmedCount = 0;
+      let declaredCount = 0;
+      let expectedPeople = 0;
+      for (const guest of data.guests) {
+        const amount = data.event.priceCents * (1 + guest.companions);
+        if (guest.paidConfirmedAt) {
+          confirmedCents += amount;
+          confirmedCount += 1;
+        } else if (guest.paidDeclaredAt) {
+          declaredCents += amount;
+          declaredCount += 1;
+        }
+        if (guest.status === 'yes') {
+          expectedCents += amount;
+          expectedPeople += 1 + guest.companions;
+        }
+      }
+      data.directPaymentTotals = {
+        confirmedCents,
+        declaredCents,
+        expectedCents,
+        confirmedCount,
+        declaredCount,
+        expectedPeople,
+      };
+    };
     vi.spyOn(api, 'getDashboard').mockResolvedValue(data);
     const confirmGuestPaid = vi
       .spyOn(api, 'confirmGuestPaid')
       .mockImplementation(async (_slug: string, guestId: string, confirmed: boolean) => {
         const current = data.guests.find((guest) => guest.id === guestId)!;
-        return {
-          guest: { ...current, paidConfirmedAt: confirmed ? '2026-11-30T12:00:00.000Z' : null },
-        };
+        current.paidConfirmedAt = confirmed ? '2026-11-30T12:00:00.000Z' : null;
+        recalcTotals();
+        return { guest: { ...current } };
       });
     renderDashboard();
     await screen.findByTestId('dashboard-direct-payments');
@@ -764,7 +806,7 @@ describe('panel con pagos directos y edición (NAP-U14 pieza 3)', () => {
       await within(screen.getByTestId('direct-payment-guest-g3')).findByText('Pago confirmado'),
     ).toBeInTheDocument();
     expect(screen.getByTestId('direct-payments-totals')).toHaveTextContent(
-      'Avisaron que pagaron: 2 · Pagos confirmados: 2',
+      'Avisaron que pagaron: 1 · Pagos confirmados: 2',
     );
 
     fireEvent.click(screen.getByTestId('direct-payment-toggle-g2'));
@@ -796,10 +838,24 @@ describe('panel con pagos directos y edición (NAP-U14 pieza 3)', () => {
     fireEvent.click(screen.getByTestId('dashboard-payments-save'));
 
     await waitFor(() => expect(updateEvent).toHaveBeenCalledTimes(1));
-    expect(updateEvent).toHaveBeenCalledWith(SLUG, {
+    const sent = updateEvent.mock.calls[0]![1] as Record<string, unknown>;
+    expect(sent).toMatchObject({
+      title: data.event.title,
+      template: data.event.template,
+      meal: data.event.meal,
+      description: data.event.description,
+      location: data.event.location,
+      includes: data.event.includes,
+      agenda: data.event.agenda,
+      priceCents: data.event.priceCents,
+      capacity: data.event.capacity,
+      goalCents: data.event.goalCents,
+      minimumCents: data.event.minimumCents,
       paymentMethods: 'Yape al 999',
       guestList: 'participants',
     });
+    expect(typeof sent.startsAt).toBe('string');
+    expect(typeof sent.endsAt).toBe('string');
   });
 
   it('reunión con PayPal: sin panel de pagos directos', async () => {

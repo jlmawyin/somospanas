@@ -63,6 +63,9 @@ export const dashboardCatalog = defineCatalog({
     directPaymentsSub: 'Quién avisó que pagó y a quién le confirmaste. Solo tú ves los avisos.',
     paidTotals: (declared: number, confirmed: number) =>
       `Avisaron que pagaron: ${declared} · Pagos confirmados: ${confirmed}`,
+    paidMoneyTotals: (confirmed: string, declared: string, expected: string) =>
+      `Recibido: ${confirmed} · Avisaron: ${declared} · Esperado: ${expected}`,
+    guestAmount: (amount: string) => `Monto: ${amount}`,
     paidDeclaredBadge: 'Avisó que pagó',
     paidConfirmedBadge: 'Pago confirmado',
     paidConfirmBtn: 'Marcar pago recibido',
@@ -211,6 +214,9 @@ export const dashboardCatalog = defineCatalog({
     directPaymentsSub: 'Who reported payment and whom you confirmed. Only you see the reports.',
     paidTotals: (declared: number, confirmed: number) =>
       `Reported payment: ${declared} · Confirmed payments: ${confirmed}`,
+    paidMoneyTotals: (confirmed: string, declared: string, expected: string) =>
+      `Received: ${confirmed} · Reported: ${declared} · Expected: ${expected}`,
+    guestAmount: (amount: string) => `Amount: ${amount}`,
     paidDeclaredBadge: 'Reported payment',
     paidConfirmedBadge: 'Payment confirmed',
     paidConfirmBtn: 'Mark payment received',
