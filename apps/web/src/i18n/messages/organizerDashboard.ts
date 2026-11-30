@@ -56,7 +56,8 @@ export const dashboardCatalog = defineCatalog({
     paymentsEmpty: 'Sin pagos registrados.',
     paymentGuestFallback: 'Invitado',
     colectaTitle: 'Colecta del grupo',
-    colectaBody: 'Sin cobro en línea: la cuota se recoge entre los invitados, fuera del sitio.',
+    colectaBody:
+      'Cada invitado paga su cuota directo al organizador, por los medios que compartes con tu grupo. Somos Panas no cobra comisión.',
     activityAria: 'Actividad de pagos verificados',
     activityTitle: 'Actividad de pagos',
     activityExample: 'Datos ficticios para explorar la tabla de capturas y reembolsos.',
@@ -183,7 +184,8 @@ export const dashboardCatalog = defineCatalog({
     paymentsTitle: 'Payments',
     paymentsEmpty: 'No payments recorded.',
     colectaTitle: 'Group collection',
-    colectaBody: 'No online checkout: the share is collected among the guests, outside the site.',
+    colectaBody:
+      'Each guest pays their share directly to the organizer, through the methods you share with your group. Somos Panas charges no fee.',
     paymentGuestFallback: 'Guest',
     activityAria: 'Verified payment activity',
     activityTitle: 'Payment activity',

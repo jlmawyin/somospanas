@@ -34,6 +34,9 @@ type LocaleKey = 'es' | 'en';
 export const DEFAULT_AVATAR_PREVIEW_URL =
   'https://syntheticdatastorageprod-cdn-hpgkdta8a7eehggt.z02.azurefd.net/data/89c53581-368e-461f-8517-53d54179c638/df58628e-cdc0-4e64-b8c2-b1b0410c2587/0e943b3c-81a4-4a81-9005-08a7c51f2d72/9pBBKYn2wXaMCVuySi6hdKLwelPEfFiSaXuTUIHFaD3HIEjUA.jpg';
 
+/** NAP-U13: a los 8 s sin video, la espera avisa que la guía se prepara. */
+export const AVATAR_LONG_WAIT_MS = 8_000;
+
 export interface NapsterAvatarProps {
   /** Slug del evento abierto; el servidor valida y decide `guest`. */
   eventSlug?: string;
@@ -81,6 +84,11 @@ export interface NapsterAvatarProps {
    * foto y globo. Sin saludo, la tarjeta conserva sus textos de portada.
    */
   idleGreeting?: string;
+  /**
+   * NAP-U13: la creación en línea está abierta; la espera larga suma la
+   * invitación a ir llenando. Sin dato se detecta el panel en el DOM.
+   */
+  inlineCreateOpen?: boolean;
 }
 
 /** Sección del DOM → etiqueta de contexto en el idioma de la página. */
@@ -115,6 +123,7 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   onSessionApi,
   restartToken = 0,
   idleGreeting,
+  inlineCreateOpen,
 }) => {
   const { locale } = useI18n();
   const texts = useMessages(avatarCatalog);
@@ -127,6 +136,10 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   // El estado `live` llega con el aviso del SDK, a veces antes del primer
   // cuadro; la foto se queda hasta que la cara se ve de verdad.
   const [videoPlaying, setVideoPlaying] = useState(false);
+  // NAP-U13: a los 8 s sin video, la espera avisa que la guía se prepara.
+  const [longWait, setLongWait] = useState(false);
+  // NAP-U13: sin prop, la creación abierta se detecta por su panel en el DOM.
+  const [createPanelDetected, setCreatePanelDetected] = useState(false);
   // NAP-U11: un solo diagnóstico por tarjeta, compartido por el router (cada
   // tool), la sesión (estados y errores) y el reporte manual.
   const diagRef = useRef<AvatarDiagnostics | null>(null);
@@ -178,7 +191,12 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   const guestGreeting = eventTitle && !degradedToPublic ? eventTitle : null;
   // NAP-U11: mientras conecta, la foto con el nombre de la guía.
   const connectingName = firstName ?? guideName ?? null;
-  const connectingLabel = connectingName ? texts.connectingWith(connectingName) : texts.connecting;
+  const baseConnectingLabel = connectingName ? texts.connectingWith(connectingName) : texts.connecting;
+  // NAP-U13: espera larga con el tope de 40 s y, si se crea, la invitación a ir llenando.
+  const createOpen = inlineCreateOpen ?? createPanelDetected;
+  const preparingBase = connectingName ? texts.preparingWith(connectingName) : texts.preparing;
+  const preparingLabel = createOpen ? `${preparingBase} ${texts.preparingMeanwhile}` : preparingBase;
+  const connectingLabel = longWait ? preparingLabel : baseConnectingLabel;
   // NAP-U11: el reporte manual solo se envía con este clic.
   const sendReport = async (): Promise<void> => {
     if (reportState.status === 'sending') return;
@@ -219,6 +237,43 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   useEffect(() => {
     setVideoPlaying(false);
   }, [restartToken]);
+  // NAP-U13: a los 8 s del clic sin video, la espera avisa el tope de 40 s.
+  useEffect(() => {
+    const waiting =
+      !videoFailed && (status === 'connecting' || (status === 'live' && !(videoPlaying || videoReady)));
+    if (!waiting) {
+      setLongWait(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setLongWait(true), AVATAR_LONG_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [status, videoPlaying, videoReady, videoFailed, restartToken]);
+  // NAP-U13: sin prop, el panel de entrevista en el DOM abre el «mientras tanto».
+  useEffect(() => {
+    if (inlineCreateOpen !== undefined) return;
+    const check = (): void => {
+      try {
+        setCreatePanelDetected(!!document.querySelector('[data-testid="interview-panel"]'));
+      } catch {
+        // Sin DOM legible no hay «mientras tanto».
+      }
+    };
+    check();
+    if (typeof MutationObserver !== 'function') return;
+    const observer = new MutationObserver(check);
+    try {
+      observer.observe(document.body, { childList: true, subtree: true });
+    } catch {
+      return;
+    }
+    return () => {
+      try {
+        observer.disconnect();
+      } catch {
+        // La limpieza nunca rompe la tarjeta.
+      }
+    };
+  }, [inlineCreateOpen]);
 
   // NAP-U12: marca el primer cuadro real del video del SDK (`playing`, que
   // no burbujea pero sí se captura, o `videoWidth > 0` por si el evento ya
@@ -559,7 +614,7 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
             src={sessionPhoto ?? previewUrl ?? DEFAULT_AVATAR_PREVIEW_URL}
             alt={texts.previewAlt}
             data-testid="napster-avatar-preview"
-            className="napster-preview"
+            className={showConnecting ? 'napster-preview napster-preview-waiting' : 'napster-preview'}
           />
         ) : null}
       </div>

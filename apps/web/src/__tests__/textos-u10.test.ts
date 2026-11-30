@@ -15,18 +15,18 @@ const DINERO = '$25,00';
 describe('textos sin panas genérico (NAP-U10)', () => {
   it('entrevista: colecta entre amigos, grupos y cuota a juntar', () => {
     expect(interviewCatalog.es.quotaNote).toBe(
-      'Colecta entre amigos: la cuota se recoge fuera del sitio, sin cobro en línea.',
+      'Cada invitado paga su cuota directo al organizador, por los medios que el organizador comparte con su grupo. Somos Panas no cobra comisión.',
     );
     expect(interviewCatalog.es.finalLead).toBe(
       'Esta es tu invitación con su dirección propia. Compártela con tus grupos.',
     );
     expect(interviewCatalog.es.finalQuotaLine(DINERO)).toBe(
-      `Cuota de ${DINERO} por persona, a juntar fuera del sitio`,
+      `Cuota de ${DINERO} por persona, directo al organizador`,
     );
     expect(interviewCatalog.en.finalLead).toBe(
       'This is your invitation with its own address. Share it with your groups.',
     );
-    expect(interviewCatalog.en.finalQuotaLine(DINERO)).toBe(`${DINERO} per person, to pool outside the site`);
+    expect(interviewCatalog.en.finalQuotaLine(DINERO)).toBe(`${DINERO} per person, paid directly to the organizer`);
   });
 
   it('invitación: se arregla en grupo, entre todos y bienvenida', () => {
@@ -34,14 +34,14 @@ describe('textos sin panas genérico (NAP-U10)', () => {
       `Cuota por persona: ${DINERO}, se arregla en grupo`,
     );
     expect(inviteCatalog.es.collectaSub).toBe(
-      'Únete con tu nombre y confirma si vienes. La colecta se arregla entre todos, fuera del sitio.',
+      'Únete con tu nombre y confirma si vienes. Cada invitado paga su cuota directo al organizador.',
     );
     expect(inviteCatalog.es.attendanceConfirmed).toBe('Asistencia confirmada. ¡Te esperamos!');
     expect(inviteCatalog.en.collectaQuotaBadge(DINERO)).toBe(
       `Share per person: ${DINERO}, settled as a group`,
     );
     expect(inviteCatalog.en.collectaSub).toBe(
-      'Join with your name and confirm whether you are coming. The collection is settled together, outside the site.',
+      'Join with your name and confirm whether you are coming. Each guest pays their share directly to the organizer.',
     );
     expect(inviteCatalog.en.attendanceConfirmed).toBe('Attendance confirmed. See you there!');
   });
@@ -49,7 +49,7 @@ describe('textos sin panas genérico (NAP-U10)', () => {
   it('panel y QR: colecta del grupo e invitación fácil de escanear', () => {
     expect(dashboardCatalog.es.colectaTitle).toBe('Colecta del grupo');
     expect(dashboardCatalog.es.colectaBody).toBe(
-      'Sin cobro en línea: la cuota se recoge entre los invitados, fuera del sitio.',
+      'Cada invitado paga su cuota directo al organizador, por los medios que compartes con tu grupo. Somos Panas no cobra comisión.',
     );
     expect(dashboardCatalog.en.colectaTitle).toBe('Group collection');
     expect(shareCatalog.es.guestQrBody).toBe('Fácil de escanear: llegan directo a tu invitación.');
@@ -97,7 +97,8 @@ describe('textos sin panas genérico (NAP-U10)', () => {
     ];
     expect(new Set(en).size).toBe(en.length);
     for (const frase of [...es, ...en]) {
-      expect(frase).not.toMatch(/pana/i);
+      // NAP-U13: la marca «Somos Panas» sí vale en la cuota en positivo.
+      expect(frase.replace(/somos panas/gi, '')).not.toMatch(/pana/i);
     }
   });
 });

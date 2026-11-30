@@ -22,8 +22,9 @@ import {
   consumeAvatarSuggestion,
   type AvatarSuggestDetail,
 } from '../components/avatar/avatar-suggest';
-import { NapsterAvatar } from '../components/avatar/NapsterAvatar';
+import { DEFAULT_AVATAR_PREVIEW_URL, NapsterAvatar } from '../components/avatar/NapsterAvatar';
 import { pickDefaultGuideAvatar } from '../components/avatar/defaultGuide';
+import { preloadAvatarAssets, scheduleAvatarPreload } from '../components/avatar/avatar-preload';
 import { AvatarPicker } from '../components/avatar/AvatarPicker';
 import { CreateInterviewPanel } from '../components/interview/CreateInterviewPanel';
 import type { NapsterSessionStatus } from '../components/avatar/useNapsterSession';
@@ -80,6 +81,16 @@ export const CreateInterviewView: React.FC<CreateInterviewViewProps> = ({
       alive = false;
     };
   }, []);
+
+  // NAP-U13: precarga sin sesión cuando el navegador está libre.
+  const selectedPhotoRef = useRef<string | null>(null);
+  selectedPhotoRef.current = selected?.previewUrl ?? null;
+  useEffect(() => {
+    scheduleAvatarPreload(() => selectedPhotoRef.current ?? DEFAULT_AVATAR_PREVIEW_URL);
+  }, []);
+  useEffect(() => {
+    if (selected?.previewUrl) preloadAvatarAssets(selected.previewUrl);
+  }, [selected]);
 
   // NAP-U5: `suggest_avatars{tag}` resalta las de ese tag; la persona elige.
   useEffect(() => {

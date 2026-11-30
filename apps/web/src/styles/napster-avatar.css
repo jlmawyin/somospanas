@@ -147,6 +147,23 @@
   pointer-events: none;
 }
 
+/* NAP-U13: espera viva mientras no hay video; respiración leve del anillo. */
+.napster-preview-waiting {
+  animation: napster-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes napster-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(1.025);
+    filter: brightness(1.06);
+  }
+}
+
 /* NAP-U12b: nota discreta cuando el video falló y la sesión sigue con voz. */
 .napster-voice-note {
   font-size: 0.875rem;
@@ -436,6 +453,9 @@
     outline-style: dashed;
   }
   .napster-spinner {
+    animation: none;
+  }
+  .napster-preview-waiting {
     animation: none;
   }
 }
