@@ -94,6 +94,8 @@ export const SERVER_ERROR_EN: Readonly<Record<string, string>> = {
   'Tu pago dejo de ser valido mientras se creaba; pide una cotizacion nueva':
     'Your payment stopped being valid while it was being created. Request a new quote.',
   'Confirma tu asistencia antes de cotizar o pagar': 'Confirm your RSVP before requesting a quote or paying.',
+  'Confirma tu asistencia antes de avisar que pagaste':
+    'Confirm your attendance before saying you paid.',
   'PayPal no confirmo la creacion; vuelve a intentar el mismo pago':
     'PayPal did not confirm the creation. Try the same payment again.',
   'PayPal rechazo la creacion de la orden': 'PayPal rejected creating the order.',
