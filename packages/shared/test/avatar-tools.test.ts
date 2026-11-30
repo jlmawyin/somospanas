@@ -61,7 +61,9 @@ describe('AVATAR_TOOLS (NAP-F2)', () => {
       'location',
       'headcount',
       'perPersonCents',
+      'paymentMethods',
       'visibility',
+      'guestList',
     ]);
     // NAP-U8: cada paso manda solo su campo; nada es obligatorio.
     expect(AVATAR_TOOLS.fill_event_draft.parameters.required).toEqual([]);
@@ -109,6 +111,27 @@ describe('AVATAR_TOOLS (NAP-F2)', () => {
   it('NAP-U8: show_on_screen acepta recovery-email para resaltar la tarjeta de correo', () => {
     const target = AVATAR_TOOLS.show_on_screen.parameters.properties.target as { enum: string[] };
     expect(target.enum).toContain('recovery-email');
+  });
+
+  it('NAP-13: fill_event_draft acepta los medios de pago y la lista participativa', () => {
+    const props = AVATAR_TOOLS.fill_event_draft.parameters.properties as Record<string, unknown>;
+    expect(props.paymentMethods).toMatchObject({ type: 'string', maxLength: 500 });
+    expect(props.guestList).toMatchObject({ type: 'string', enum: ['private', 'participants'] });
+    const validate = ajv.compile({
+      type: 'object',
+      properties: AVATAR_TOOLS.fill_event_draft.parameters.properties,
+      required: [],
+      additionalProperties: false,
+    });
+    expect(validate({ paymentMethods: 'Transferencia o efectivo', step: 'paymentMethods' })).toBe(true);
+    expect(validate({ guestList: 'participants', step: 'guestList' })).toBe(true);
+    expect(validate({ guestList: 'public', step: 'guestList' })).toBe(false);
+    expect(validate({ paymentMethods: 'x'.repeat(501) })).toBe(false);
+  });
+
+  it('NAP-13: show_on_screen incluye los destinos de pago directo de la invitación', () => {
+    const target = AVATAR_TOOLS.show_on_screen.parameters.properties.target as { enum: string[] };
+    for (const id of ['payment-methods', 'paid-button', 'guest-list']) expect(target.enum).toContain(id);
   });
 });
 

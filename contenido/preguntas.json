@@ -7,8 +7,8 @@
         "en": "What is Somos Panas?"
       },
       "respuesta": {
-        "es": "Es un sitio para organizar reuniones entre amigos conversando con la guía, que arma la invitación con fecha, lugar, cupo y cuota. Cada reunión tiene su dirección propia y un QR para compartir; los invitados confirman en un clic y la cuota se junta entre todos, fuera del sitio, sin cobro en línea.",
-        "en": "It is a site for organizing meetups among friends by talking with the guide, who builds the invitation with the date, place, capacity, and share. Every meetup has its own address and a QR code to share; guests confirm in one click, and everyone pools the share outside the site, with no online checkout."
+        "es": "Es un sitio para organizar reuniones entre amigos conversando con la guía, que arma la invitación con fecha, lugar, cupo y cuota. Cada reunión tiene su dirección propia y un QR para compartir; los invitados confirman en un clic. Cada invitado paga su cuota directo al organizador, por los medios que el organizador escribe en la invitación (transferencia, billetera digital o efectivo). Somos Panas no toca el dinero ni cobra comisión; la invitación muestra esos medios y el invitado avisa con «Ya pagué».",
+        "en": "It is a site for organizing meetups among friends by talking with the guide, who builds the invitation with the date, place, capacity, and share. Every meetup has its own address and a QR code to share; guests confirm in one click. Each guest pays their share directly to the organizer, through the methods the organizer writes in the invitation (bank transfer, digital wallet or cash). Somos Panas never touches the money or charges a fee; the invitation shows those methods and the guest taps “I already paid”."
       }
     },
     {
@@ -183,8 +183,41 @@
         "en": "How is the share paid in a new meetup?"
       },
       "respuesta": {
-        "es": "La cuota es una colecta entre amigos y no hay PayPal ni cobro en línea en las reuniones nuevas. El invitado termina con «Confirmar asistencia»; el organizador coordina la colecta por fuera de la app.",
-        "en": "The share is a collection among friends and new meetups have no PayPal or online checkout. The guest finishes with “Confirm attendance”; the organizer coordinates the collection outside the app."
+        "es": "Cada invitado paga su cuota directo al organizador, por los medios que el organizador escribe en la invitación; la tarjeta «Cómo pagar» los muestra en texto plano. Somos Panas no toca el dinero ni cobra comisión. Después de pagar, el invitado pulsa «Ya pagué»; el organizador recibe un aviso por correo si dejó un contacto verificado y confirma el pago desde su panel. El grupo solo ve «pago confirmado», nunca el aviso.",
+        "en": "Each guest pays their share directly to the organizer, through the methods the organizer writes in the invitation; the “How to pay” card shows them as plain text. Somos Panas never touches the money or charges a fee. After paying, the guest taps “I already paid”; the organizer receives a notice email if they left a verified contact and confirms the payment from their dashboard. The group only sees “payment confirmed”, never the guest's notice."
+      }
+    },
+    {
+      "id": "medios-pago-invitacion",
+      "pregunta": {
+        "es": "¿Dónde veo cómo pagar mi cuota?",
+        "en": "Where do I see how to pay my share?"
+      },
+      "respuesta": {
+        "es": "En la invitación, después de confirmar tu asistencia, la tarjeta «Cómo pagar» muestra en texto plano los medios que el organizador escribió. La guía la resalta en pantalla y no lee números de cuenta en voz alta. Cuando hayas pagado, pulsa «Ya pagué»: es un aviso para el organizador, no un pago verificado.",
+        "en": "In the invitation, after you confirm your attendance, the “How to pay” card shows the methods the organizer wrote as plain text. The guide highlights it on screen and never reads account numbers aloud. Once you have paid, tap “I already paid”: it is a notice for the organizer, not a verified payment."
+      }
+    },
+    {
+      "id": "lista-participativa",
+      "pregunta": {
+        "es": "¿Quién ve la lista de invitados?",
+        "en": "Who can see the guest list?"
+      },
+      "respuesta": {
+        "es": "Depende de la reunión. En una reservada solo la ve el organizador. En una participativa, los integrantes que ya se unieron ven quiénes van y quién tiene el pago confirmado por el organizador; el grupo nunca ve el aviso «avisó que pagó», solo «pago confirmado». Antes de unirse, la persona ve un aviso de que su nombre será visible para el grupo.",
+        "en": "It depends on the meetup. In a private one only the organizer sees it. In a participatory one, members who already joined see who is coming and whose payment the organizer confirmed; the group never sees the “said they paid” notice, only “payment confirmed”. Before joining, the person sees a notice that their name will be visible to the group."
+      }
+    },
+    {
+      "id": "aviso-pago-organizador",
+      "pregunta": {
+        "es": "¿Me avisan cuando alguien avisa que pagó?",
+        "en": "Will I be notified when someone says they paid?"
+      },
+      "respuesta": {
+        "es": "Sí, si la reunión tiene un contacto de recuperación verificado. El organizador recibe un correo corto cuando un invitado confirma su asistencia o avisa por primera vez que pagó; el correo no incluye la clave ni el enlace de administrador. Como máximo se envían 50 avisos por reunión en 24 horas. El aviso no confirma el pago: el organizador lo revisa y lo confirma desde su panel.",
+        "en": "Yes, if the meetup has a verified recovery contact. The organizer receives a short email when a guest confirms attendance or first says they paid; the email includes neither the administrator key nor the administrator link. At most 50 notices are sent per meetup in 24 hours. The notice does not confirm payment: the organizer reviews it and confirms it from their dashboard."
       }
     },
     {

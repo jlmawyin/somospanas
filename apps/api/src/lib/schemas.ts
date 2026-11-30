@@ -1,4 +1,11 @@
-import { DEMO_KINDS, ORGANIZER_NAME_MAX, TEMPLATE_THEMES, themeBelongs } from '@fiestapay/shared';
+import {
+  DEMO_KINDS,
+  GUEST_LIST_MODES,
+  ORGANIZER_NAME_MAX,
+  PAYMENT_METHODS_MAX,
+  TEMPLATE_THEMES,
+  themeBelongs,
+} from '@fiestapay/shared';
 import { z } from 'zod';
 import { badRequest } from '../errors.js';
 
@@ -74,6 +81,13 @@ export const eventInputSchema = z
       .regex(/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/, 'Direccion invalida')
       .optional(),
     fundingDeadlineAt: isoDate.nullable().optional(),
+    /** NAP-13: texto plano del organizador; vacío se guarda como null y máx. 500 caracteres. */
+    paymentMethods: trimmed(PAYMENT_METHODS_MAX)
+      .nullable()
+      .optional()
+      .transform((value) => (value === null || value === '' ? null : value)),
+    /** NAP-13: ausente al crear equivale a 'private'; al editar conserva lo guardado. */
+    guestList: z.enum(GUEST_LIST_MODES).optional(),
   })
   .refine((v) => v.theme === undefined || themeBelongs(v.template, v.theme), {
     message: 'Tema invalido para esta plantilla',

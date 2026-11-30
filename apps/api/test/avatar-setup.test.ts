@@ -655,6 +655,43 @@ describe('napster:setup --refresh-content (NAP-S5)', () => {
     expect(paginasArchivos.some((llamada) => llamada.search.includes('pageIndex=1'))).toBe(true);
   });
 
+  it('NAP-13: la función fill_event_draft incluye paymentMethods y guestList', async () => {
+    const { fetchImpl, llamadas } = napsterCompleto();
+    await runSetup({
+      argv: ARGS_BASE,
+      env: ENTORNO,
+      fetchImpl,
+      salida: () => undefined,
+      idsPath: await rutaIdsTemporal(),
+    });
+    const alta = llamadas.find(
+      (llamada) =>
+        llamada.method === 'POST' &&
+        llamada.path === '/public/functions' &&
+        (llamada.body as { data?: { name?: string } })?.data?.name === 'fill_event_draft',
+    );
+    expect(alta).toBeDefined();
+    const parametros = (alta!.body as {
+      data: { parameters: { properties: Record<string, unknown> } };
+    }).data.parameters;
+    expect(parametros.properties.paymentMethods).toMatchObject({ type: 'string', maxLength: 500 });
+    expect(parametros.properties.guestList).toMatchObject({
+      type: 'string',
+      enum: ['private', 'participants'],
+    });
+    expect((parametros.properties.step as { enum: string[] }).enum).toEqual([
+      'template',
+      'date',
+      'startTime',
+      'location',
+      'headcount',
+      'perPersonCents',
+      'paymentMethods',
+      'visibility',
+      'guestList',
+    ]);
+  });
+
   it('falla si un par cambia la respuesta, con conteo y ejemplo sin textos completos', async () => {
     const { fetchImpl } = napsterCompleto({ falloRespuesta: true });
     const error: unknown = await runSetup({

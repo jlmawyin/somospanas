@@ -60,6 +60,8 @@ export const avatarSessionResponseSchema = z
     avatar: avatarSessionAvatarSchema.optional(),
     /** Solo en modo texto: URL del socket ya resuelta por el servidor desde el token. */
     socketUrl: z.string().url().optional(),
+    /** NAP-S12: solo en video; la web lo envía como mensaje de sistema cuando la cara ya se ve. */
+    greeting: z.string().min(1).max(4000).optional(),
   })
   .strict();
 

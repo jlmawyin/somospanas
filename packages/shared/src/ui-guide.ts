@@ -56,12 +56,24 @@ export const UI_TARGETS = {
   quoteReview: { page: 'invite', label: 'quoteReview' },
   generatePayment: { page: 'invite', label: 'generatePayment' },
   openPayPal: { page: 'invite', label: 'openPayPal' },
+  /** NAP-13: tarjeta y controles de pago directo en la invitación nueva. */
+  'payment-methods': { page: 'invite', label: 'paymentMethods' },
+  'paid-button': { page: 'invite', label: 'paidButton' },
+  'guest-list': { page: 'invite', label: 'guestList' },
 } as const satisfies Record<string, UiTargetSpec>;
 
 export type UiTarget = keyof typeof UI_TARGETS;
 export const UI_TARGET_IDS = Object.keys(UI_TARGETS) as UiTarget[];
 
-export const INVITE_UI_TARGETS = ['quoteReview', 'generatePayment', 'openPayPal'] as const satisfies readonly UiTarget[];
+export const INVITE_UI_TARGETS = [
+  'quoteReview',
+  'generatePayment',
+  'openPayPal',
+  /** NAP-13: destinos de la invitación nueva con pago directo. */
+  'payment-methods',
+  'paid-button',
+  'guest-list',
+] as const satisfies readonly UiTarget[];
 
 /** Guided tour of the judges demo, in order. */
 export const DEMO_TOUR: readonly UiTarget[] = ['aiBuildParty', 'previewPanel', 'paymentDemo', 'paypalAiPanel'];

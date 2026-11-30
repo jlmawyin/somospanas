@@ -21,6 +21,8 @@ export interface AvatarCatalogEntry {
   voice: string;
   /** NAP-S3: hasta tres etiquetas cerradas para sugerirla. */
   tags: AvatarTag[];
+  /** NAP-13: etiquetas que devuelve Napster; opcional y vacío hoy. */
+  napsterTags?: string[];
   agentIdEs: string | null;
   agentIdEn: string | null;
   default: boolean;
@@ -34,6 +36,8 @@ export interface PublicAvatar {
   previewUrl: string;
   loopUrl: string | null;
   tags: AvatarTag[];
+  /** NAP-13: etiquetas de Napster, listas para recomendar la anfitriona. */
+  napsterTags: string[];
   default: boolean;
 }
 
@@ -76,6 +80,7 @@ export function publicAvatar(entrada: AvatarCatalogEntry): PublicAvatar {
     previewUrl: entrada.previewUrl,
     loopUrl: entrada.loopUrl ?? null,
     tags: [...entrada.tags],
+    napsterTags: [...(entrada.napsterTags ?? [])],
     default: entrada.default,
   };
 }

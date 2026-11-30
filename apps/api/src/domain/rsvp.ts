@@ -6,6 +6,8 @@ import { assertPrivateAccess, type EventPortalGate } from './access.js';
 import { assertSessionMayAct } from './moderation.js';
 import { audit } from './audit.js';
 import { assertAcceptingGuests } from './events.js';
+import { notifyOrganizer } from './guest-notify.js';
+import type { EmailAdapter } from '../email/types.js';
 import { decideFundingIfDue, fundingBlocksNewCharge, type FundingGate } from './funding.js';
 import { concealExpired } from './retention.js';
 import {
@@ -104,10 +106,14 @@ export async function setRsvp(
   change: RsvpChange,
   presentedKey: string | null = null,
   gate?: EventPortalGate,
+  email: EmailAdapter | null = null,
 ): Promise<RsvpResult> {
   const visible = await findEventBySlug(pool, slug, gate);
   if (!visible) throw notFound('Evento no encontrado');
   await concealExpired(pool, visible);
+  const avisoAsistencia: { current: { event: { id: string; title: string }; guest: GuestRow } | null } = {
+    current: null,
+  };
   const outcome = await withTransaction<FundingGate<RsvpResult>>(pool, async (client) => {
     const locked = await lockEvent(client, await eventIdBySlug(client, slug));
     const settled = await decideFundingIfDue(client, locked);
@@ -153,6 +159,10 @@ export async function setRsvp(
       [guest.id, change.status, change.companions],
     );
     const updated = rows[0]!;
+    // NAP-13: solo la transición a 'yes' avisa al organizador; repetir el mismo RSVP no envía.
+    if (change.status === 'yes' && guest.status !== 'yes') {
+      avisoAsistencia.current = { event: { id: event.id, title: event.title }, guest: updated };
+    }
 
     await client.query('UPDATE quotes SET invalidated_at = now() WHERE guest_id = $1 AND invalidated_at IS NULL', [
       guest.id,
@@ -172,6 +182,15 @@ export async function setRsvp(
     };
   });
   if ('blocked' in outcome) throw conflict(outcome.blocked);
+  if (avisoAsistencia.current) {
+    await notifyOrganizer(
+      pool,
+      email,
+      avisoAsistencia.current.event,
+      avisoAsistencia.current.guest,
+      'joined',
+    );
+  }
   return outcome;
 }
 

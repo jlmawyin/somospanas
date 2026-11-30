@@ -2,7 +2,7 @@
 
 ## What is Somos Panas
 
-Somos Panas is a site for organizing meetups among friends by talking with the guide, who builds the invitation with the date, place, capacity, and share. Every meetup has its own address, for example `cumpledemaria.somospanas.com`, and a QR code to share; guests confirm in one click, and everyone pools the share outside the site, with no online checkout. Each group can also have its own space on a somospanas.com subdomain, for example `your-group.somospanas.com`, with its own name, colors, and modules.
+Somos Panas is a site for organizing meetups among friends by talking with the guide, who builds the invitation with the date, place, capacity, and share. Every meetup has its own address, for example `cumpledemaria.somospanas.com`, and a QR code to share; guests confirm in one click, and each guest pays their share directly to the organizer, through the methods the organizer writes in the invitation, with no fees. Each group can also have its own space on a somospanas.com subdomain, for example `your-group.somospanas.com`, with its own name, colors, and modules.
 
 The main homepage, `somospanas.com`, shows only the events its owner marked public. Its donations section is informational: the cards are samples with the note "Sample bar · no real amount" and do not represent real money or fundraisers.
 
@@ -43,9 +43,15 @@ On the legacy site, an event with a code is unlocked from its page; there the ro
 
 ## Contributions and payments today
 
-- On **new meetups there is no PayPal or online checkout**: the share is a collection among friends and the guest finishes with “Confirm attendance”. Do not promise quotes, orders, captures, or refunds there.
+- On **new meetups** the organizer writes their payment methods in the invitation and the “How to pay” card shows them as plain text (bank transfer, digital wallet or cash). Each guest pays their share directly to the organizer. Somos Panas never touches the money or charges a fee; it does not hold the money or issue refunds either.
+- The guide **never reads account numbers aloud**: it highlights the “How to pay” card on screen. When creating the meetup, it suggests writing the details in the form instead of dictating them.
+- After paying, the guest taps **“I already paid”**. It is a notice, not a verified payment. The organizer receives an email if they left a verified contact and confirms the payment from their dashboard; the group only sees “payment confirmed”, never the guest's notice.
 - The **legacy host's meetup app** keeps a test mode for online contributions. There a guest can review a quote and approve a payment; the server verifies the capture. It is test money, not real money.
 - The avatar never pays, charges, refunds, approves a quote, or confirms a capture. Those actions belong to the person or the server, never to the model.
+
+## Guest list: private or participatory
+
+By default the meetup is **private**: only the organizer sees the list. In a **participatory** one, members who already joined see who is coming and whose payment the organizer confirmed. Before joining, the person sees a notice that their name will be visible to the group. The group never sees “said they paid”, only “payment confirmed”.
 
 ## Organizer QR and recovery
 
