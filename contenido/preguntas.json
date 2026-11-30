@@ -285,6 +285,17 @@
         "es": "Sí. Hay un agente en español y otro en inglés. La app elige el agente según el idioma de la página.",
         "en": "Yes. There is a Spanish agent and an English agent. The app chooses the agent based on the page language."
       }
+    },
+    {
+      "id": "reportar-problema",
+      "pregunta": {
+        "es": "¿Cómo aviso si algo falla?",
+        "en": "How do I report a problem?"
+      },
+      "respuesta": {
+        "es": "Si algo falla, usa el control «¿Algo falló? Enviar reporte» que aparece en la conversación. Incluye la conversación de esa sesión y los errores técnicos, se borra a los 14 días y lo envías tú: la avatar nunca lo envía por ti.",
+        "en": "If something fails, use the “Something failed? Send report” control shown in the conversation. It includes that session's conversation and technical errors, is deleted after 14 days, and you send it: the avatar never sends it for you."
+      }
     }
   ]
 }

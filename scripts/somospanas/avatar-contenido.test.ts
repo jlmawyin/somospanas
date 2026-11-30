@@ -38,6 +38,7 @@ describe('contenido de la avatar (NAP-S7)', () => {
   it('el saludo público presenta el sitio, las reuniones abiertas y termina en pregunta', () => {
     for (const lang of ['es', 'en'] as const) {
       const saludo = AVATAR[lang].initialSpeech.public as string;
+      expect(saludo).toMatch(lang === 'es' ? /presentación completa, sin acortarla/i : /complete introduction, without shortening it/i);
       expect(saludo).toMatch(lang === 'es' ? /organizar/i : /organize/i);
       expect(saludo).toMatch(lang === 'es' ? /invitaci[oó]n|enlace/i : /invitation|link/i);
       expect(saludo).toMatch(lang === 'es' ? /reuniones abiertas/i : /open meetups/i);
@@ -82,6 +83,49 @@ describe('contenido de la avatar (NAP-S7)', () => {
       expect(faq?.respuesta[lang]).toMatch(/QR/);
       expect(faq?.respuesta[lang]).toMatch(lang === 'es' ? /sin cobro en línea/i : /no online checkout/i);
     }
+  });
+
+  it('la regla pública llama a start_new_space y resalta el botón de crear', () => {
+    for (const lang of ['es', 'en'] as const) {
+      const texto = AVATAR[lang].instructions as string;
+      expect(texto).toContain('start_new_space');
+      expect(texto).toMatch(lang === 'es' ? /Crea tu reunión/ : /Create your meetup/);
+      expect(texto).toMatch(
+        lang === 'es'
+          ? /Nunca digas que crear no está disponible salvo que la tool devuelva error/
+          : /Never say creation is unavailable unless the tool returns an error/,
+      );
+    }
+  });
+
+  it('la regla de errores invita a enviar el reporte y nunca dice que se envió', () => {
+    for (const lang of ['es', 'en'] as const) {
+      const texto = AVATAR[lang].instructions as string;
+      expect(texto).toContain("'report-problem'");
+      expect(texto).toMatch(lang === 'es' ? /Enviar reporte/ : /Send report/);
+      expect(texto).toMatch(lang === 'es' ? /14 días/ : /14 days/);
+      expect(texto).toMatch(lang === 'es' ? /nunca digas que el reporte se envió/i : /never say the report was sent/i);
+    }
+  });
+
+  it('responde «¿Cómo aviso si algo falla?» con el control y los 14 días', () => {
+    const faq = PREGUNTAS.preguntas.find((item: { id: string }) => item.id === 'reportar-problema') as
+      | { pregunta: Record<string, string>; respuesta: Record<string, string> }
+      | undefined;
+    expect(faq?.pregunta.es).toBe('¿Cómo aviso si algo falla?');
+    expect(faq?.pregunta.en).toBe('How do I report a problem?');
+    for (const lang of ['es', 'en'] as const) {
+      expect(faq?.respuesta[lang]).toMatch(lang === 'es' ? /¿Algo falló\? Enviar reporte/ : /Something failed\? Send report/);
+      expect(faq?.respuesta[lang]).toMatch(lang === 'es' ? /14 días/ : /14 days/);
+      expect(faq?.respuesta[lang]).toMatch(lang === 'es' ? /conversación de esa sesión/ : /session's conversation/);
+    }
+  });
+
+  it('el conocimiento explica cómo reportar un fallo y los 14 días', () => {
+    const fuenteEs = readFileSync(join(CONTENIDO, 'conocimiento', 'somospanas.es.md'), 'utf8');
+    const fuenteEn = readFileSync(join(CONTENIDO, 'conocimiento', 'somospanas.en.md'), 'utf8');
+    expect(fuenteEs).toMatch(/## Si algo falla[\s\S]*¿Algo falló\? Enviar reporte[\s\S]*14 días/);
+    expect(fuenteEn).toMatch(/## If something fails[\s\S]*Something failed\? Send report[\s\S]*14 days/);
   });
 
   it('abre el conocimiento con un apartado «Qué es Somos Panas»', () => {

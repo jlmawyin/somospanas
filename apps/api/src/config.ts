@@ -34,6 +34,12 @@ export interface NapsterConfig {
   agentIdEn: string;
 }
 
+/** NAP-S10: reportes de la avatar; `AVATAR_REPORTS=off` desactiva la ruta con 404. */
+export interface AvatarReportsConfig {
+  enabled: boolean;
+  retentionDays: number;
+}
+
 export interface EmailConfig {  /** cPanel outgoing hostname from SMTP_HOST. Never a default invented here. */
   host: string;
   port: 465 | 587;
@@ -70,6 +76,8 @@ export interface Config {
   paypal: PayPalConfig | null;
   /** Napster avatar; null when disabled or missing the API key. */
   napster: NapsterConfig | null;
+  /** NAP-S10: reportes de la conversación; activos salvo AVATAR_REPORTS=off. */
+  avatarReports: AvatarReportsConfig;
   email: EmailConfig | null;
   /** Opt-in public disclosure for the dedicated PayPal Personal sandbox buyer only. */
   demoBuyer?: DemoBuyerConfig | null;
@@ -174,6 +182,15 @@ function readNapster(env: NodeJS.ProcessEnv): NapsterConfig | null {
   };
 }
 
+/** NAP-S10: reportes activos por defecto; AVATAR_REPORTS=off los apaga y los días se acotan. */
+function readAvatarReports(env: NodeJS.ProcessEnv): AvatarReportsConfig {
+  const disabled = (env.AVATAR_REPORTS ?? '').trim().toLowerCase() === 'off';
+  return {
+    enabled: !disabled,
+    retentionDays: Math.min(365, num(env.AVATAR_REPORTS_DAYS, 14)),
+  };
+}
+
 function readEmail(env: NodeJS.ProcessEnv, publicOrigin: string | null): { config: EmailConfig | null; reason: string | null } {
   const hostRaw = str(env.SMTP_HOST);
   const portRaw = (env.SMTP_PORT ?? '').trim();
@@ -266,6 +283,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     paypal: paypal.config,
     paypalDisabledReason: paypal.reason,
     napster,
+    avatarReports: readAvatarReports(env),
     email: email.config,
     emailDisabledReason: email.reason,
     demoBuyer: readDemoBuyer(env),

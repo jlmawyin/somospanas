@@ -29,6 +29,8 @@ import { registerSiteRoutes } from './routes/sites.js';
 import { registerRecoveryRoutes } from './routes/recovery.js';
 import { registerModerationRoutes } from './routes/moderation.js';
 import { registerAvatarSessionRoutes } from './routes/avatar-session.js';
+import { registerAvatarReportsRoutes } from './routes/avatar-reports.js';
+import type { AvatarReportLimits } from './napster/reports.js';
 import { registerAvatarsRoutes } from './routes/avatars.js';
 import { registerEventAvatarMediaRoute, registerEventAvatarRoutes } from './routes/event-avatar.js';
 import { registerPortalRoutes } from './routes/portal.js';
@@ -52,6 +54,8 @@ export interface BuildAppOptions {
   logger?: boolean;
   /** Test-only destination for the structured log, so a failure can be asserted verbatim. */
   logStream?: { write: (message: string) => void };
+  /** Test-only override for the avatar report storage caps; runtime uses reports.ts constants. */
+  avatarReportLimits?: AvatarReportLimits;
 }
 
 const WEBHOOK_PATH = '/api/paypal/webhook';
@@ -84,6 +88,8 @@ async function isRequestRoutable(
   if (host.kind === 'site') {
     // NAP-F2: la sesión de avatar también se pide desde el subdominio del sitio (creador).
     if (pathOnly === '/api/avatar-session' || pathOnly === '/api/avatar-session/end') return true;
+    // NAP-S10: el reporte se puede enviar también desde el subdominio de un sitio.
+    if (pathOnly === '/api/avatar-reports') return true;
     if (pathOnly === '/api/avatars') return getOrHead;
     if (pathOnly === '/api/sites/handoff') return true;
     return pathOnly === '/api/site' || pathOnly.startsWith('/api/site/');
@@ -92,6 +98,8 @@ async function isRequestRoutable(
   if (host.kind === 'event') {
     if (pathOnly === '/api/capabilities' || pathOnly === '/api/avatars') return getOrHead;
     if (pathOnly === '/api/avatar-session' || pathOnly === '/api/avatar-session/end') return true;
+    // NAP-S10: la invitación también ofrece enviar el reporte de la conversación.
+    if (pathOnly === '/api/avatar-reports') return true;
     if (pathOnly === '/api/recovery/request' || pathOnly === '/api/recovery/consume') return true;
     if (pathOnly.startsWith('/api/orders/')) return true;
     const ownEvent = /^\/api\/events\/([^/]+)(?:\/|$)/.exec(pathOnly);
@@ -296,6 +304,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     config,
     paypal,
     email,
+    avatarReportLimits: options.avatarReportLimits,
   };
   await app.register(
     async (api) => {
@@ -307,6 +316,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       await registerPaymentRoutes(api, deps);
       await registerModerationRoutes(api, deps);
       await registerAvatarSessionRoutes(api, deps);
+      await registerAvatarReportsRoutes(api, deps);
       await registerAvatarsRoutes(api, deps);
       await registerEventAvatarRoutes(api, deps);
       await registerPortalRoutes(api, deps);
