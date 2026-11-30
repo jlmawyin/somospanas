@@ -4,7 +4,7 @@
  * sube en cada despliegue. La fecha de compilación llega por define de Vite.
  */
 
-export const APP_VERSION = '1.12';
+export const APP_VERSION = '1.13';
 
 /** Fecha fija de pruebas y de compilaciones sin define (hora de Ecuador). */
 export const FALLBACK_BUILD_DATE = '2026-11-30T12:00:00.000Z';
