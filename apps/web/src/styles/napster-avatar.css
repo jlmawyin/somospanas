@@ -130,6 +130,12 @@
   position: relative;
 }
 
+/* NAP-U12: la foto tapa la espera propia del SDK (burbuja y fondos con
+ * z-index 1..20 en el mismo contexto) hasta el primer cuadro real. El permiso
+ * de micrófono (9999) y los controles (99) del SDK siguen por encima.
+ * NAP-U12b: es solo respaldo visual (el widget ya muestra la cara con
+ * `agent.photoUrl`); nunca intercepta clics ni cubre los controles ni las
+ * pantallas de permiso del SDK. */
 .napster-preview {
   position: absolute;
   inset: 0;
@@ -137,6 +143,15 @@
   height: 100%;
   object-fit: cover;
   border-radius: var(--sp-radius-md);
+  z-index: 30;
+  pointer-events: none;
+}
+
+/* NAP-U12b: nota discreta cuando el video falló y la sesión sigue con voz. */
+.napster-voice-note {
+  font-size: 0.875rem;
+  color: var(--sp-color-ink-muted);
+  margin: var(--sp-space-xs) 0 0;
 }
 
 /* NAP-U1: botón del micrófono con su estado y ayuda corta. */

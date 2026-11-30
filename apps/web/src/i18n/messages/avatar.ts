@@ -95,6 +95,12 @@ export const avatarCatalog = defineCatalog({
     reportCancel: 'Cancelar',
     reportSent: (ref: string) => `Reporte enviado. Código: ${ref}`,
     reportFailed: 'No se pudo enviar; intenta de nuevo',
+    // NAP-U12: aviso de sistema cuando la creación en línea se abre en la
+    // portada; la guía empieza por el tipo y usa fill_event_draft.
+    createInlineNotice:
+      'La persona eligió crear su reunión; la entrevista está abierta en pantalla. Empieza por el tipo de reunión y usa fill_event_draft; si ya dio varios datos, llénalos juntos.',
+    // NAP-U12b: el video falló pero la sesión sigue con audio.
+    voiceOnly: 'Solo voz por ahora',
   },
   en: {
     // NAP-U1: igual que en español, sin «pana» como nombre.
@@ -182,5 +188,11 @@ export const avatarCatalog = defineCatalog({
     reportCancel: 'Cancel',
     reportSent: (ref: string) => `Report sent. Code: ${ref}`,
     reportFailed: 'Could not send; try again',
+    // NAP-U12: system notice when the inline creation opens on the landing;
+    // the guide starts with the type and uses fill_event_draft.
+    createInlineNotice:
+      'The person chose to create their gathering; the interview is open on screen. Start with the gathering type and use fill_event_draft; if they already gave several details, fill them together.',
+    // NAP-U12b: video failed but the session goes on with audio.
+    voiceOnly: 'Voice only for now',
   },
 });

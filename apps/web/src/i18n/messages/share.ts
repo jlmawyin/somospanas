@@ -18,6 +18,10 @@ export const shareCatalog = defineCatalog({
     copyLink: 'Copiar enlace',
     copied: 'Enlace copiado',
     shareTitle: 'Comparte tu invitación',
+    // NAP-U12b: enlace visible bajo el QR de invitados y copia del admin.
+    copy: 'Copiar',
+    copiedShort: 'Copiado',
+    copyAdminLink: 'Copiar enlace de administrador',
   },
   en: {
     guestQrTitle: 'Guest QR',
@@ -31,5 +35,9 @@ export const shareCatalog = defineCatalog({
     copyLink: 'Copy link',
     copied: 'Link copied',
     shareTitle: 'Share your invitation',
+    // NAP-U12b: visible link under the guest QR and admin copy.
+    copy: 'Copy',
+    copiedShort: 'Copied',
+    copyAdminLink: 'Copy organizer link',
   },
 });

@@ -16,6 +16,7 @@ type ServerEvent = Parameters<NonNullable<NapsterCompanionApiConfig['onData']>>[
 import { I18nProvider } from '../i18n/I18nContext';
 import { api, type AvatarCatalogItem } from '../api/client';
 import { NapsterAvatar } from '../components/avatar/NapsterAvatar';
+import { PORTAL_CREATE_OPEN_EVENT } from '../components/avatar/portal-create';
 import { createAvatarToolRouter } from '../components/avatar/toolRouter';
 import {
   AVATAR_DIAGNOSTIC_MAX_SENDS,
@@ -89,15 +90,22 @@ describe('crear desde la portada (NAP-U11 pieza 1)', () => {
     return createAvatarToolRouter({ visitor: 'public', navigate });
   }
 
-  it('start_new_space sin compositor resalta el dorado y devuelve ok', async () => {
-    document.body.innerHTML = '<button type="button" data-testid="portal-hero-create">Crea tu reunión</button>';
-    const output = await router().route({ call_id: 'u11-1', name: 'start_new_space', arguments: {} });
-    expect(output).toEqual({ ok: true });
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
-    expect(document.querySelector('[data-testid="portal-hero-create"]')?.className).toContain(
-      'napster-guide-flash',
-    );
-    expect(navigate).not.toHaveBeenCalled();
+  it('start_new_space en la portada abre la creación en línea y devuelve ok (NAP-U12)', async () => {
+    document.body.innerHTML =
+      '<div data-testid="portal-landing"><button type="button" data-testid="portal-hero-create">Crea tu reunión</button></div>';
+    const seen: string[] = [];
+    const onOpen = (): void => {
+      seen.push('open');
+    };
+    document.addEventListener(PORTAL_CREATE_OPEN_EVENT, onOpen);
+    try {
+      const output = await router().route({ call_id: 'u11-1', name: 'start_new_space', arguments: {} });
+      expect(output).toEqual({ ok: true });
+      expect(seen).toEqual(['open']);
+      expect(navigate).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener(PORTAL_CREATE_OPEN_EVENT, onOpen);
+    }
   });
 
   it('start_new_space fuera de la raíz sigue no disponible', async () => {
