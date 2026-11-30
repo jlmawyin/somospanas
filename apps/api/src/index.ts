@@ -4,6 +4,7 @@ import { migrate } from './db/migrate.js';
 import { createPool } from './db/pool.js';
 import { startFundingLoop } from './domain/funding-refunds.js';
 import { startRetentionLoop } from './domain/retention.js';
+import { createNapsterClient } from './napster/client.js';
 import { PayPalSandboxClient } from './paypal/client.js';
 
 const config = loadConfig();
@@ -27,7 +28,18 @@ if (process.env.MIGRATE_ON_BOOT !== '0') {
 }
 
 const app = await buildApp({ pool, config });
-const stopRetention = startRetentionLoop(pool, (err) => app.log.error({ err }, 'retencion'));
+const napster = config.napster;
+// NAP-S15: el barrido de 72 h limpia en Napster los avatares con foto.
+const napsterClient =
+  napster?.enabled && napster.apiKey
+    ? createNapsterClient({ apiKey: napster.apiKey, baseUrl: napster.baseUrl })
+    : null;
+const stopRetention = startRetentionLoop(
+  pool,
+  (err) => app.log.error({ err }, 'retencion'),
+  15 * 60 * 1000,
+  napsterClient,
+);
 const fundingPaypal = config.paypal ? new PayPalSandboxClient(config.paypal) : null;
 const stopFunding = startFundingLoop(pool, fundingPaypal, (err) => app.log.error({ err }, 'financiamiento'), {
   timeoutMs: config.paypal?.timeoutMs ?? 12_000,

@@ -12,6 +12,9 @@ export interface EventMeta {
 
 const BASE_TITLE = 'Somos Panas';
 const BASE_DESCRIPTION = 'Somos Panas: un espacio para cada grupo de panas, con una dirección propia por reunión.';
+const PRIVACY_TITLE = 'Política de privacidad · Somos Panas';
+const PRIVACY_DESCRIPTION =
+  'Cómo Somos Panas trata los datos personales de organizadores e invitados, cuánto tiempo los guarda y cómo ejercer tus derechos.';
 
 export function escapeHtml(value: string): string {
   return value
@@ -34,10 +37,20 @@ function originOf(host: HostClassification): string {
  * Inyecta title/description/OG en el index de la SPA.
  * Un evento con código de acceso no aporta datos: se publica el texto general.
  */
-export function renderIndexWithMeta(html: string, host: HostClassification, event: EventMeta | null): string {
+export function renderIndexWithMeta(
+  html: string,
+  host: HostClassification,
+  event: EventMeta | null,
+  path = '/',
+): string {
+  const isPrivacy = path === '/privacidad' || path === '/privacy';
   const visible = host.kind === 'event' && event && !event.access_code_hash ? event : null;
-  const title = visible ? `${visible.title} · ${BASE_TITLE}` : BASE_TITLE;
-  const description = visible ? visible.description.slice(0, 300) : BASE_DESCRIPTION;
+  const title = isPrivacy ? PRIVACY_TITLE : visible ? `${visible.title} · ${BASE_TITLE}` : BASE_TITLE;
+  const description = isPrivacy
+    ? PRIVACY_DESCRIPTION
+    : visible
+      ? visible.description.slice(0, 300)
+      : BASE_DESCRIPTION;
   const origin = originOf(host);
   const url = `${origin}/`;
   const meta = [
