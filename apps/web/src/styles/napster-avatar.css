@@ -467,6 +467,217 @@
   .napster-preview-waiting {
     animation: none;
   }
+  /* NAP-U16: la mini entra sin fundido. */
+  .napster-card.napster-docked {
+    animation: none;
+  }
+}
+
+/* Mini guía acoplada (NAP-U16): el MISMO nodo, fijo por CSS. En celular es
+ * una tira superior de 110–130 px; en pantallas anchas, una esquina de
+ * 240 px. Muestra la cara, la última línea y micro/terminar/volver. */
+.napster-dock-back {
+  display: none;
+}
+
+.napster-mini-face {
+  display: none;
+}
+
+.napster-card.napster-docked {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  margin: 0;
+  max-width: none;
+  min-height: 110px;
+  max-height: 130px;
+  overflow: hidden;
+  border-radius: 0;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  animation: napster-dock-in 0.18s ease-out;
+}
+
+@keyframes napster-dock-in {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* En la mini sobran título, espera, reporte, sello y formularios. */
+.napster-docked h2,
+.napster-docked .napster-consent,
+.napster-docked .napster-connecting,
+.napster-docked .napster-voice-note,
+.napster-docked .napster-mic-help,
+.napster-docked .napster-report,
+.napster-docked .napster-powered,
+.napster-docked .napster-captions h3,
+.napster-docked .napster-chat-form {
+  display: none;
+}
+
+.napster-docked .napster-video-wrap {
+  flex: 0 0 88px;
+  width: 88px;
+  height: 88px;
+  order: 1;
+}
+
+.napster-docked .napster-video {
+  min-height: 0;
+  height: 100%;
+}
+
+.napster-docked .napster-mini-face {
+  display: block;
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 50%;
+  order: 1;
+}
+
+.napster-docked .napster-captions,
+.napster-docked .napster-chat-list {
+  order: 2;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  border: none;
+  padding: 0;
+}
+
+.napster-docked .napster-captions ol,
+.napster-docked .napster-chat-list {
+  min-height: 0;
+  max-height: 4.5rem;
+  overflow: hidden;
+}
+
+.napster-docked .napster-captions li,
+.napster-docked .napster-chat-list li {
+  display: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.875rem;
+  border: none;
+  padding: 0;
+}
+
+.napster-docked .napster-captions li:last-child,
+.napster-docked .napster-chat-list li:last-child {
+  display: block;
+}
+
+.napster-docked .napster-mic {
+  order: 3;
+  margin: 0;
+}
+
+.napster-docked .napster-actions {
+  order: 4;
+  margin: 0;
+}
+
+.napster-docked .napster-mic .napster-btn,
+.napster-docked .napster-actions .napster-btn,
+.napster-docked .napster-dock-back {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.napster-docked .napster-dock-back {
+  display: inline-flex;
+  order: 5;
+  flex: 0 0 auto;
+}
+
+@media (min-width: 768px) {
+  .napster-card.napster-docked {
+    top: 12px;
+    left: auto;
+    right: 12px;
+    width: 240px;
+    max-width: calc(100vw - 24px);
+    min-height: 0;
+    max-height: calc(100vh - 24px);
+    flex-direction: column;
+    align-items: stretch;
+    border: 1px solid var(--sp-color-border);
+    border-radius: var(--sp-radius-md);
+    box-shadow: var(--sp-shadow-sm);
+  }
+
+  .napster-docked .napster-video-wrap {
+    flex: none;
+    width: 100%;
+    height: 135px;
+  }
+
+  .napster-docked .napster-mini-face {
+    width: 48px;
+    height: 48px;
+  }
+
+  .napster-docked .napster-mic,
+  .napster-docked .napster-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+}
+
+/* NAP-U16: lo que la guía resalta queda visible bajo la mini (encabezado
+ * estático + mini de 130 px + aire). En ancha la mini es esquinera. */
+[data-guide],
+[data-guide-step],
+section[id^='portal-section-'],
+.invite-facts,
+.reminder-drafts,
+[data-testid='interview-panel'],
+[data-testid='portal-hero-create'],
+[data-testid='napster-report-panel'] {
+  scroll-margin-top: 140px;
+}
+
+@media (min-width: 768px) {
+  [data-guide],
+  [data-guide-step],
+  section[id^='portal-section-'],
+  .invite-facts,
+  .reminder-drafts,
+  [data-testid='interview-panel'],
+  [data-testid='portal-hero-create'],
+  [data-testid='napster-report-panel'] {
+    scroll-margin-top: 24px;
+  }
+}
+
+/* NAP-U16: con la mini acoplada, el foco del teclado nunca queda tapado. */
+html:has(.napster-card.napster-docked) {
+  scroll-padding-top: 140px;
+}
+
+@media (min-width: 768px) {
+  html:has(.napster-card.napster-docked) {
+    scroll-padding-top: 24px;
+  }
 }
 
 /* «Tu avatar con tu foto» (NAP-F6w): la tarjeta reutiliza .panel/.btn del

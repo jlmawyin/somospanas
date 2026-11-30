@@ -182,6 +182,22 @@
   margin: 0;
 }
 
+/* NAP-U16: creando en celular, primero la tarjeta de la guía y debajo el
+ * formulario. En dos columnas la guía acompaña con sticky. */
+@media (max-width: 767px) {
+  .portal-hero-creating .portal-hero-avatar {
+    order: -1;
+  }
+}
+
+@media (min-width: 900px) {
+  .portal-hero-avatar {
+    position: sticky;
+    top: 12px;
+    align-self: start;
+  }
+}
+
 .portal-inline-toast {
   background: var(--sp-color-surface);
   border: 1px solid var(--sp-color-border);
