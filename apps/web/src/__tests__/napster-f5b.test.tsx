@@ -25,6 +25,8 @@ const initMock = vi.mocked(NapsterCompanionApiSdk.init);
 
 beforeEach(() => {
   localStorage.setItem('fp_locale', 'es');
+  // NAP-U19: la guia exige consentimiento guardado.
+  localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
   Element.prototype.scrollIntoView = vi.fn();
   // Imita al SDK real: getToken dentro de init; si falla, onError y rechazo.
   initMock.mockImplementation(async (getToken, config) => {

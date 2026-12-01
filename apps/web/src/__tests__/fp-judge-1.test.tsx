@@ -261,6 +261,8 @@ describe.each(['es', 'en'] as const)('FP-JUDGE-1 demo build step (%s)', (locale)
 describe('FP-JUDGE-1 build step into /create', () => {
   function renderDemoEs(): void {
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     window.history.replaceState({}, '', '/demo');
     vi.spyOn(api, 'getCapabilities').mockResolvedValue(capabilities);
     vi.spyOn(api, 'getOrganizerEvents').mockResolvedValue({ events: [] });

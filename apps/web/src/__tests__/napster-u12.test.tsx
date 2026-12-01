@@ -110,6 +110,8 @@ describe('creación en línea en la portada (NAP-U12)', () => {
     consumeGuideDraftProposal();
     localStorage.clear();
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     window.history.replaceState({}, '', '/');
     Element.prototype.scrollIntoView = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -365,6 +367,8 @@ describe('foto hasta el primer cuadro real (NAP-U12)', () => {
     consumeCreateIntent();
     localStorage.clear();
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     window.history.replaceState({}, '', '/');
     Element.prototype.scrollIntoView = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

@@ -75,6 +75,8 @@ describe('PortalLandingView (NAP-U2)', () => {
     localStorage.clear();
     window.history.replaceState({}, '', '/');
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     vi.spyOn(api, 'getPortalEvents').mockResolvedValue({ events: [] });
     Element.prototype.scrollIntoView = vi.fn();
   });

@@ -217,6 +217,18 @@ describe('Open Graph y redirect (NAP-S2)', () => {
     expect(page.body).toContain('https://somospanas.com/');
   });
 
+  it('NAP-S15: /privacidad y /privacy sirven la SPA en la raíz con metadatos propios', async () => {
+    const dir = await crearWebDir();
+    const app = await appWith(db(), { SERVE_WEB: '1', WEB_DIST_DIR: dir });
+    for (const path of ['/privacidad', '/privacy']) {
+      const page = await app.inject({ method: 'GET', url: path, headers: { host: 'somospanas.com' } });
+      expect(page.statusCode, path).toBe(200);
+      expect(page.headers['content-type']).toContain('text/html');
+      expect(page.body).toContain('Política de privacidad · Somos Panas');
+      expect(page.body).toContain('Cómo Somos Panas trata los datos personales');
+    }
+  });
+
   it('NAP-S6: sin reunión, fiestapay redirige 302 páginas y no toca API ni media', async () => {
     const app = await appWith(
       db((sql, params) => {

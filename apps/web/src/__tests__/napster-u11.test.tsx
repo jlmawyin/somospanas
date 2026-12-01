@@ -267,6 +267,8 @@ describe('tarjeta con diagnóstico y reporte (NAP-U11 piezas 2 y 4)', () => {
     reportStatus = 200;
     reportPayload = { ok: true, ref: 'ABC123' };
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     vi.stubGlobal('fetch', fetchMock);
     Object.defineProperty(window.navigator, 'sendBeacon', { value: sendBeacon, configurable: true });
     sendBeacon.mockReturnValue(true);

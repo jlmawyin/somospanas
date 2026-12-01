@@ -13,6 +13,9 @@ import '../../styles/napster-avatar.css';
 import tutorial from '../../../../../contenido/tutorial.json';
 import { useI18n, useMessages } from '../../i18n/I18nContext';
 import { avatarCatalog } from '../../i18n/messages/avatar';
+import { legalCatalog } from '../../i18n/messages/legal';
+import { privacyHref } from '../../lib/privacidad';
+import { readConsent, saveConsent } from './consent';
 import { useNapsterSession, type NapsterSessionStatus } from './useNapsterSession';
 import { createAvatarToolRouter, type AvatarToolRouter } from './toolRouter';
 import { markCreateIntent } from './sessionIntent';
@@ -129,6 +132,7 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
 }) => {
   const { locale } = useI18n();
   const texts = useMessages(avatarCatalog);
+  const legal = useMessages(legalCatalog);
   const lang: AvatarLang = locale === 'en' ? 'en' : 'es';
   const page = lang as LocaleKey;
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -139,6 +143,16 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   const dockCardRef = useRef<HTMLElement | null>(null);
   const [docked, setDocked] = useState(false);
   const [draft, setDraft] = useState('');
+  // NAP-U19: sin marca guardada, el reposo pide consentimiento antes de
+  // iniciar. NAP-U19.3: el consentimiento es un diálogo modal nativo
+  // (centrado, sin scroll): la casilla arranca sin marcar y «Continuar» solo
+  // inicia con el gesto; «Cancelar» o Escape lo cierran sin iniciar.
+  const [hasConsent, setHasConsent] = useState(() => readConsent() !== null);
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [consentMode, setConsentMode] = useState<'video' | 'text'>('video');
+  const [consentChecked, setConsentChecked] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const consentCheckRef = useRef<HTMLInputElement | null>(null);
   // NAP-U12: el video reproduce de verdad (evento playing o videoWidth > 0).
   // El estado `live` llega con el aviso del SDK, a veces antes del primer
   // cuadro; la foto se queda hasta que la cara se ve de verdad.
@@ -195,6 +209,27 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     muted,
     notifyLocation,
   } = session;
+  // NAP-U19.3: abrir el diálogo fija el modo pendiente (video o texto) con la
+  // casilla sin marcar; «Continuar» guarda la marca y arranca en el mismo
+  // gesto; «Cancelar» cierra sin guardar ni iniciar.
+  const openConsent = useCallback((mode: 'video' | 'text'): void => {
+    setConsentMode(mode);
+    setConsentChecked(false);
+    setConsentOpen(true);
+  }, []);
+  const openConsentRef = useRef(openConsent);
+  openConsentRef.current = openConsent;
+  const confirmConsent = useCallback((): void => {
+    saveConsent();
+    setHasConsent(true);
+    setConsentOpen(false);
+    if (consentMode === 'text') session.readInstead();
+    else session.start();
+  }, [consentMode, session]);
+  const cancelConsent = useCallback((): void => {
+    setConsentChecked(false);
+    setConsentOpen(false);
+  }, []);
   const guestGreeting = eventTitle && !degradedToPublic ? eventTitle : null;
   // NAP-U11: mientras conecta, la foto con el nombre de la guía.
   const connectingName = firstName ?? guideName ?? null;
@@ -310,6 +345,42 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     if (target?.closest('button')) return;
     backToCard();
   };
+
+  // NAP-U19.3: el estado abre/cierra el modal nativo (centrado por el
+  // navegador, foco atrapado, Escape nativo) con foco inicial en la casilla.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (consentOpen && !dialog.open) {
+      try {
+        dialog.showModal();
+      } catch {
+        // Sin showModal (jsdom) el diálogo queda en el DOM para la prueba.
+      }
+      try {
+        consentCheckRef.current?.focus();
+      } catch {
+        // El foco inicial es cortesía; el modal ya atrapa el teclado.
+      }
+    } else if (!consentOpen && dialog.open) {
+      try {
+        dialog.close();
+      } catch {
+        // Sin close el estado ya manda; el siguiente pintado lo refleja.
+      }
+    }
+  }, [consentOpen]);
+
+  // NAP-U19.3: Escape cierra el modal nativo; el estado se sincroniza aquí.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return undefined;
+    const onClose = (): void => setConsentOpen(false);
+    dialog.addEventListener('close', onClose);
+    return () => {
+      dialog.removeEventListener('close', onClose);
+    };
+  }, []);
 
   // NAP-U12: sin sesión no hay video que esperar; al reiniciar se espera otra vez.
   useEffect(() => {
@@ -484,6 +555,18 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   useEffect(() => {
     const onOpen = (): void => {
       if (statusRef.current !== 'idle' && statusRef.current !== 'fallback') return;
+      // NAP-U19.3: sin consentimiento no se pide token ni se inicia el SDK;
+      // se abre el diálogo modal (centrado, sin scroll) y solo la primera
+      // tarjeta del aviso.
+      if (statusRef.current === 'idle' && readConsent() === null) {
+        if (!tryClaimAvatarOpen()) return;
+        try {
+          openConsentRef.current('video');
+        } catch {
+          // Sin diálogo, la tarjeta conserva sus botones de inicio.
+        }
+        return;
+      }
       // NAP-U1: con dos tarjetas montadas, solo la primera abre sesión.
       if (!tryClaimAvatarOpen()) return;
       startRef.current();
@@ -534,9 +617,94 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     // NAP-U5: la entrevista trae su saludo propio con foto y globo; el resto
     // conserva el título y los textos de portada.
     const interviewLead = !guestGreeting && idleGreeting ? idleGreeting : null;
+    const idleTitle = guestGreeting
+      ? texts.invitedTitle(guestGreeting)
+      : texts.welcomeTitle(firstName ?? guideName ?? undefined);
+    // NAP-U19.3: sin marca guardada, los botones abren el diálogo modal de
+    // consentimiento (sin token, SDK ni micrófono hasta «Continuar»).
+    if (!hasConsent) {
+      return (
+        <>
+          <section className="napster-card" data-testid="napster-avatar" aria-labelledby="napster-welcome">
+            <h2 id="napster-welcome">{idleTitle}</h2>
+            <p>{guestGreeting ? texts.invitedText : texts.welcomeText}</p>
+            <p className="napster-consent">{texts.consent}</p>
+            <div className="napster-actions">
+              <button
+                type="button"
+                className={`napster-btn${interviewLead ? ' napster-btn-gold' : ''}`}
+                data-testid="napster-avatar-start"
+                onClick={() => openConsent('video')}
+              >
+                {texts.startVideo}
+              </button>
+              <button
+                type="button"
+                className="napster-btn napster-btn-secondary"
+                data-testid="napster-avatar-read"
+                onClick={() => openConsent('text')}
+              >
+                {texts.preferReading}
+              </button>
+            </div>
+            <p className="napster-ai-label" data-testid="napster-ai-label">
+              {legal.aiLabel}
+            </p>
+          </section>
+          <dialog
+            ref={dialogRef}
+            className="napster-consent-dialog"
+            data-testid="napster-consent-dialog"
+            aria-labelledby="napster-consent-title"
+          >
+            <h2 id="napster-consent-title">{legal.consentTitle}</h2>
+            <div className="napster-consent-row">
+              <input
+                ref={consentCheckRef}
+                id="napster-consent-check"
+                type="checkbox"
+                data-testid="napster-consent-check"
+                checked={consentChecked}
+                onChange={(event) => setConsentChecked(event.target.checked)}
+              />
+              <label htmlFor="napster-consent-check" data-testid="napster-consent-label">
+                {legal.consentText}{' '}
+                <a
+                  href={privacyHref(lang === 'en' ? 'en' : 'es')}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="napster-consent-policy"
+                >
+                  {legal.demoNoticeLink}
+                </a>
+              </label>
+            </div>
+            <div className="napster-actions">
+              <button
+                type="button"
+                className="napster-btn"
+                data-testid="napster-consent-continue"
+                disabled={!consentChecked}
+                onClick={confirmConsent}
+              >
+                {legal.consentContinue}
+              </button>
+              <button
+                type="button"
+                className="napster-btn napster-btn-secondary"
+                data-testid="napster-consent-cancel"
+                onClick={cancelConsent}
+              >
+                {legal.consentCancel}
+              </button>
+            </div>
+          </dialog>
+        </>
+      );
+    }
     return (
       <section className="napster-card" data-testid="napster-avatar" aria-labelledby="napster-welcome">
-        <h2 id="napster-welcome">{guestGreeting ? texts.invitedTitle(guestGreeting) : texts.welcomeTitle(firstName ?? guideName ?? undefined)}</h2>
+        <h2 id="napster-welcome">{idleTitle}</h2>
         {interviewLead ? (
           <div className="napster-idle-lead">
             {previewUrl ? (
@@ -579,6 +747,9 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
             {texts.preferReading}
           </button>
         </div>
+        <p className="napster-ai-label" data-testid="napster-ai-label">
+          {legal.aiLabel}
+        </p>
       </section>
     );
   }
@@ -687,6 +858,9 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
         />
         <p className="napster-powered" data-testid="napster-powered">
           {texts.poweredBy}
+        </p>
+        <p className="napster-ai-label" data-testid="napster-ai-label">
+          {legal.aiLabel}
         </p>
         <button
           type="button"
@@ -828,6 +1002,9 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
       </div>
       <p className="napster-powered" data-testid="napster-powered">
         {texts.poweredBy}
+      </p>
+      <p className="napster-ai-label" data-testid="napster-ai-label">
+        {legal.aiLabel}
       </p>
       <button
         type="button"

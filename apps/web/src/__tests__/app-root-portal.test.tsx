@@ -66,6 +66,8 @@ describe('botón dorado de la raíz (NAP-U2)', () => {
     cleanup();
     window.history.pushState({}, '', '/');
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     Element.prototype.scrollIntoView = vi.fn();
     initMock.mockImplementation(async (getToken) => {
       await getToken();

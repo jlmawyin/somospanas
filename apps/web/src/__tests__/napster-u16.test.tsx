@@ -109,6 +109,8 @@ describe('mini guía acoplada con el mismo nodo (NAP-U16 pieza 1)', () => {
     ioInstances = 0;
     ioCallback = null;
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     vi.stubGlobal('fetch', fetchMock);
     vi.stubGlobal('IntersectionObserver', FakeObserver);
     vi.stubGlobal(
@@ -302,6 +304,8 @@ describe('guía antes del formulario en celular (NAP-U16 pieza 2)', () => {
     vi.restoreAllMocks();
     localStorage.clear();
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     window.history.replaceState({}, '', '/');
     Element.prototype.scrollIntoView = vi.fn();
     initMock.mockImplementation(async (getToken) => {

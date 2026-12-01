@@ -126,6 +126,8 @@ describe('saludo diferido con greeting (NAP-U13 pieza 1)', () => {
     capturedConfig = null;
     localStorage.clear();
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     window.history.replaceState({}, '', '/');
     Element.prototype.scrollIntoView = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -262,6 +264,8 @@ describe('espera viva a los 8 s (NAP-U13 pieza 2)', () => {
     capturedConfig = null;
     localStorage.clear();
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     window.history.replaceState({}, '', '/');
     Element.prototype.scrollIntoView = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
@@ -373,6 +377,8 @@ describe('precarga sin sesión (NAP-U13 pieza 3)', () => {
     resetAvatarPreloadForTests();
     localStorage.clear();
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     Element.prototype.scrollIntoView = vi.fn();
     vi.spyOn(api, 'createAvatarSession');
     initMock.mockReset();

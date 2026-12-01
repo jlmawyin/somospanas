@@ -47,6 +47,8 @@ describe('reinicio con resumen (NAP-U5)', () => {
 
   beforeEach(() => {
     localStorage.setItem('fp_locale', 'es');
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     sendCommand.mockReset();
     configs.length = 0;
     vi.stubGlobal(

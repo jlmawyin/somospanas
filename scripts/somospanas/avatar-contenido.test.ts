@@ -328,6 +328,33 @@ describe('contenido de la avatar (NAP-S7)', () => {
     expect(fuenteEn).toMatch(/## Guest list: private or participatory/);
   });
 
+  it('NAP-S15: la guía resume privacidad y apunta a la política del pie', () => {
+    const faq = PREGUNTAS.preguntas.find((item: { id: string }) => item.id === 'que-hacen-con-mis-datos') as
+      | { pregunta: Record<string, string>; respuesta: Record<string, string> }
+      | undefined;
+    expect(faq).toBeDefined();
+    for (const lang of ['es', 'en'] as const) {
+      expect(faq?.respuesta[lang]).toMatch(lang === 'es' ? /72 horas/i : /72 hours/i);
+      expect(faq?.respuesta[lang]).toMatch(/Napster/);
+      expect(faq?.respuesta[lang]).toMatch(
+        lang === 'es' ? /fuera de Ecuador/i : /outside Ecuador/i,
+      );
+      expect(faq?.respuesta[lang]).toMatch(lang === 'es' ? /sin publicidad|No hay publicidad/i : /no advertising/i);
+      expect(faq?.respuesta[lang]).toContain(lang === 'es' ? '«Borrar mis datos»' : '“Delete my data”');
+      expect(faq?.respuesta[lang]).toMatch(lang === 'es' ? /Política de privacidad/i : /Privacy Policy/i);
+
+      const texto = AVATAR[lang].instructions as string;
+      expect(texto).toMatch(lang === 'es' ? /Política de privacidad del pie/i : /Privacy Policy in the footer/i);
+      expect(texto).toMatch(lang === 'es' ? /datos sensibles/i : /sensitive data/i);
+      expect(texto).toMatch(lang === 'es' ? /fotos de terceros/i : /photos of third parties/i);
+    }
+
+    const fuenteEs = readFileSync(join(CONTENIDO, 'conocimiento', 'somospanas.es.md'), 'utf8');
+    const fuenteEn = readFileSync(join(CONTENIDO, 'conocimiento', 'somospanas.en.md'), 'utf8');
+    expect(fuenteEs).toMatch(/## Privacidad y tus datos[\s\S]*72 horas[\s\S]*Borrar mis datos/i);
+    expect(fuenteEn).toMatch(/## Privacy and your data[\s\S]*72 hours[\s\S]*Delete my data/i);
+  });
+
   it('mantiene idénticas las copias públicas del conocimiento', () => {
     for (const nombre of ['somospanas.es.md', 'somospanas.en.md']) {
       const fuente = readFileSync(join(CONTENIDO, 'conocimiento', nombre), 'utf8');

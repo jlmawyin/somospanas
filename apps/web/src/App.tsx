@@ -14,6 +14,8 @@ import { appCatalog } from './i18n/catalogs/app';
 import { DemoRibbon } from './components/common/DemoRibbon';
 import { Header } from './components/common/Header';
 import { ToastContainer } from './components/common/Toast';
+import { DemoNotice } from './components/legal/DemoNotice';
+import { LegalFooter } from './components/legal/LegalFooter';
 import { LandingView } from './views/LandingView';
 import { PortalLandingView } from './views/PortalLandingView';
 import { CreateEventView } from './views/CreateEventView';
@@ -26,6 +28,7 @@ import { TutorialView } from './views/TutorialView';
 import { AccountRegisterView } from './views/AccountRegisterView';
 import { AccountLoginView } from './views/AccountLoginView';
 import { AccountVerifyView } from './views/AccountVerifyView';
+import { PrivacyView } from './views/PrivacyView';
 import { SiteHomeView } from './views/SiteHomeView';
 import { SiteSettingsView } from './views/SiteSettingsView';
 import sitioTextos from '../../../contenido/sitio.json';
@@ -71,6 +74,7 @@ type ViewMode =
   | { mode: 'verify' }
   | { mode: 'site-home' }
   | { mode: 'site-settings' }
+  | { mode: 'privacy'; lang: 'es' | 'en' }
   | { mode: 'not-found' };
 
 /** Guide pages are the public routes; invite/dashboard are not guide pages. */
@@ -100,7 +104,7 @@ const IS_LEGACY_HOST = APP_HOST.kind === 'legacy';
 
 export const App: React.FC = () => {
   captureAdminKeyFromLocation();
-  const { locale } = useI18n();
+  const { locale, setLocale } = useI18n();
   const m = useMessages(appCatalog);
   const [siteProfile, setSiteProfile] = useState<TenantSiteSettings | null>(null);
   const [siteProfileError, setSiteProfileError] = useState<string | null>(null);
@@ -162,6 +166,7 @@ export const App: React.FC = () => {
     else if (view.mode === 'site-settings') path = '/settings';
     else if (view.mode === 'invite') path = `/e/${view.slug}`;
     else if (view.mode === 'dashboard') path = `/e/${view.slug}/admin`;
+    else if (view.mode === 'privacy') path = view.lang === 'en' ? '/privacy' : '/privacidad';
     else if (view.mode === 'not-found') path = window.location.pathname;
 
     const params = new URLSearchParams(window.location.search);
@@ -258,6 +263,15 @@ export const App: React.FC = () => {
     }
     if (path === '/create') {
       setCurrentView({ mode: 'create' });
+      return;
+    }
+    // NAP-U19: la política vive en el cliente en ambos idiomas.
+    if (path === '/privacidad' || path === '/privacidad/') {
+      setCurrentView({ mode: 'privacy', lang: 'es' });
+      return;
+    }
+    if (path === '/privacy' || path === '/privacy/') {
+      setCurrentView({ mode: 'privacy', lang: 'en' });
       return;
     }
     if (path === '/' || path === '') {
@@ -520,6 +534,8 @@ export const App: React.FC = () => {
   }
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', ...siteTheme }}>
+      {/* NAP-U19: aviso de demo conceptual en todas las páginas. */}
+      <DemoNotice />
       {/* Sandbox Demo Ribbon */}
       {IS_LEGACY_HOST ? <DemoRibbon
         capabilities={capabilities}
@@ -708,8 +724,23 @@ export const App: React.FC = () => {
           />
         )}
 
+        {currentView.mode === 'privacy' && (
+          <PrivacyView
+            lang={currentView.lang}
+            onSwitchLanguage={() => {
+              const next = currentView.lang === 'en' ? 'es' : 'en';
+              setLocale(next);
+              navigate({ mode: 'privacy', lang: next });
+            }}
+            onNavigateHome={() => navigate(APP_HOST.isSiteHost ? { mode: 'site-home' } : { mode: 'home' })}
+          />
+        )}
+
         {/* NAP-F5b: el orbe se retiró; la avatar Napster vive en cada vista. */}
       </main>
+
+      {/* NAP-U19: pie con la política en todas las páginas. */}
+      <LegalFooter />
 
       {/* Global Toast Notifications */}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />

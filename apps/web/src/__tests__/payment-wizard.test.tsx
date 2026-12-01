@@ -102,6 +102,8 @@ function renderInvite(slug = 'fiesta-wizard', onShowToast = vi.fn()) {
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  // NAP-U19: la guia exige consentimiento guardado.
+  localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
   window.history.replaceState({}, '', '/');
   document.documentElement.lang = 'es';
   setActiveLocale('es');

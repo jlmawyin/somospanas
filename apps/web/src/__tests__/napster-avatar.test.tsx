@@ -97,6 +97,8 @@ describe('NapsterAvatar (NAP-F3)', () => {
     Object.defineProperty(window.navigator, 'sendBeacon', { value: sendBeacon, configurable: true });
     sendBeacon.mockReturnValue(true);
     Element.prototype.scrollIntoView = vi.fn();
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     // Imita al SDK real: getToken dentro de init; si falla, onError y rechazo.
     initMock.mockImplementation(async (getToken, config) => {
       captured.getToken = getToken;

@@ -2746,3 +2746,149 @@ html[data-tema="noche"] body.sp-tema-body .invite-facts {
   --color-ink: #12263A;
   --color-ink-muted: #4A5D73;
 }
+
+/* NAP-U19: aviso de demo conceptual, en flujo arriba de todo. Tinta sobre
+ * tinta invertida en ambos temas (pares AA); al hacer scroll sale de la
+ * vista, asi que nunca tapa la mini guia acoplada (sin tops que ajustar). */
+.sp-demo-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.6rem 1rem;
+  background: var(--sp-color-ink);
+  color: var(--sp-color-cloudwhite);
+}
+
+.sp-demo-notice-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--sp-color-cloudwhite);
+}
+
+.sp-demo-notice-link {
+  color: var(--sp-color-cloudwhite);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sp-demo-notice-link:focus-visible {
+  outline: 2px solid var(--sp-color-cloudwhite);
+  outline-offset: 2px;
+}
+
+.sp-demo-notice-close {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid currentColor;
+  border-radius: var(--sp-radius-sm);
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sp-demo-notice-close:focus-visible {
+  outline: 2px solid var(--sp-color-cloudwhite);
+  outline-offset: 2px;
+}
+
+/* NAP-U19: pie legal minimo con la politica en todas las paginas. */
+.sp-legal-footer {
+  border-top: 1px solid var(--sp-color-border);
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--sp-color-ink-muted);
+}
+
+.sp-legal-footer a {
+  color: var(--sp-color-ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sp-legal-footer a:focus-visible {
+  outline: 2px solid var(--sp-color-blue);
+  outline-offset: 2px;
+}
+
+/* NAP-U19: pagina de politica de privacidad, tarjeta con fondo de superficie
+ * y tinta del tema en dia y noche (NAP-U19.2: sin fondo propio, de noche el
+ * cuerpo quedaba dia con tinta noche y no se leia). */
+.sp-privacy {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  color: var(--sp-color-ink);
+  background: var(--sp-color-surface);
+  border: 1px solid var(--sp-color-border);
+  border-radius: var(--sp-radius-lg);
+}
+
+.sp-privacy h1 {
+  font-family: var(--sp-font-display);
+  color: var(--sp-color-ink);
+  margin: 0 0 0.25rem;
+  line-height: var(--sp-line-height-heading);
+}
+
+.sp-privacy-updated {
+  color: var(--sp-color-ink-muted);
+  font-size: 0.875rem;
+  margin: 0 0 1.25rem;
+}
+
+.sp-privacy section {
+  margin: 0 0 1.25rem;
+}
+
+.sp-privacy h2 {
+  font-family: var(--sp-font-display);
+  color: var(--sp-color-ink);
+  font-size: 1.15rem;
+  margin: 0 0 0.5rem;
+}
+
+.sp-privacy p {
+  color: var(--sp-color-ink);
+  line-height: 1.6;
+  margin: 0 0 0.6rem;
+}
+
+.sp-privacy ul {
+  color: var(--sp-color-ink);
+  line-height: 1.6;
+  padding-left: 1.25rem;
+  margin: 0 0 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sp-privacy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+/* NAP-U19: linea de privacidad al pie de la invitacion. */
+.invite-privacy-line {
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-ink-muted);
+  margin: 1.25rem 0 0;
+}
+
+.invite-privacy-line a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

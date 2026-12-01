@@ -92,6 +92,8 @@ describe('NapsterAvatar invitado y creador (NAP-F4w)', () => {
     Object.defineProperty(window.navigator, 'sendBeacon', { value: sendBeacon, configurable: true });
     sendBeacon.mockReturnValue(true);
     Element.prototype.scrollIntoView = vi.fn();
+    // NAP-U19: la guia exige consentimiento guardado.
+    localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
     initMock.mockImplementation(async (getToken, config) => {
       capturedConfig = config ?? null;
       try {

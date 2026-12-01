@@ -235,7 +235,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const renderIndex = async (req: FastifyRequest, html: string): Promise<string> => {
     const host = req.hostClassification ?? { kind: 'invalid', hostname: '' };
     const event = host.kind === 'event' && host.subdomain ? await findEventBySubdomain(pool, host.subdomain) : null;
-    return renderIndexWithMeta(html, host, event);
+    return renderIndexWithMeta(html, host, event, req.url.split('?')[0] ?? '/');
   };
 
   if (serveWeb) {
