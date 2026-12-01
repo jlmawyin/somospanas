@@ -355,6 +355,38 @@ describe('contenido de la avatar (NAP-S7)', () => {
     expect(fuenteEn).toMatch(/## Privacy and your data[\s\S]*72 hours[\s\S]*Delete my data/i);
   });
 
+  it('NAP-S16: propone título, no promete el correo antes de publicar y responde el idioma', () => {
+    for (const lang of ['es', 'en'] as const) {
+      const texto = AVATAR[lang].instructions as string;
+      expect(texto).toMatch(
+        lang === 'es'
+          ? /En el paso del tipo, propone un nombre corto[\s\S]*title[\s\S]*step 'template'/i
+          : /At the type step, propose a short name[\s\S]*title[\s\S]*step 'template'/i,
+      );
+      expect(texto).toMatch(
+        lang === 'es'
+          ? /Antes de invitar a pulsar «Publicar»[\s\S]*fill_event_draft[\s\S]*title/i
+          : /Before inviting them to press “Publish”[\s\S]*fill_event_draft[\s\S]*title/i,
+      );
+      expect(texto).toMatch(
+        lang === 'es'
+          ? /Antes de publicar, solo menciona que el correo de recuperación \(opcional\) aparece después de publicar/i
+          : /Before publishing, only mention that the recovery email \(optional\) appears after publishing/i,
+      );
+      expect(texto).toMatch(lang === 'es' ? /nunca intentes resaltarlo/i : /never try to highlight it/i);
+
+      const mark = lang === 'es' ? 'Cuando recibas el mensaje system' : 'When you receive the system message';
+      const antesDePublicar = texto.slice(0, texto.indexOf(mark));
+      expect(antesDePublicar).not.toContain("show_on_screen 'recovery-email'");
+      expect(texto.slice(texto.indexOf(mark))).toContain("show_on_screen 'recovery-email'");
+
+      expect(texto).toMatch(lang === 'es' ? /idioma de la página/i : /page language/i);
+      expect(texto).toMatch(lang === 'es' ? /selector «Idioma»/i : /“Language” selector/i);
+      expect(texto).toMatch(lang === 'es' ? /responde en el idioma de la página/i : /speak in the page language/i);
+      expect(texto).not.toMatch(/solo puedo hablar|only speak/i);
+    }
+  });
+
   it('mantiene idénticas las copias públicas del conocimiento', () => {
     for (const nombre of ['somospanas.es.md', 'somospanas.en.md']) {
       const fuente = readFileSync(join(CONTENIDO, 'conocimiento', nombre), 'utf8');
