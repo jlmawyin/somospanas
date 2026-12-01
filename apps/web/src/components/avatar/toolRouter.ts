@@ -41,6 +41,10 @@ export type AvatarToolOutput = Record<string, unknown>;
 
 /** Presupuesto por tool: 9 s, dentro del plazo de 10 s de Napster. */
 export const AVATAR_TOOL_TIMEOUT_MS = 9_000;
+/** NAP-U21: espera del panel tras abrir la creación en línea (3 s). */
+export const INLINE_CREATE_WAIT_MS = 3_000;
+/** NAP-U21: sondeo del panel montado mientras se espera. */
+const INLINE_CREATE_POLL_MS = 50;
 
 /** Clase del resaltado propio en `napster-avatar.css` (ver comentario NAP-F3). */
 export const AVATAR_FLASH_CLASS = 'napster-guide-flash';
@@ -738,11 +742,22 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
     return output;
   }
 
+  /** NAP-U21 (IL4DC3): espera el panel de creación hasta 3 s. */
+  async function waitInlineCreateMounted(): Promise<boolean> {
+    const deadline = Date.now() + INLINE_CREATE_WAIT_MS;
+    for (;;) {
+      try {
+        if (inlineCreateOpen()) return true;
+      } catch {
+        // Sigue esperando; el cierre decide.
+      }
+      if (Date.now() >= deadline) return false;
+      await new Promise((resolve) => setTimeout(resolve, INLINE_CREATE_POLL_MS));
+    }
+  }
+
   async function run(call: AvatarFunctionCall): Promise<AvatarToolOutput> {
     const name = typeof call.name === 'string' ? call.name : '';
-    // NAP-U18: el modo de creación en línea se calcula en cada llamada; al
-    // desmontarse la entrevista, las tools vuelven a quedar en not_allowed.
-    if (!allowedTools().includes(name)) return notAllowed();
     let rawArgs: unknown = call.arguments;
     if (typeof rawArgs === 'string') {
       try {
@@ -751,8 +766,31 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
         return notAllowed();
       }
     }
+    // NAP-U21: validar antes del permiso no cambia nada: ambos rechazos son
+    // {ok:false, error:'not_allowed'}; así el rescate no abre con args malos.
     const validated = validateToolArgs(name, rawArgs);
     if (!validated.ok) return notAllowed();
+    // NAP-U18: el modo de creación en línea se calcula en cada llamada; al
+    // desmontarse la entrevista, las tools vuelven a quedar en not_allowed.
+    // NAP-U21 (IL4DC3): el público en la portada sin entrevista abierta ya no
+    // pierde el borrador: fill_event_draft y suggest_avatars abren la
+    // creación en línea y esperan el panel unos segundos. Fuera de la
+    // portada (invitado, panel) sigue not_allowed.
+    if (!allowedTools().includes(name)) {
+      if (visitor !== 'public' || (name !== 'fill_event_draft' && name !== 'suggest_avatars')) {
+        return notAllowed();
+      }
+      const open = deps.openInlineCreate ?? defaultOpenInlineCreate;
+      let opened: boolean;
+      try {
+        opened = open();
+      } catch {
+        opened = false;
+      }
+      // Fuera de la portada sigue not_allowed; abierta sin panel a tiempo, unavailable.
+      if (!opened) return notAllowed();
+      if (!(await waitInlineCreateMounted())) return { ok: false, error: 'unavailable' };
+    }
     try {
       const work =
         name === 'list_open_events'

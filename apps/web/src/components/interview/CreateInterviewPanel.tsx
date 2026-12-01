@@ -160,6 +160,9 @@ export const CreateInterviewPanel: React.FC<CreateInterviewPanelProps> = ({
   const [guestList, setGuestList] = useState<GuestListMode>('private');
   const [activeStep, setActiveStep] = useState<InterviewStep>(1);
   const [stepError, setStepError] = useState<string | null>(null);
+  /** NAP-U21: la revisión trae su campo de título cuando llega vacío. */
+  const [reviewTitleOpen, setReviewTitleOpen] = useState(false);
+  const reviewTitleRef = useRef<HTMLInputElement | null>(null);
   const [draftNotice, setDraftNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [published, setPublished] = useState<{
@@ -353,6 +356,32 @@ export const CreateInterviewPanel: React.FC<CreateInterviewPanelProps> = ({
     return () => document.removeEventListener(GUIDE_DRAFT_EVENT, onDraft);
   }, []);
 
+  // NAP-U21 (ZNXSL8): al llegar a la revisión sin título se abre el campo
+  // ahí mismo y, si la persona no escribió ni tocó, se prellena con una
+  // sugerencia editable desde el tipo y el lugar. Lo tocado nunca se pisa.
+  const reviewArrivalRef = useRef({
+    title,
+    typeLabel: templateLabel(template),
+    location,
+    suggest: m.reviewTitleSuggest,
+  });
+  reviewArrivalRef.current = {
+    title,
+    typeLabel: templateLabel(template),
+    location,
+    suggest: m.reviewTitleSuggest,
+  };
+  useEffect(() => {
+    if (activeStep !== 7) return;
+    const arrival = reviewArrivalRef.current;
+    if (arrival.title.trim()) return;
+    setReviewTitleOpen(true);
+    if (touchedRef.current.has('title')) return;
+    const place = arrival.location.trim();
+    if (!place) return;
+    setTitle(arrival.suggest(arrival.typeLabel, place).slice(0, 120));
+  }, [activeStep]);
+
   const startsAtLocal = `${date}T${time}`;
   const endsAtLocal = plusHours(startsAtLocal, 3);
 
@@ -403,6 +432,14 @@ export const CreateInterviewPanel: React.FC<CreateInterviewPanelProps> = ({
     const cleanAddress = address.trim().toLowerCase();
     if (cleanAddress && !ADDRESS_OK.test(cleanAddress)) {
       setStepError(m.addressInvalid);
+      return;
+    }
+    // NAP-U21: publicar sin título enfoca el campo de la revisión con el
+    // error junto a él, en vez de dejar el aviso solo abajo.
+    if (!title.trim()) {
+      setReviewTitleOpen(true);
+      setStepError(c.errTitle);
+      reviewTitleRef.current?.focus();
       return;
     }
     const built = buildEventInput(fullFields(), { isEdit: false, isLegacy: false }, c);
@@ -659,6 +696,30 @@ export const CreateInterviewPanel: React.FC<CreateInterviewPanelProps> = ({
                 </div>
               ))}
             </dl>
+            {reviewTitleOpen ? (
+              <div className="interview-review-title">
+                <label className="form-label" htmlFor="interview-review-title">
+                  {m.reviewTitleLabel}
+                </label>
+                <input
+                  id="interview-review-title"
+                  ref={reviewTitleRef}
+                  className="form-input"
+                  data-testid="interview-review-title"
+                  value={title}
+                  maxLength={120}
+                  onChange={(event) => {
+                    setTitle(event.target.value);
+                    touch('title');
+                  }}
+                />
+                {stepError === c.errTitle ? (
+                  <p className="interview-error" role="alert" data-testid="interview-review-title-error">
+                    {stepError}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             <div className="interview-visibility" role="radiogroup" aria-labelledby="interview-visibility-label">
               <span className="form-label" id="interview-visibility-label">
                 {m.visibilityTitle}

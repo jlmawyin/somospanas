@@ -91,6 +91,50 @@ function looksLikeJson(text: string): boolean {
 }
 
 /**
+ * NAP-U21 (IL4DC3): las respuestas internas de Napster (FAQs) llegan como
+ * mensaje de la guía en JSON de tool. Prefijo tras trim, no parseo: en
+ * deltas ningún trozo parcial parsea y el resto se pegaría al siguiente.
+ */
+function looksLikeJsonStart(text: string): boolean {
+  const trimmed = text.trim();
+  return trimmed.startsWith('{"') || trimmed.startsWith('"{');
+}
+
+/**
+ * NAP-U21: traga un mensaje JSON de tool entero aunque venga en deltas. El
+ * trozo que abre el JSON lo marca; los deltas siguientes del mismo rol se
+ * tragan hasta el cierre, para que no quede un resto pegado al mensaje
+ * siguiente. Otro rol lo desmarca (la persona siempre pinta).
+ */
+function createJsonSkip(): {
+  swallow: (role: NapsterCaption['role'], text: string, delta: boolean) => boolean;
+  reset: () => void;
+} {
+  let skipRole: NapsterCaption['role'] | null = null;
+  return {
+    swallow(role, text, delta) {
+      if (looksLikeJsonStart(text)) {
+        // Completo cierra el salto; parcial lo abre hasta el cierre.
+        skipRole = delta ? role : null;
+        return true;
+      }
+      if (skipRole !== null) {
+        if (role !== skipRole) {
+          skipRole = null;
+          return false;
+        }
+        if (!delta) skipRole = null;
+        return true;
+      }
+      return false;
+    },
+    reset() {
+      skipRole = null;
+    },
+  };
+}
+
+/**
  * NAP-U8: los parciales de voz parten palabras («el» + «12 de…» se pegan como
  * «el12») mientras el final trae el espaciado correcto. La comparación ignora
  * los espacios para no pegar el final tras lo acumulado.
@@ -291,6 +335,9 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   const textReadyRef = useRef(false);
   const mintErrorRef = useRef<AvatarSessionError | null>(null);
   const captionIdRef = useRef(0);
+  // NAP-U21: tragadores de JSON de tool, uno por buffer (subtítulos y chat).
+  const captionJsonSkipRef = useRef(createJsonSkip());
+  const textJsonSkipRef = useRef(createJsonSkip());
   // NAP-U1: espejos para decidir dentro de callbacks y del sondeo del micrófono.
   const micRef = useRef<NapsterMicState>('ready');
   const mutedRef = useRef(false);
@@ -540,6 +587,8 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     const role: NapsterCaption['role'] = record.role === 'user' ? 'user' : 'assistant';
     const delta = record.action === 'delta';
     const text = record.content;
+    // NAP-U21: el JSON de tool no pinta ni en deltas.
+    if (captionJsonSkipRef.current.swallow(role, text, delta)) return;
     captionIdRef.current += 1;
     const id = captionIdRef.current;
     setCaptions((prev) => appendCleanMessage(prev, id, role, text, delta));
@@ -548,6 +597,8 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   const pushTextMessage = useCallback(
     (role: NapsterCaption['role'], text: string, delta: boolean): void => {
       if (text.length === 0) return;
+      // NAP-U21: el JSON de tool no pinta ni en deltas.
+      if (textJsonSkipRef.current.swallow(role, text, delta)) return;
       captionIdRef.current += 1;
       const id = captionIdRef.current;
       setTextMessages((prev) => appendCleanMessage(prev, id, role, text, delta));
@@ -653,6 +704,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     degradedRef.current = false;
     setDegradedToPublic(false);
     setCaptions([]);
+    captionJsonSkipRef.current.reset();
     setAgent(null);
     setFirstName(null);
     setSessionPhoto(null);
@@ -684,6 +736,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     textRequestedRef.current = true;
     setRequested(false);
     setTextMessages([]);
+    textJsonSkipRef.current.reset();
     setTextReady(false);
     resetMic();
     // NAP-U13: en modo texto no hay saludo diferido.
@@ -740,6 +793,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
       textRequestedRef.current = true;
       setRequested(false);
       setTextMessages([]);
+      textJsonSkipRef.current.reset();
       setTextReady(false);
       diagnostics.recordStatus('text.started');
       setStatus('text');
@@ -955,6 +1009,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     if (!textRequested) return;
     // NAP-U3: al reiniciar por cambio de avatar el chat arranca limpio.
     setTextMessages([]);
+    textJsonSkipRef.current.reset();
     setTextReady(false);
     let cancelled = false;
     let opened = false;

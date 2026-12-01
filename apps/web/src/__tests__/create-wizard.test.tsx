@@ -134,7 +134,7 @@ describe('creation wizard structure', () => {
     renderEs(<CreateWizard onSubmit={onSubmit} onCancel={vi.fn()} isLoading={false} />);
 
     saveStepEs();
-    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un titulo.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un título.');
     expect(onSubmit).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText(/Título del Evento/i), { target: { value: 'Asado real' } });
@@ -603,7 +603,7 @@ describe('wizard ES/EN parity', () => {
     'Revisar y publicar',
     'Publicar invitación',
     'Opciones avanzadas',
-    'Escribe un titulo',
+    'Escribe un título',
     'Desayuno',
     'Almuerzo',
     'Cena',

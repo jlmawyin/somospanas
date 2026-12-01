@@ -229,7 +229,7 @@ describe('example placeholder warning', () => {
     fireEvent.change(screen.getByLabelText(/Lugar o Dirección/i), { target: { value: 'Lugar o direccion' } });
     fillMoney();
     submitCreate();
-    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un titulo.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un título.');
     expect(screen.queryByRole('button', { name: 'Publicar estos valores' })).toBeNull();
     expect(onSubmit).not.toHaveBeenCalled();
 

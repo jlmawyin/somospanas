@@ -72,6 +72,9 @@ export const interviewCatalog = defineCatalog({
     publishing: 'Publicando…',
     draftFilled: (step: string) => `Tu guía completó «${step}». Revísalo y corrige si hace falta.`,
     reviewEmpty: 'Aún sin completar',
+    // NAP-U21: campo de título dentro de la revisión cuando llega vacío.
+    reviewTitleLabel: 'Nombre de la reunión',
+    reviewTitleSuggest: (tipo: string, lugar: string) => `${tipo} en ${lugar}`,
     finalTitle: '¡Tu reunión ya tiene casa!',
     finalLead: 'Esta es tu invitación con su dirección propia. Compártela con tus grupos.',
     finalPreviewTitle: 'Tu invitación',
@@ -157,6 +160,9 @@ export const interviewCatalog = defineCatalog({
     publishing: 'Publishing…',
     draftFilled: (step: string) => `Your guide filled in "${step}". Review it and fix anything.`,
     reviewEmpty: 'Not filled yet',
+    // NAP-U21: campo de título dentro de la revisión cuando llega vacío.
+    reviewTitleLabel: 'Meetup name',
+    reviewTitleSuggest: (tipo: string, lugar: string) => `${tipo} at ${lugar}`,
     finalTitle: 'Your gathering has a home!',
     finalLead: 'This is your invitation with its own address. Share it with your groups.',
     finalPreviewTitle: 'Your invitation',
