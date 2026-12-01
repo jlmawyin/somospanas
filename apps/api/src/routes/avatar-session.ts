@@ -25,8 +25,7 @@ import { readyEventAvatarAgents } from '../domain/event-avatars.js';
 import { AvatarEventNotFoundError, decideAvatarVisitor, type VisitorDecision } from '../napster/visitor.js';
 import type { RouteDeps } from './deps.js';
 
-const VENTANA_MS = 10 * 60 * 1_000;
-const MAX_SESIONES_POR_IP = 6;
+// NAP-S17: sin límite de sesiones por IP; solo se conserva el TTL de los handles.
 const TTL_HANDLE_MS = 30 * 60 * 1_000;
 
 /**
@@ -88,40 +87,22 @@ export async function registerAvatarSessionRoutes(app: FastifyInstance, deps: Ro
     ? createNapsterClient({ apiKey: napster.apiKey, baseUrl: napster.baseUrl })
     : null;
   const handles = new Map<string, SesionGuardada>();
-  const intentosPorIp = new Map<string, number[]>();
 
+  // NAP-S17: `limpiar` solo purga handles vencidos; no hay cupo propio por IP.
   const limpiar = (ahora: number) => {
     for (const [handle, sesion] of handles) {
       if (sesion.expiresAt <= ahora) handles.delete(handle);
     }
-    for (const [ip, marcas] of intentosPorIp) {
-      const vigentes = marcas.filter((marca) => ahora - marca < VENTANA_MS);
-      if (vigentes.length === 0) intentosPorIp.delete(ip);
-      else intentosPorIp.set(ip, vigentes);
-    }
-  };
-
-  const permitirIntento = (ip: string, ahora: number): boolean => {
-    const vigentes = (intentosPorIp.get(ip) ?? []).filter((marca) => ahora - marca < VENTANA_MS);
-    if (vigentes.length >= MAX_SESIONES_POR_IP) {
-      intentosPorIp.set(ip, vigentes);
-      return false;
-    }
-    vigentes.push(ahora);
-    intentosPorIp.set(ip, vigentes);
-    return true;
   };
 
   app.post('/avatar-session', async (req, reply): Promise<AvatarSessionResponse | FastifyReply> => {
     const ahora = Date.now();
     limpiar(ahora);
-    if (!permitirIntento(req.ip, ahora)) {
-      return responderError(reply, 429, 'avatar_rate_limited', Math.ceil(VENTANA_MS / 1_000));
-    }
 
     const parsed = avatarSessionRequestSchema.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: 'Datos invalidos' });
     const body = parsed.data;
+    const esTexto = body.mode === 'text';
     // NAP-S2: en el host de una reunión el evento sale del Host; un slug distinto es 404.
     const hostEventSlug = req.hostClassification?.kind === 'event' ? req.hostClassification.slug : undefined;
     if (hostEventSlug && body.eventSlug && body.eventSlug !== hostEventSlug) {
@@ -192,7 +173,6 @@ export async function registerAvatarSessionRoutes(app: FastifyInstance, deps: Ro
     };
 
     try {
-      const esTexto = body.mode === 'text';
       // NAP-S12: en video el saludo se difiere a `greeting`; la web lo envía como mensaje de
       // sistema cuando la cara ya se ve, para que la persona no oiga un saludo sin avatar.
       const saludo = buildInitialSpeech(contexto);
