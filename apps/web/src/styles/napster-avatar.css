@@ -471,6 +471,10 @@
   .napster-card.napster-docked {
     animation: none;
   }
+  /* NAP-U22: el respaldo de congelado aparece quieto. */
+  .napster-stall-fallback {
+    animation: none;
+  }
 }
 
 /* Mini guía acoplada (NAP-U16): el MISMO nodo, fijo por CSS. En celular es
@@ -677,6 +681,88 @@ html:has(.napster-card.napster-docked) {
 @media (min-width: 768px) {
   html:has(.napster-card.napster-docked) {
     scroll-padding-top: 24px;
+  }
+}
+
+/* Escena al centro en móvil (NAP-U22): con sesión activa (< 900 px) la
+ * tarjeta es el centro: video grande (~42 % del alto, mínimo 220 px) con
+ * subtítulos pegados; al desplazar queda fija arriba (el observador U16
+ * reutilizado reserva su alto, sin saltos). Con teclado, mini de U16. */
+@media (max-width: 899.98px) {
+  .napster-card.napster-spotlight .napster-video {
+    min-height: 220px;
+    height: max(220px, 42vh);
+  }
+
+  .napster-card.napster-spotlight .napster-captions ol {
+    min-height: 3rem;
+    max-height: 5.5rem;
+  }
+
+  .napster-card.napster-spotlight .napster-chat-list {
+    min-height: 6rem;
+    max-height: 30vh;
+  }
+
+  .napster-card.napster-spotlight-fixed {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    margin: 0;
+    max-width: none;
+    max-height: 85vh;
+    overflow-y: auto;
+    border-radius: 0;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+  }
+
+  .napster-card.napster-spotlight-fixed .napster-dock-back {
+    display: inline-flex;
+  }
+}
+
+/* Con la escena fija, los destinos del scroll bajan bajo ella. */
+html:has(.napster-card.napster-spotlight-fixed) {
+  scroll-padding-top: 87vh;
+}
+
+/* Respaldo de congelado (NAP-U22): funde a la foto animada sobre el video
+ * quieto hasta que vuelven los cuadros. z-30 como la espera: por encima del
+ * video, por debajo de permisos (9999) y controles (99) del SDK. */
+.napster-stall-fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--sp-radius-md);
+  z-index: 30;
+  pointer-events: none;
+  animation:
+    napster-stall-in 0.4s ease-out,
+    napster-stall-drift 6s ease-in-out 0.4s infinite;
+}
+
+@keyframes napster-stall-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes napster-stall-drift {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
   }
 }
 

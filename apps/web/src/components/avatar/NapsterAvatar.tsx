@@ -18,6 +18,7 @@ import { AiLabel } from '../legal/AiLabel';
 import { privacyHref } from '../../lib/privacidad';
 import { readConsent, saveConsent } from './consent';
 import { useNapsterSession, type NapsterSessionStatus } from './useNapsterSession';
+import { useVideoStallGuard } from './video-stall';
 import { createAvatarToolRouter, type AvatarToolRouter } from './toolRouter';
 import { markCreateIntent } from './sessionIntent';
 import { AVATAR_OPEN_EVENT, tryClaimAvatarOpen } from './avatar-open';
@@ -143,6 +144,12 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   const dockHostRef = useRef<HTMLDivElement | null>(null);
   const dockCardRef = useRef<HTMLElement | null>(null);
   const [docked, setDocked] = useState(false);
+  // NAP-U22: en móvil la sesión es el centro (escena grande fija arriba); con
+  // el teclado abierto se encoge a la mini guía para no tapar el campo.
+  const [isMobileWidth, setIsMobileWidth] = useState(false);
+  const [keyboardMini, setKeyboardMini] = useState(false);
+  const keyboardMiniRef = useRef(false);
+  const startScrolledRef = useRef(false);
   const [draft, setDraft] = useState('');
   // NAP-U19: sin marca guardada, el reposo pide consentimiento antes de
   // iniciar. NAP-U19.3: el consentimiento es un diálogo modal nativo
@@ -279,6 +286,31 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   // visual; no depende de `textReady`.
   const dockKey = status === 'text' ? 'text' : status === 'connecting' || status === 'live' ? 'live' : null;
 
+  // NAP-U22: aspecto de la tarjeta con sesión. En móvil es el centro: escena
+  // grande (en flujo, fija arriba al desplazar); con teclado, mini guía. En
+  // escritorio la mini de U16 sigue igual.
+  const spotlight = isMobileWidth && dockKey !== null && !keyboardMini;
+  const spotlightFixed = spotlight && docked;
+  const miniOn = keyboardMini || (docked && !isMobileWidth);
+  let cardClassName = 'napster-card';
+  if (miniOn) cardClassName = 'napster-card napster-docked';
+  else if (spotlightFixed) cardClassName = 'napster-card napster-spotlight napster-spotlight-fixed';
+  else if (spotlight) cardClassName = 'napster-card napster-spotlight';
+
+  // NAP-U22: vigilante de cuadros; congelado funde a la foto hasta que vuelvan.
+  const recordStall = useCallback((name: string): void => {
+    try {
+      diagRef.current?.recordStatus(name);
+    } catch {
+      // El diagnóstico nunca rompe la tarjeta.
+    }
+  }, []);
+  const videoStalled = useVideoStallGuard(
+    status === 'live' || status === 'connecting',
+    containerRef,
+    recordStall,
+  );
+
   // NAP-U16: si la tarjeta sale de la vista con sesión activa, se acopla como
   // mini guía con el MISMO nodo (solo clases CSS: el SDK no se mueve ni se
   // reinicia). El lugar original reserva su alto: acoplar no desplaza (U15).
@@ -341,11 +373,117 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
 
   /** NAP-U16: tocar la mini vuelve; los botones (micro, terminar) no vuelven. */
   const onDockedClick = (event: React.MouseEvent): void => {
-    if (!docked) return;
+    if (!docked && !keyboardMini) return;
     const target = event.target instanceof HTMLElement ? event.target : null;
     if (target?.closest('button')) return;
     backToCard();
   };
+
+  // NAP-U22: móvil es ancho < 900 px; en escritorio no cambia nada.
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(max-width: 899.98px)');
+    const sync = (): void => {
+      try {
+        setIsMobileWidth(query.matches);
+      } catch {
+        // Sin medida, la tarjeta conserva el diseño de escritorio.
+      }
+    };
+    sync();
+    try {
+      query.addEventListener('change', sync);
+      return () => {
+        query.removeEventListener('change', sync);
+      };
+    } catch {
+      return undefined;
+    }
+  }, []);
+
+  // NAP-U22: al iniciar en móvil, la escena sube arriba de la ventana una
+  // sola vez; mientras habla, la ventana no se mueve sola (U15).
+  useEffect(() => {
+    if (!dockKey || !isMobileWidth) {
+      if (!dockKey) startScrolledRef.current = false;
+      return;
+    }
+    if (startScrolledRef.current) return;
+    startScrolledRef.current = true;
+    try {
+      dockCardRef.current?.scrollIntoView({
+        block: 'start',
+        behavior: guidePrefersReducedMotion() ? 'auto' : 'smooth',
+      });
+    } catch {
+      // Llevar la escena arriba es cortesía de inicio; después no se mueve.
+    }
+  }, [dockKey, isMobileWidth]);
+
+  // NAP-U22: con un campo enfocado y el teclado abierto (visualViewport más
+  // bajo), la escena se encoge a la mini guía; al cerrarse vuelve a grande.
+  // Al encogerse, el campo enfocado nunca queda tapado (nearest una vez).
+  useEffect(() => {
+    if (!dockKey || !isMobileWidth) {
+      keyboardMiniRef.current = false;
+      setKeyboardMini(false);
+      return;
+    }
+    const viewport = window.visualViewport ?? null;
+    if (!viewport || typeof viewport.addEventListener !== 'function') return;
+    const sync = (): void => {
+      const shrunk = viewport.height < window.innerHeight * 0.75;
+      const focused = document.activeElement;
+      const editing =
+        focused instanceof HTMLElement &&
+        (focused.tagName === 'INPUT' ||
+          focused.tagName === 'TEXTAREA' ||
+          focused.tagName === 'SELECT' ||
+          focused.isContentEditable);
+      const is = shrunk && editing;
+      const was = keyboardMiniRef.current;
+      keyboardMiniRef.current = is;
+      if (is && !was && focused instanceof HTMLElement) {
+        try {
+          focused.scrollIntoView({ block: 'nearest' });
+        } catch {
+          // El campo ya está a la vista o el navegador lo llevó.
+        }
+      }
+      setKeyboardMini(is);
+    };
+    sync();
+    viewport.addEventListener('resize', sync);
+    document.addEventListener('focusin', sync);
+    document.addEventListener('focusout', sync);
+    return () => {
+      viewport.removeEventListener('resize', sync);
+      document.removeEventListener('focusin', sync);
+      document.removeEventListener('focusout', sync);
+    };
+  }, [dockKey, isMobileWidth]);
+
+  // NAP-U22 (labios congelados): acoplar/desacoplar es solo CSS (mismo nodo,
+  // el video nunca se mueve), pero tras el cambio se reanuda el video por si
+  // el compositor móvil lo pausó. El vigilante insiste si sigue congelado.
+  useEffect(() => {
+    if (status !== 'live' && status !== 'connecting') return;
+    const container = containerRef.current;
+    if (!container) return;
+    let video: HTMLVideoElement | null = null;
+    try {
+      video = container.querySelector('video');
+    } catch {
+      // Sin video no hay nada que reanudar.
+    }
+    if (!video) return;
+    try {
+      const pending = video.play();
+      if (pending && typeof pending.catch === 'function') pending.catch(() => undefined);
+    } catch {
+      // El vigilante de cuadros insiste si sigue congelado.
+    }
+  }, [docked, keyboardMini, status]);
 
   // NAP-U19.3: el estado abre/cierra el modal nativo (centrado por el
   // navegador, foco atrapado, Escape nativo) con foco inicial en la casilla.
@@ -796,10 +934,10 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
       <div ref={dockHostRef} className="napster-dock-host" data-testid="napster-dock-host">
       <section
         ref={dockCardRef}
-        className={docked ? 'napster-card napster-docked' : 'napster-card'}
+        className={cardClassName}
         data-testid="napster-avatar-text"
-        aria-labelledby={docked ? undefined : 'napster-chat'}
-        aria-label={docked ? texts.liveGuide : undefined}
+        aria-labelledby={miniOn ? undefined : 'napster-chat'}
+        aria-label={miniOn ? texts.liveGuide : undefined}
         onClick={onDockedClick}
       >
         <h2 id="napster-chat">{texts.textTitle}</h2>
@@ -904,10 +1042,10 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     <div ref={dockHostRef} className="napster-dock-host" data-testid="napster-dock-host">
     <section
       ref={dockCardRef}
-      className={docked ? 'napster-card napster-docked' : 'napster-card'}
+      className={cardClassName}
       data-testid="napster-avatar-live"
-      aria-labelledby={docked ? undefined : 'napster-session'}
-      aria-label={docked ? texts.liveGuide : undefined}
+      aria-labelledby={miniOn ? undefined : 'napster-session'}
+      aria-label={miniOn ? texts.liveGuide : undefined}
       onClick={onDockedClick}
     >
       <h2 id="napster-session" className="napster-status">
@@ -921,6 +1059,15 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
             alt={texts.previewAlt}
             data-testid="napster-avatar-preview"
             className={showConnecting ? 'napster-preview napster-preview-waiting' : 'napster-preview'}
+          />
+        ) : null}
+        {videoStalled ? (
+          <img
+            src={sessionPhoto ?? previewUrl ?? DEFAULT_AVATAR_PREVIEW_URL}
+            alt=""
+            aria-hidden="true"
+            data-testid="napster-stall-fallback"
+            className="napster-stall-fallback"
           />
         ) : null}
       </div>

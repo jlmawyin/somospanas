@@ -595,14 +595,19 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
             Math.min(cajaGuia!.y + cajaGuia!.height, viewport.height) - Math.max(cajaGuia!.y, 0);
           expect(altoVisible).toBeGreaterThanOrEqual(80);
           if (viewport.width < 768) {
-            // En celular no hay sticky: la guía viaja acoplada con su tamaño.
-            const mini = page.locator('.napster-card.napster-docked');
-            await mini.waitFor({ state: 'visible' });
-            const cajaMini = await mini.boundingBox();
-            expect(cajaMini).not.toBeNull();
-            expect(cajaMini!.height).toBeGreaterThanOrEqual(110);
-            expect(cajaMini!.height).toBeLessThanOrEqual(130);
-            expect(cajaMini!.width).toBeGreaterThan(viewport.width - 4);
+            // NAP-U22: en celular la sesión es el centro: escena grande fija
+            // arriba (no la mini de U16), con el video de al menos 220 px.
+            const escena = page.locator('.napster-card.napster-spotlight-fixed');
+            await escena.waitFor({ state: 'visible' });
+            const cajaEscena = await escena.boundingBox();
+            expect(cajaEscena).not.toBeNull();
+            expect(cajaEscena!.y).toBeLessThanOrEqual(2);
+            expect(cajaEscena!.width).toBeGreaterThan(viewport.width - 4);
+            if ((await page.getByTestId('napster-avatar-live').count()) > 0) {
+              const cajaVideo = await page.getByTestId('napster-avatar-video').boundingBox();
+              expect(cajaVideo).not.toBeNull();
+              expect(cajaVideo!.height).toBeGreaterThanOrEqual(220);
+            }
           }
           try {
             await page.screenshot({ path: join(ARTIFACTS, `u16-guia-${viewport.etiqueta}-${tema}-abajo.png`) });
@@ -610,11 +615,17 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
             // En local sin /opt la captura solo vive en el reporte.
           }
 
-          // Al volver arriba se desacopla (o nunca se acopló, en sticky).
+          // Al volver arriba se desacopla (NAP-U22: en móvil < 900 px la
+          // escena fija vuelve al flujo; en escritorio se quita la mini).
           await page.evaluate(() => window.scrollTo(0, 0));
-          await page.waitForFunction(() => !document.querySelector('.napster-card.napster-docked'), undefined, {
-            timeout: 5000,
-          });
+          await page.waitForFunction(
+            (ancho: number) =>
+              !document.querySelector(
+                ancho < 900 ? '.napster-card.napster-spotlight-fixed' : '.napster-card.napster-docked',
+              ),
+            viewport.width,
+            { timeout: 5000 },
+          );
         } finally {
           await page.unrouteAll({ behavior: 'ignoreErrors' });
           await page.close();
@@ -824,4 +835,216 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
       });
     }
   }
+
+  // NAP-U22: la avatar al centro en móvil (390×844, día y noche) con sesión
+  // simulada (la petición queda pendiente: la guía sigue activa sin llegar al
+  // API ni a Napster). Conoce iniciado, creación abierta y formulario
+  // desplazado con la avatar arriba y visible; teclado simulado (mini guía).
+  for (const { tema } of TEMAS) {
+    it(`centro U22 movil-390x844 en ${tema}: escena grande arriba, fija al desplazar y mini con teclado`, async () => {
+      expect(browser).toBeTruthy();
+      const page = await browser!.newPage({ viewport: { width: 390, height: 844 } });
+      try {
+        await page.route('**/*', (route) => {
+          const url = new URL(route.request().url());
+          // Sesión simulada: sin respuesta no hay llamada real a Napster.
+          if (url.pathname === '/api/avatar-session') return;
+          if (url.hostname === 'somospanas.com') void route.continue();
+          else void route.abort();
+        });
+        await page.addInitScript((temaFijado: string) => {
+          try {
+            window.localStorage.setItem('fp_tema', temaFijado);
+            window.localStorage.setItem('fp_locale', 'es');
+            window.localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
+          } catch {
+            // Sin almacenamiento la página usa sistema y español.
+          }
+        }, tema);
+        // Teclado simulado: viewport visual falso que el test encoge.
+        await page.addInitScript(() => {
+          const listeners = new Set<() => void>();
+          const falso = {
+            height: 844,
+            width: 390,
+            addEventListener: (tipo: string, oyente: () => void): void => {
+              if (tipo === 'resize') listeners.add(oyente);
+            },
+            removeEventListener: (tipo: string, oyente: () => void): void => {
+              if (tipo === 'resize') listeners.delete(oyente);
+            },
+          };
+          const ventana = window as unknown as Record<string, unknown>;
+          try {
+            Object.defineProperty(window, 'visualViewport', { configurable: true, value: falso });
+            ventana.__u22teclado = {
+              ok: true,
+              setHeight: (alto: number): void => {
+                falso.height = alto;
+                listeners.forEach((oyente) => oyente());
+              },
+            };
+          } catch {
+            ventana.__u22teclado = { ok: false };
+          }
+        });
+        await page.goto(ORIGEN, { waitUntil: 'domcontentloaded' });
+        await page.getByTestId('portal-landing').waitFor({ state: 'visible' });
+        await page.getByTestId('portal-avatar-greeting').waitFor({ state: 'visible' });
+        const tecladoOk = await page.evaluate(
+          () =>
+            (window as unknown as { __u22teclado?: { ok?: boolean } }).__u22teclado?.ok === true,
+        );
+        expect(tecladoOk).toBe(true);
+
+        // Conoce iniciado: la escena sube arriba una vez y queda grande.
+        await page.getByTestId('portal-hero-meet').click();
+        const tarjeta = page.locator('[data-testid="napster-avatar-live"],[data-testid="napster-avatar-text"]');
+        await tarjeta.waitFor({ state: 'visible' });
+        await page.locator('.napster-card.napster-spotlight').waitFor({ state: 'visible' });
+        await page.waitForFunction(
+          () => {
+            const card = document.querySelector(
+              '[data-testid="napster-avatar-live"],[data-testid="napster-avatar-text"]',
+            );
+            return card instanceof HTMLElement && card.getBoundingClientRect().top <= 2;
+          },
+          undefined,
+          { timeout: 8000 },
+        );
+        if ((await page.getByTestId('napster-avatar-live').count()) > 0) {
+          const cajaVideo = await page.getByTestId('napster-avatar-video').boundingBox();
+          expect(cajaVideo).not.toBeNull();
+          expect(cajaVideo!.height).toBeGreaterThanOrEqual(220);
+        }
+        // Aviso, etiqueta de IA y terminar: pintados y legibles. La escena
+        // sube arriba al iniciar, así que el aviso puede quedar sobre el
+        // pliegue: se afirma pintado y en AA, no dentro de la ventana.
+        await page.getByTestId('demo-notice').waitFor({ state: 'visible' });
+        const contrasteAviso = await medirContrasteU19(page, '[data-testid="demo-notice-text"]');
+        expect(contrasteAviso, `aviso: ${contrasteAviso.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+        for (const testid of ['napster-ai-label', 'napster-avatar-end']) {
+          const el = tarjeta.getByTestId(testid);
+          await el.waitFor({ state: 'visible' });
+          expect(await el.boundingBox(), testid).not.toBeNull();
+        }
+        try {
+          mkdirSync(ARTIFACTS, { recursive: true });
+          await page.screenshot({ path: join(ARTIFACTS, `u22-conoce-movil-390x844-${tema}.png`) });
+        } catch {
+          // En local sin /opt la captura solo vive en el reporte.
+        }
+
+        // Creación abierta: la avatar sigue arriba y visible.
+        await page.getByTestId('portal-hero-create').click();
+        await page.getByTestId('interview-panel').waitFor({ state: 'visible' });
+        const cajaCreacion = await tarjeta.boundingBox();
+        expect(cajaCreacion).not.toBeNull();
+        expect(cajaCreacion!.y).toBeGreaterThanOrEqual(0);
+        expect(cajaCreacion!.y).toBeLessThan(844);
+        try {
+          await page.screenshot({ path: join(ARTIFACTS, `u22-creacion-movil-390x844-${tema}.png`) });
+        } catch {
+          // En local sin /opt la captura solo vive en el reporte.
+        }
+
+        // Formulario desplazado: la escena queda fija arriba y grande.
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.locator('.napster-card.napster-spotlight-fixed').waitFor({ state: 'visible' });
+        const cajaFija = await tarjeta.boundingBox();
+        expect(cajaFija).not.toBeNull();
+        expect(cajaFija!.y).toBeLessThanOrEqual(2);
+        if ((await page.getByTestId('napster-avatar-live').count()) > 0) {
+          const cajaVideo = await page.getByTestId('napster-avatar-video').boundingBox();
+          expect(cajaVideo).not.toBeNull();
+          expect(cajaVideo!.height).toBeGreaterThanOrEqual(220);
+        }
+        // Sin video no hay overlay de congelado.
+        expect(await page.locator('[data-testid="napster-stall-fallback"]').count()).toBe(0);
+        try {
+          await page.screenshot({ path: join(ARTIFACTS, `u22-formulario-movil-390x844-${tema}.png`) });
+        } catch {
+          // En local sin /opt la captura solo vive en el reporte.
+        }
+
+        // Teclado simulado: mini guía sin tapar el campo. focus() en vez de
+        // clic: la escena fija puede cubrir el punto y el clic caería en ella.
+        await page.evaluate(() => {
+          const control = (window as unknown as { __u22teclado?: { setHeight?: (n: number) => void } })
+            .__u22teclado;
+          control?.setHeight?.(300);
+        });
+        await page.locator('#interview-title').focus();
+        await page.locator('.napster-card.napster-docked').waitFor({ state: 'visible' });
+        const cajaMini = await tarjeta.boundingBox();
+        expect(cajaMini).not.toBeNull();
+        expect(cajaMini!.height).toBeGreaterThanOrEqual(110);
+        expect(cajaMini!.height).toBeLessThanOrEqual(130);
+        const cajaCampo = await page.locator('#interview-title').boundingBox();
+        expect(cajaCampo).not.toBeNull();
+        expect(cajaCampo!.y).toBeGreaterThanOrEqual(cajaMini!.y + cajaMini!.height - 1);
+        expect(cajaCampo!.y + cajaCampo!.height).toBeLessThanOrEqual(844);
+        try {
+          await page.screenshot({ path: join(ARTIFACTS, `u22-teclado-movil-390x844-${tema}.png`) });
+        } catch {
+          // En local sin /opt la captura solo vive en el reporte.
+        }
+
+        // Al cerrar el teclado vuelve a grande.
+        await page.evaluate(() => {
+          const control = (window as unknown as { __u22teclado?: { setHeight?: (n: number) => void } })
+            .__u22teclado;
+          control?.setHeight?.(844);
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        });
+        await page.waitForFunction(() => !document.querySelector('.napster-card.napster-docked'), undefined, {
+          timeout: 5000,
+        });
+        await page.locator('.napster-card.napster-spotlight').waitFor({ state: 'visible' });
+      } finally {
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+        await page.close();
+      }
+    });
+  }
+
+  // NAP-U22: en escritorio no cambia nada.
+  it('centro U22 escritorio-1440x960 en dia: sin cambios', async () => {
+    expect(browser).toBeTruthy();
+    const page = await browser!.newPage({ viewport: { width: 1440, height: 960 } });
+    try {
+      await page.route('**/*', (route) => {
+        const url = new URL(route.request().url());
+        // Sesión simulada: sin respuesta no hay llamada real a Napster.
+        if (url.pathname === '/api/avatar-session') return;
+        if (url.hostname === 'somospanas.com') void route.continue();
+        else void route.abort();
+      });
+      await page.addInitScript(() => {
+        try {
+          window.localStorage.setItem('fp_tema', 'dia');
+          window.localStorage.setItem('fp_locale', 'es');
+          window.localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
+        } catch {
+          // Sin almacenamiento la página usa sistema y español.
+        }
+      });
+      await page.goto(ORIGEN, { waitUntil: 'domcontentloaded' });
+      await page.getByTestId('portal-landing').waitFor({ state: 'visible' });
+      await page.getByTestId('portal-avatar-greeting').waitFor({ state: 'visible' });
+      await page.getByTestId('portal-hero-meet').click();
+      const tarjeta = page.locator('[data-testid="napster-avatar-live"],[data-testid="napster-avatar-text"]');
+      await tarjeta.waitFor({ state: 'visible' });
+      expect(await page.locator('.napster-card.napster-spotlight').count()).toBe(0);
+      try {
+        mkdirSync(ARTIFACTS, { recursive: true });
+        await page.screenshot({ path: join(ARTIFACTS, 'u22-escritorio-1440x960-dia.png') });
+      } catch {
+        // En local sin /opt la captura solo vive en el reporte.
+      }
+    } finally {
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await page.close();
+    }
+  });
 });

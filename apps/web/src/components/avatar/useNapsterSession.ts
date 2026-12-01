@@ -15,7 +15,7 @@ import {
   type NapsterCompanionApiInstance,
 } from '@touchcastllc/napster-companion-api';
 import type { AvatarLang, AvatarSessionResponse, AvatarVisitor } from '@fiestapay/shared';
-import { AvatarSessionError, api } from '../../api/client';
+import { ApiError, AvatarSessionError, api } from '../../api/client';
 import { createAvatarToolRouter, type AvatarToolRouter } from './toolRouter';
 import { clearCreateIntent, consumeCreateIntent, peekCreateIntent } from './sessionIntent';
 import { installSdkNoScrollFocus } from './sdk-focus-guard';
@@ -199,6 +199,47 @@ function tokenErrorCode(error: unknown): string {
   return 'network';
 }
 
+/** NAP-U22: espera antes del único reintento del token de video. */
+export const TOKEN_NETWORK_RETRY_MS = 600;
+
+/**
+ * NAP-U22 (DANNGG): clase real del fallo al pedir el token, sin datos
+ * sensibles (solo el nombre de la clase: `network:TypeError`,
+ * `network:AbortError`, `network:timeout`). Los HTTP 403/409/429 conservan
+ * su código exacto.
+ */
+export function tokenErrorClass(error: unknown): string {
+  const base = tokenErrorCode(error);
+  if (base !== 'network') return base;
+  if (error instanceof ApiError && error.status === 408) return 'network:timeout';
+  const name = tokenErrorName(error);
+  return name ? `network:${name}` : 'network:unknown';
+}
+
+/**
+ * NAP-U22: nombre de la clase del error, solo letras (DOMException no es
+ * Error: los abortos del navegador llegan por esa rama).
+ */
+function tokenErrorName(error: unknown): string | null {
+  let raw: unknown;
+  if (error instanceof Error) raw = error.name;
+  else if (typeof DOMException !== 'undefined' && error instanceof DOMException) raw = error.name;
+  else return null;
+  if (typeof raw !== 'string' || raw.length === 0) return null;
+  const clean = raw.replace(/[^A-Za-z]/g, '').slice(0, 24);
+  return clean.length > 0 ? clean : null;
+}
+
+/**
+ * NAP-U22 (DANNGG): el token de video reintenta una vez los fallos sin
+ * respuesta HTTP (el pedido ni salió del celular: TypeError, AbortError,
+ * timeout). Con respuesta del servidor (429, 403, 404, 503…) vale el manejo
+ * actual: el 429 ya reintenta dentro del intento.
+ */
+function isTokenRetryable(error: unknown): boolean {
+  return !(error instanceof AvatarSessionError);
+}
+
 /** NAP-U1: estados del botón del micrófono en el video. */
 export type NapsterMicState = 'ready' | 'listening' | 'processing' | 'denied' | 'error';
 
@@ -334,6 +375,8 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   const readyRef = useRef(false);
   const textReadyRef = useRef(false);
   const mintErrorRef = useRef<AvatarSessionError | null>(null);
+  // NAP-U22: el token de video reintenta una sola vez por pedido.
+  const tokenRetriedRef = useRef(false);
   const captionIdRef = useRef(0);
   // NAP-U21: tragadores de JSON de tool, uno por buffer (subtítulos y chat).
   const captionJsonSkipRef = useRef(createJsonSkip());
@@ -609,11 +652,13 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   /**
    * Pide una sesión al servidor (NAP-F4w): con reintento 429 y, si el evento
    * no existe o no es visible, degradación silenciosa a saludo público. El
-   * visitante de la respuesta fija las tools del router.
+   * visitante de la respuesta fija las tools del router. NAP-U22 (DANNGG):
+   * el token de video reintenta una vez tras 600 ms ante un fallo de red.
    */
   const mintSession = useCallback(
     async (mode?: 'text'): Promise<AvatarSessionResponse> => {
       mintErrorRef.current = null;
+      tokenRetriedRef.current = false;
       diagnostics.recordStatus('token.requested');
       const attempt = async (withSlug: boolean): Promise<AvatarSessionResponse> => {
         const slug = withSlug && !degradedRef.current ? eventSlugRef.current : undefined;
@@ -651,8 +696,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
           throw error;
         }
       };
-      try {
-        const session = await attempt(true);
+      const onSession = (session: AvatarSessionResponse): void => {
         if (mode !== 'text') clearCreateIntent();
         router.setVisitor(session.visitor);
         applySessionIdentity(session);
@@ -664,12 +708,31 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
           if (greetingRef.current && audioReadyRef.current) scheduleGreetingTimer();
         }
         diagnostics.recordStatus('token.received');
+      };
+      try {
+        const session = await attempt(true);
+        onSession(session);
         return session;
       } catch (error) {
+        // NAP-U22 (DANNGG): el video reintenta el token una vez tras 600 ms
+        // ante un fallo de red (el pedido a veces ni sale del celular).
+        let failure: unknown = error;
+        if (mode !== 'text' && !tokenRetriedRef.current && isTokenRetryable(error)) {
+          tokenRetriedRef.current = true;
+          diagnostics.recordStatus('token.retry.network');
+          await sleep(TOKEN_NETWORK_RETRY_MS);
+          try {
+            const session = await attempt(true);
+            onSession(session);
+            return session;
+          } catch (retryError) {
+            failure = retryError;
+          }
+        }
         // NAP-F4w: 404 con slug → se cae al saludo público sin revelar nada.
         if (
-          error instanceof AvatarSessionError &&
-          error.code === 'event_not_found' &&
+          failure instanceof AvatarSessionError &&
+          failure.code === 'event_not_found' &&
           eventSlugRef.current &&
           !degradedRef.current
         ) {
@@ -677,20 +740,11 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
           setDegradedToPublic(true);
           diagnostics.recordStatus('degraded.public');
           const session = await attempt(false);
-          if (mode !== 'text') clearCreateIntent();
-          router.setVisitor(session.visitor);
-          applySessionIdentity(session);
-          if (mode !== 'text') {
-            clearGreetingTimer();
-            greetingRef.current = sessionGreeting(session);
-            greetingSettledRef.current = false;
-            if (greetingRef.current && audioReadyRef.current) scheduleGreetingTimer();
-          }
-          diagnostics.recordStatus('token.received');
+          onSession(session);
           return session;
         }
-        diagnostics.recordError(tokenErrorCode(error), 'token');
-        throw error;
+        diagnostics.recordError(tokenErrorClass(failure), 'token');
+        throw failure;
       }
     },
     [router, applySessionIdentity, diagnostics, clearGreetingTimer, scheduleGreetingTimer],
