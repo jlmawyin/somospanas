@@ -19,11 +19,12 @@ import { privacyHref } from '../../lib/privacidad';
 import { readConsent, saveConsent } from './consent';
 import { useNapsterSession, type NapsterSessionStatus } from './useNapsterSession';
 import { useVideoStallGuard } from './video-stall';
-import { createAvatarToolRouter, type AvatarToolRouter } from './toolRouter';
+import { AVATAR_FLASH_CLASS, createAvatarToolRouter, type AvatarToolRouter } from './toolRouter';
 import { markCreateIntent } from './sessionIntent';
 import { AVATAR_OPEN_EVENT, tryClaimAvatarOpen } from './avatar-open';
+import { AVATAR_SUGGEST_EVENT } from './avatar-suggest';
 import { isFullyOnScreen } from '../../guide/scroll-visibility';
-import { guidePrefersReducedMotion } from '../../guide/showOnScreen';
+import { GUIDE_DRAFT_EVENT, guidePrefersReducedMotion } from '../../guide/showOnScreen';
 import {
   AVATAR_REPORT_OPEN_EVENT,
   captionsToTranscript,
@@ -43,6 +44,18 @@ export const DEFAULT_AVATAR_PREVIEW_URL =
 
 /** NAP-U13: a los 8 s sin video, la espera avisa que la guía se prepara. */
 export const AVATAR_LONG_WAIT_MS = 8_000;
+
+/** NAP-U22b: la escena compacta vuelve sola a normal a los 6 s de la tool. */
+export const COMPACT_TOOL_MS = 6_000;
+
+/** NAP-U22b: tools que muestran o llenan algo en pantalla (achican la escena). */
+const COMPACT_TOOL_NAMES = [
+  'fill_event_draft',
+  'show_on_screen',
+  'show_event_details',
+  'suggest_avatars',
+  'open_avatar_settings',
+] as const;
 
 export interface NapsterAvatarProps {
   /** Slug del evento abierto; el servidor valida y decide `guest`. */
@@ -150,6 +163,13 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   const [keyboardMini, setKeyboardMini] = useState(false);
   const keyboardMiniRef = useRef(false);
   const startScrolledRef = useRef(false);
+  // NAP-U22b: una tool visual achica la escena sin hacerla desaparecer; vuelve
+  // sola con el siguiente mensaje, con la voz o a los 6 s. El teclado manda.
+  const [compactTool, setCompactTool] = useState(false);
+  const compactTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const compactMarkRef = useRef(0);
+  const compactNameRef = useRef<string | null>(null);
+  const msgCountRef = useRef(0);
   const [draft, setDraft] = useState('');
   // NAP-U19: sin marca guardada, el reposo pide consentimiento antes de
   // iniciar. NAP-U19.3: el consentimiento es un diálogo modal nativo
@@ -175,12 +195,46 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   if (!diagRef.current) {
     diagRef.current = createAvatarDiagnostics({ lang, visitor: 'public' });
   }
+  // NAP-U22b: achicar y restaurar la escena. La marca cuenta los mensajes
+  // al momento de la tool; solo un mensaje posterior restaura (el que
+  // acompaña a la tool no cuenta).
+  const disengageCompact = useCallback((): void => {
+    if (compactTimerRef.current !== null) {
+      clearTimeout(compactTimerRef.current);
+      compactTimerRef.current = null;
+    }
+    compactNameRef.current = null;
+    setCompactTool(false);
+  }, []);
+  const engageCompact = useCallback(
+    (name: string): void => {
+      if (!(COMPACT_TOOL_NAMES as readonly string[]).includes(name)) return;
+      compactNameRef.current = name;
+      compactMarkRef.current = msgCountRef.current;
+      if (compactTimerRef.current !== null) clearTimeout(compactTimerRef.current);
+      compactTimerRef.current = setTimeout(() => {
+        compactTimerRef.current = null;
+        compactNameRef.current = null;
+        setCompactTool(false);
+      }, COMPACT_TOOL_MS);
+      setCompactTool(true);
+    },
+    [],
+  );
+  const engageCompactRef = useRef(engageCompact);
+  engageCompactRef.current = engageCompact;
+  const disengageCompactRef = useRef(disengageCompact);
+  disengageCompactRef.current = disengageCompact;
   const routerRef = useRef<AvatarToolRouter | null>(null);
   if (!routerRef.current) {
     routerRef.current = createAvatarToolRouter({
       visitor: 'public',
       inviteSlug: eventSlug,
-      reportTool: (name, code, ms) => diagRef.current?.recordTool(name, code, ms),
+      reportTool: (name, code, ms) => {
+        diagRef.current?.recordTool(name, code, ms);
+        // NAP-U22b: la tool visual que sí mostró algo achica la escena.
+        if (code === 'ok') engageCompactRef.current(name);
+      },
     });
   }
   const session = useNapsterSession({
@@ -217,6 +271,8 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     muted,
     notifyLocation,
   } = session;
+  // NAP-U22b: la tool marca cuántos mensajes hay; uno nuevo restaura.
+  msgCountRef.current = captions.length + textMessages.length;
   // NAP-U19.3: abrir el diálogo fija el modo pendiente (video o texto) con la
   // casilla sin marcar; «Continuar» guarda la marca y arranca en el mismo
   // gesto; «Cancelar» cierra sin guardar ni iniciar.
@@ -292,10 +348,14 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   const spotlight = isMobileWidth && dockKey !== null && !keyboardMini;
   const spotlightFixed = spotlight && docked;
   const miniOn = keyboardMini || (docked && !isMobileWidth);
+  // NAP-U22b: la tool visual achica la escena en móvil (el teclado manda; en
+  // escritorio no cambia de tamaño, solo queda el resaltado).
+  const compact = compactTool && isMobileWidth && dockKey !== null && !keyboardMini;
   let cardClassName = 'napster-card';
   if (miniOn) cardClassName = 'napster-card napster-docked';
-  else if (spotlightFixed) cardClassName = 'napster-card napster-spotlight napster-spotlight-fixed';
-  else if (spotlight) cardClassName = 'napster-card napster-spotlight';
+  else if (spotlightFixed)
+    cardClassName = `napster-card napster-spotlight napster-spotlight-fixed${compact ? ' napster-compact' : ''}`;
+  else if (spotlight) cardClassName = `napster-card napster-spotlight${compact ? ' napster-compact' : ''}`;
 
   // NAP-U22: vigilante de cuadros; congelado funde a la foto hasta que vuelvan.
   const recordStall = useCallback((name: string): void => {
@@ -314,6 +374,8 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   // NAP-U16: si la tarjeta sale de la vista con sesión activa, se acopla como
   // mini guía con el MISMO nodo (solo clases CSS: el SDK no se mueve ni se
   // reinicia). El lugar original reserva su alto: acoplar no desplaza (U15).
+  // NAP-U22b2: con el teclado, la tarjeta sigue fija (mini) aunque su lugar
+  // vuelva a la vista: la reserva se conserva y se re-mide al cambiar.
   useEffect(() => {
     const host = dockHostRef.current;
     if (!dockKey || !host || typeof IntersectionObserver !== 'function') {
@@ -329,7 +391,9 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
       (entries) => {
         const entry = entries[0];
         if (!entry) return;
-        if (entry.isIntersecting) {
+        // Con teclado la tarjeta sigue fija (mini): se reserva su alto aunque
+        // su lugar esté a la vista; solo en flujo se limpia la reserva.
+        if (entry.isIntersecting && !keyboardMini) {
           setDocked(false);
           try {
             host.style.height = '';
@@ -345,7 +409,7 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
         } catch {
           // Sin medida, la mini se acopla igual sobre el flujo.
         }
-        setDocked(true);
+        setDocked(!entry.isIntersecting);
       },
       { threshold: 0 },
     );
@@ -358,7 +422,7 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
         // La limpieza nunca rompe la tarjeta.
       }
     };
-  }, [dockKey]);
+  }, [dockKey, keyboardMini]);
 
   /** NAP-U16: la persona toca la mini y vuelve a la tarjeta completa. */
   const backToCard = useCallback((): void => {
@@ -422,7 +486,6 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
 
   // NAP-U22: con un campo enfocado y el teclado abierto (visualViewport más
   // bajo), la escena se encoge a la mini guía; al cerrarse vuelve a grande.
-  // Al encogerse, el campo enfocado nunca queda tapado (nearest una vez).
   useEffect(() => {
     if (!dockKey || !isMobileWidth) {
       keyboardMiniRef.current = false;
@@ -443,11 +506,15 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
       const is = shrunk && editing;
       const was = keyboardMiniRef.current;
       keyboardMiniRef.current = is;
+      // NAP-U22b2: al encoger, colocación inmediata e instantánea (cancela el
+      // scroll suave nativo, que con el cambio de layout dejaba el campo
+      // fuera de la vista); el ajuste diferido corrige tras la mini. 'auto'
+      // no vale: hereda el smooth global; 'instant' sí salta.
       if (is && !was && focused instanceof HTMLElement) {
         try {
-          focused.scrollIntoView({ block: 'nearest' });
+          focused.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         } catch {
-          // El campo ya está a la vista o el navegador lo llevó.
+          // El navegador ya llevó el campo o el foco se movió.
         }
       }
       setKeyboardMini(is);
@@ -462,6 +529,89 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
       document.removeEventListener('focusout', sync);
     };
   }, [dockKey, isMobileWidth]);
+
+  // NAP-U22b2: tras aplicar la mini, si el campo enfocado quedó tapado o
+  // fuera de la vista (el cambio de reserva mueve el layout), un ajuste
+  // instantáneo lo deja debajo de la mini. Segunda fase del desplazamiento
+  // que inició la persona al enfocar; si ya está bien, no toca nada.
+  const kbAdjustRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!keyboardMini || !isMobileWidth) {
+      kbAdjustRef.current = null;
+      return;
+    }
+    const focused = document.activeElement;
+    if (!(focused instanceof HTMLElement) || kbAdjustRef.current === focused) return;
+    kbAdjustRef.current = focused;
+    const timer = window.setTimeout(() => {
+      try {
+        if (document.activeElement !== focused) return;
+        const card = dockCardRef.current;
+        const miniBottom = card instanceof HTMLElement ? card.getBoundingClientRect().bottom : 0;
+        const rect = focused.getBoundingClientRect();
+        if (rect.top >= miniBottom && rect.bottom <= window.innerHeight) return;
+        focused.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      } catch {
+        // El navegador ya llevó el campo o el foco se movió.
+      }
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [keyboardMini, isMobileWidth]);
+
+  // NAP-U22b: el borrador y la sugerencia también achican aunque lleguen por
+  // evento (es la misma señal de «la guía mostró algo», idempotente).
+  useEffect(() => {
+    const onDraft = (): void => {
+      engageCompactRef.current('fill_event_draft');
+    };
+    const onSuggest = (): void => {
+      engageCompactRef.current('suggest_avatars');
+    };
+    document.addEventListener(GUIDE_DRAFT_EVENT, onDraft);
+    document.addEventListener(AVATAR_SUGGEST_EVENT, onSuggest);
+    return () => {
+      document.removeEventListener(GUIDE_DRAFT_EVENT, onDraft);
+      document.removeEventListener(AVATAR_SUGGEST_EVENT, onSuggest);
+      if (compactTimerRef.current !== null) {
+        clearTimeout(compactTimerRef.current);
+        compactTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  // NAP-U22b: la escena vuelve sola a normal con el siguiente mensaje (de la
+  // persona o de la guía), con la voz o al terminar la sesión.
+  const captionCount = captions.length;
+  const textCount = textMessages.length;
+  useEffect(() => {
+    if (!compactTool) return;
+    if (!dockKey || mic === 'listening' || captionCount + textCount > compactMarkRef.current) {
+      disengageCompactRef.current();
+    }
+  }, [compactTool, dockKey, mic, captionCount, textCount]);
+
+  // NAP-U22b: al achicar, lo afectado se ve completo debajo con su resaltado:
+  // el router ya lo desplazó y resaltó; nearest solo ajusta si quedó tapado
+  // por la escena (una vez, sin saltos mientras habla).
+  useEffect(() => {
+    if (!compactTool || !isMobileWidth) return;
+    const timer = window.setTimeout(() => {
+      try {
+        const flashed = document.querySelector(`.${AVATAR_FLASH_CLASS}`);
+        const fallback =
+          compactNameRef.current === 'fill_event_draft'
+            ? document.querySelector('[data-testid="interview-step-panel"]')
+            : compactNameRef.current === 'suggest_avatars'
+              ? document.querySelector('[data-testid="avatar-suggested"]')
+              : null;
+        const target = flashed ?? fallback;
+        if (target instanceof HTMLElement) target.scrollIntoView({ block: 'nearest' });
+      } catch {
+        // El ajuste es cortesía; el resaltado ya quedó.
+      }
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [compactTool, isMobileWidth]);
 
   // NAP-U22 (labios congelados): acoplar/desacoplar es solo CSS (mismo nodo,
   // el video nunca se mueve), pero tras el cambio se reanuda el video por si

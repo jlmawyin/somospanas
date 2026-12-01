@@ -20,6 +20,7 @@ import {
 } from '../components/avatar/video-stall';
 import { tokenErrorClass } from '../components/avatar/useNapsterSession';
 import type { AvatarReportBody } from '../components/avatar/avatar-diagnostics';
+import { GUIDE_DRAFT_EVENT } from '../guide/showOnScreen';
 
 vi.mock('@touchcastllc/napster-companion-api', () => ({
   NapsterCompanionApiSdk: { init: vi.fn() },
@@ -103,6 +104,14 @@ function fireIntersecting(value: boolean): void {
     [{ isIntersecting: value } as IntersectionObserverEntry],
     {} as IntersectionObserver,
   );
+}
+
+/** Rect mockeado para el ajuste de teclado (jsdom no maqueta). */
+function fullRect(partial: Partial<DOMRect>): DOMRect {
+  return {
+    x: 0, y: 0, top: 0, left: 0, bottom: 0, right: 0, width: 0, height: 0,
+    ...partial,
+  } as unknown as DOMRect;
 }
 
 function Harness(props: {
@@ -241,24 +250,39 @@ describe('NAP-U22', () => {
     const viewport = stubVisualViewport(800);
     try {
       await startLiveSession();
+      const card = screen.getByTestId('napster-avatar-live');
+      card.getBoundingClientRect = vi.fn().mockReturnValue(fullRect({ bottom: 130 }));
       const field = document.createElement('input');
       field.scrollIntoView = vi.fn();
+      // Tapado por la mini (50 < 130): colocación inmediata y corrección.
+      field.getBoundingClientRect = vi.fn().mockReturnValue(fullRect({ top: 50, bottom: 100 }));
       document.body.appendChild(field);
       field.focus();
       fireEvent.focusIn(field);
-      expect(screen.getByTestId('napster-avatar-live').className).toContain('napster-spotlight');
+      expect(card.className).toContain('napster-spotlight');
       viewport.setHeight(400);
-      await waitFor(() =>
-        expect(screen.getByTestId('napster-avatar-live').className).toContain('napster-docked'),
-      );
-      expect(field.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
-      viewport.setHeight(800);
-      fireEvent.focusOut(field);
+      await waitFor(() => expect(card.className).toContain('napster-docked'));
+      await waitFor(() => expect(field.scrollIntoView).toHaveBeenCalledTimes(2));
+      expect(field.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'instant' });
       field.blur();
-      await waitFor(() =>
-        expect(screen.getByTestId('napster-avatar-live').className).toContain('napster-spotlight'),
-      );
-      expect(screen.getByTestId('napster-avatar-live').className).not.toContain('napster-docked');
+      fireEvent.focusOut(field);
+      await waitFor(() => expect(card.className).not.toContain('napster-docked'));
+      // Ya a la vista debajo de la mini: solo la colocación inmediata.
+      const field2 = document.createElement('input');
+      field2.scrollIntoView = vi.fn();
+      field2.getBoundingClientRect = vi.fn().mockReturnValue(fullRect({ top: 200, bottom: 250 }));
+      document.body.appendChild(field2);
+      field2.focus();
+      fireEvent.focusIn(field2);
+      await waitFor(() => expect(card.className).toContain('napster-docked'));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(field2.scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(field.scrollIntoView).toHaveBeenCalledTimes(2);
+      viewport.setHeight(800);
+      fireEvent.focusOut(field2);
+      field2.blur();
+      await waitFor(() => expect(card.className).toContain('napster-spotlight'));
+      expect(card.className).not.toContain('napster-docked');
     } finally {
       viewport.cleanup();
     }
@@ -396,5 +420,66 @@ describe('NAP-U22', () => {
     await screen.findByTestId('napster-avatar-fallback', undefined, { timeout: 8000 });
     expect(createSession).toHaveBeenCalledTimes(1);
   }, 15000);
+
+  it('compacta: una tool visual achica la escena y a los 6 s vuelve sola', async () => {
+    stubMobile();
+    await startLiveSession();
+    const card = screen.getByTestId('napster-avatar-live');
+    expect(card.className).toContain('napster-spotlight');
+    const onData = capturedConfig?.onData;
+    expect(onData).toBeTypeOf('function');
+    // report-problem abre el panel de reporte en la tarjeta y lo resalta.
+    onData?.({
+      event: 'function_implicitly_called',
+      data: { call_id: 'u22b-1', name: 'show_on_screen', arguments: { target: 'report-problem' } },
+    } as never);
+    await waitFor(() => expect(card.className).toContain('napster-compact'));
+    // Sin desaparecer: video y subtítulos siguen pintados.
+    expect(screen.getByTestId('napster-avatar-video')).toBeInTheDocument();
+    expect(screen.getByTestId('napster-avatar-captions')).toBeInTheDocument();
+    await waitFor(() => expect(card.className).not.toContain('napster-compact'), { timeout: 9000 });
+  }, 20000);
+
+  it('compacta: el mensaje de la persona la devuelve a normal', async () => {
+    stubMobile();
+    await startLiveSession();
+    const card = screen.getByTestId('napster-avatar-live');
+    // El borrador también achica aunque llegue por evento (vía de fill).
+    document.dispatchEvent(
+      new CustomEvent(GUIDE_DRAFT_EVENT, {
+        detail: {
+          proposal: { template: 'casa', title: 'Cena', includes: [], suggested: ['title'], source: 'rules' },
+        },
+      }),
+    );
+    await waitFor(() => expect(card.className).toContain('napster-compact'));
+    const onData = capturedConfig?.onData;
+    expect(onData).toBeTypeOf('function');
+    onData?.({
+      event: 'message_received',
+      data: { message: { action: 'completed', content: 'Ya la veo', role: 'user' } },
+    } as never);
+    await screen.findByText('Ya la veo');
+    await waitFor(() => expect(card.className).not.toContain('napster-compact'));
+  });
+
+  it('compacta: la siguiente pregunta de la guía la devuelve a normal', async () => {
+    stubMobile();
+    await startLiveSession();
+    const card = screen.getByTestId('napster-avatar-live');
+    const onData = capturedConfig?.onData;
+    expect(onData).toBeTypeOf('function');
+    onData?.({
+      event: 'function_implicitly_called',
+      data: { call_id: 'u22b-3', name: 'show_on_screen', arguments: { target: 'report-problem' } },
+    } as never);
+    await waitFor(() => expect(card.className).toContain('napster-compact'));
+    onData?.({
+      event: 'message_received',
+      data: { message: { action: 'completed', content: '¿Qué fecha quieres?', role: 'assistant' } },
+    } as never);
+    await screen.findByText('¿Qué fecha quieres?');
+    await waitFor(() => expect(card.className).not.toContain('napster-compact'));
+  });
 
 });

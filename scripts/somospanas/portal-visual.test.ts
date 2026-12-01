@@ -1008,6 +1008,97 @@ describe('portada raíz — primera pantalla NAP-U2', () => {
     });
   }
 
+  // NAP-U22b: con la creación abierta y la sesión simulada (petición
+  // pendiente, sin llamadas reales), el borrador de la guía llena el campo,
+  // resalta el paso y achica la escena en móvil.
+  for (const { tema } of TEMAS) {
+    it(`compacta U22b movil-390x844 en ${tema}: escena chica con el campo lleno debajo`, async () => {
+      expect(browser).toBeTruthy();
+      const page = await browser!.newPage({ viewport: { width: 390, height: 844 } });
+      try {
+        await page.route('**/*', (route) => {
+          const url = new URL(route.request().url());
+          // Sesión simulada: sin respuesta no hay llamada real a Napster.
+          if (url.pathname === '/api/avatar-session') return;
+          if (url.hostname === 'somospanas.com') void route.continue();
+          else void route.abort();
+        });
+        await page.addInitScript((temaFijado: string) => {
+          try {
+            window.localStorage.setItem('fp_tema', temaFijado);
+            window.localStorage.setItem('fp_locale', 'es');
+            window.localStorage.setItem('sp_consent_v1', JSON.stringify({ date: '2026-11-30T12:00:00.000Z' }));
+          } catch {
+            // Sin almacenamiento la página usa sistema y español.
+          }
+        }, tema);
+        await page.goto(ORIGEN, { waitUntil: 'domcontentloaded' });
+        await page.getByTestId('portal-landing').waitFor({ state: 'visible' });
+        await page.getByTestId('portal-avatar-greeting').waitFor({ state: 'visible' });
+        await page.getByTestId('portal-hero-meet').click();
+        const tarjeta = page.locator('[data-testid="napster-avatar-live"],[data-testid="napster-avatar-text"]');
+        await tarjeta.waitFor({ state: 'visible' });
+        await page.getByTestId('portal-hero-create').click();
+        await page.getByTestId('interview-panel').waitFor({ state: 'visible' });
+        // Borrador real por evento (GUIDE_DRAFT_EVENT): la entrevista lo
+        // aplica y la escena se achica; solo se evita el transporte SDK.
+        await page.evaluate(() => {
+          document.dispatchEvent(
+            new CustomEvent('fiestapay:guide-draft', {
+              detail: {
+                proposal: {
+                  template: 'casa',
+                  title: 'Cena en casa',
+                  includes: [],
+                  suggested: ['title'],
+                  source: 'rules',
+                },
+              },
+            }),
+          );
+        });
+        await page.locator('.napster-card.napster-compact').waitFor({ state: 'visible' });
+        // Escena chica (~24 % del alto, mínimo 140 px) sin desaparecer. Si el
+        // SDK real pinta el chat en vez del video, no hay escena que medir.
+        if ((await page.getByTestId('napster-avatar-live').count()) > 0) {
+          const cajaVideo = await page.getByTestId('napster-avatar-video').boundingBox();
+          expect(cajaVideo).not.toBeNull();
+          expect(cajaVideo!.height).toBeGreaterThanOrEqual(140);
+          expect(cajaVideo!.height).toBeLessThanOrEqual(260);
+        }
+        // Campo lleno y sección a la vista con su resaltado.
+        await page.waitForFunction(
+          () => {
+            const input = document.querySelector('#interview-title');
+            return input instanceof HTMLInputElement && input.value === 'Cena en casa';
+          },
+          undefined,
+          { timeout: 5000 },
+        );
+        await page.waitForFunction(
+          () => {
+            const panel = document.querySelector('[data-testid="interview-step-panel"]');
+            return panel instanceof HTMLElement && panel.getBoundingClientRect().bottom <= window.innerHeight;
+          },
+          undefined,
+          { timeout: 5000 },
+        );
+        const cajaPaso = await page.getByTestId('interview-step-panel').boundingBox();
+        expect(cajaPaso).not.toBeNull();
+        expect(cajaPaso!.y + cajaPaso!.height).toBeLessThanOrEqual(844);
+        try {
+          mkdirSync(ARTIFACTS, { recursive: true });
+          await page.screenshot({ path: join(ARTIFACTS, `u22-compacta-movil-390x844-${tema}.png`) });
+        } catch {
+          // En local sin /opt la captura solo vive en el reporte.
+        }
+      } finally {
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+        await page.close();
+      }
+    });
+  }
+
   // NAP-U22: en escritorio no cambia nada.
   it('centro U22 escritorio-1440x960 en dia: sin cambios', async () => {
     expect(browser).toBeTruthy();

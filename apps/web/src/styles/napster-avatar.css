@@ -694,6 +694,13 @@ html:has(.napster-card.napster-docked) {
     height: max(220px, 42vh);
   }
 
+  /* NAP-U22b: la tool achica la escena a ~24 % (mínimo 140 px) sin
+   * desaparecerla: la cara y los subtítulos siguen visibles. */
+  .napster-card.napster-spotlight.napster-compact .napster-video {
+    min-height: 140px;
+    height: max(140px, 24vh);
+  }
+
   .napster-card.napster-spotlight .napster-captions ol {
     min-height: 3rem;
     max-height: 5.5rem;
@@ -728,6 +735,19 @@ html:has(.napster-card.napster-docked) {
 /* Con la escena fija, los destinos del scroll bajan bajo ella. */
 html:has(.napster-card.napster-spotlight-fixed) {
   scroll-padding-top: 87vh;
+}
+
+/* NAP-U22b: con la escena compacta fija, el destino baja bajo ella. */
+html:has(.napster-card.napster-spotlight-fixed.napster-compact) {
+  scroll-padding-top: 52vh;
+}
+
+/* NAP-U22b: achicar y restaurar funde en 250 ms; con movimiento reducido
+ * el cambio es instantáneo (solo movimiento espacial, sin animar color). */
+@media (max-width: 899.98px) and (prefers-reduced-motion: no-preference) {
+  .napster-card.napster-spotlight .napster-video {
+    transition: height 250ms ease;
+  }
 }
 
 /* Respaldo de congelado (NAP-U22): funde a la foto animada sobre el video
