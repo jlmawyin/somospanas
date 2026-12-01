@@ -370,8 +370,8 @@ describe('contenido de la avatar (NAP-S7)', () => {
       );
       expect(texto).toMatch(
         lang === 'es'
-          ? /Antes de publicar, solo menciona que el correo opcional de recuperación aparece después de publicar/i
-          : /Before publishing, only mention that the optional recovery email appears after publishing/i,
+          ? /Antes de publicar, solo menciona que el correo de recuperación \(opcional\) aparece después de publicar/i
+          : /Before publishing, only mention that the recovery email \(optional\) appears after publishing/i,
       );
       expect(texto).toMatch(lang === 'es' ? /nunca intentes resaltarlo/i : /never try to highlight it/i);
 
