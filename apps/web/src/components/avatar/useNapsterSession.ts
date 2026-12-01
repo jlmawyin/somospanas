@@ -37,6 +37,10 @@ export interface NapsterCaption {
 export const AVATAR_RETRY_MAX_MS = 5_000;
 /** NAP-U13: si el video tarda, el saludo sale a los 40 s del audio. */
 export const AVATAR_GREETING_TIMEOUT_MS = 40_000;
+/** NAP-U23: si no llega transcripción de audio, el texto del modelo se pinta a los 2,5 s. */
+export const AVATAR_CAPTION_FALLBACK_MS = 2_500;
+/** NAP-U23: un turno propio espera como máximo 8 s a que la guía termine de hablar. */
+export const AVATAR_OWN_TURN_MAX_MS = 8_000;
 const MAX_CAPTIONS = 50;
 
 /**
@@ -366,6 +370,10 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   const greetingRef = useRef<string | null>(null);
   const greetingSettledRef = useRef(false);
   const greetingTimerRef = useRef<number | null>(null);
+  // NAP-U23: turnos propios en cola mientras la guía habla.
+  const avatarSpeakingRef = useRef(false);
+  const ownTurnQueueRef = useRef<Array<{ run: () => void; timer: number | null }>>([]);
+  const publishedSentRef = useRef(false);
   const degradedRef = useRef(false);
   const requestedRef = useRef(false);
   const textRequestedRef = useRef(false);
@@ -432,6 +440,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     audioReadyRef.current = false;
     videoReadyRef.current = false;
     videoFailedRef.current = false;
+    publishedSentRef.current = false;
     resetGreetingState();
     setVideoReady(false);
     setVideoFailed(false);
@@ -539,6 +548,74 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     [],
   );
 
+  /** NAP-U23: ejecuta ya los turnos propios que esperaban a que la guía callara. */
+  const flushOwnTurns = useCallback((): void => {
+    const pending = ownTurnQueueRef.current.splice(0);
+    for (const entry of pending) {
+      if (entry.timer !== null) {
+        try {
+          window.clearTimeout(entry.timer);
+        } catch {
+          // Sin temporizador, la entrada ya está fuera de la cola.
+        }
+      }
+      try {
+        entry.run();
+      } catch {
+        // Un turno propio perdido no rompe la sesión.
+      }
+    }
+  }, []);
+
+  /** NAP-U23: turno propio; si la guía habla, espera al silencio o a 8 s. */
+  const enqueueOwnTurn = useCallback(
+    (run: () => void): void => {
+      if (!avatarSpeakingRef.current) {
+        run();
+        return;
+      }
+      const entry: { run: () => void; timer: number | null } = { run, timer: null };
+      try {
+        entry.timer = window.setTimeout(() => {
+          const index = ownTurnQueueRef.current.indexOf(entry);
+          if (index >= 0) ownTurnQueueRef.current.splice(index, 1);
+          entry.timer = null;
+          try {
+            run();
+          } catch {
+            // Un turno propio perdido no rompe la sesión.
+          }
+        }, AVATAR_OWN_TURN_MAX_MS);
+      } catch {
+        // Sin temporizador, el silencio de la guía sigue vaciando la cola.
+      }
+      ownTurnQueueRef.current.push(entry);
+    },
+    [],
+  );
+
+  const setAvatarSpeaking = useCallback(
+    (speaking: boolean): void => {
+      avatarSpeakingRef.current = speaking;
+      if (!speaking) flushOwnTurns();
+    },
+    [flushOwnTurns],
+  );
+
+  const clearOwnTurns = useCallback((): void => {
+    const pending = ownTurnQueueRef.current.splice(0);
+    for (const entry of pending) {
+      if (entry.timer !== null) {
+        try {
+          window.clearTimeout(entry.timer);
+        } catch {
+          // La sesión se está cerrando; nada que limpiar.
+        }
+      }
+    }
+    avatarSpeakingRef.current = false;
+  }, []);
+
   /** Envía JSON por el socket de texto (doc channels/websockets). */
   const sendSocket = useCallback((payload: Record<string, unknown>): void => {
     try {
@@ -570,17 +647,23 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   const notifyPublished = useCallback((): void => {
     // NAP-U3: «published» con respuesta para que la avatar celebre y recuerde
     // el QR de administrador; best-effort como el contexto de sección.
+    if (publishedSentRef.current) return;
     if (readyRef.current && instanceRef.current) {
-      sendCommand({
-        type: DataChannelMessageType.SEND_MESSAGE,
-        data: { role: 'system', text: 'published', trigger_response: true },
-      });
+      publishedSentRef.current = true;
+      // NAP-U23: no pisa el turno de voz en curso; sale al callar o a los 8 s.
+      enqueueOwnTurn(() =>
+        sendCommand({
+          type: DataChannelMessageType.SEND_MESSAGE,
+          data: { role: 'system', text: 'published', trigger_response: true },
+        }),
+      );
       return;
     }
     if (textReadyRef.current && socketRef.current) {
+      publishedSentRef.current = true;
       sendSocket({ type: 'send_message', data: { role: 'system', text: 'published', trigger_response: true } });
     }
-  }, [sendCommand, sendSocket]);
+  }, [enqueueOwnTurn, sendCommand, sendSocket]);
 
   /**
    * NAP-U13: envía el saludo diferido una sola vez, con el mismo canal de
@@ -592,17 +675,22 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     if (!greeting || greetingSettledRef.current) return;
     greetingSettledRef.current = true;
     clearGreetingTimer();
-    sendCommand({
-      type: DataChannelMessageType.SEND_MESSAGE,
-      data: { role: 'system', text: greeting, trigger_response: true },
+    // NAP-U23: espera a que la guía calle; si ya habla, no la interrumpe.
+    enqueueOwnTurn(() => {
+      if (!greetingRef.current) return;
+      sendCommand({
+        type: DataChannelMessageType.SEND_MESSAGE,
+        data: { role: 'system', text: greetingRef.current, trigger_response: true },
+      });
+      diagnostics.recordStatus('greeting.sent');
     });
-    diagnostics.recordStatus('greeting.sent');
-  }, [sendCommand, diagnostics, clearGreetingTimer]);
+  }, [clearGreetingTimer, diagnostics, enqueueOwnTurn, sendCommand]);
 
   /** NAP-U13: un mensaje de la persona antes del saludo lo cancela. */
   const skipGreetingForPerson = useCallback((): void => {
     if (!greetingRef.current || greetingSettledRef.current) return;
     greetingSettledRef.current = true;
+    greetingRef.current = null;
     clearGreetingTimer();
     diagnostics.recordStatus('greeting.skipped');
   }, [diagnostics, clearGreetingTimer]);
@@ -902,8 +990,81 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
       });
       sendCommand({
         type: DataChannelMessageType.FUNCTION_CALL_OUTPUT,
-        data: { call_id: callId, output },
+        // NAP-U23: el puente del SDK espera a que la guía termine su turno.
+        data: { call_id: callId, output, delay: true },
       });
+    };
+
+    // NAP-U23: en video los subtítulos siguen la transcripción de la voz; el
+    // texto del modelo solo es respaldo si a los 2,5 s no llegó transcripción.
+    const assistantCaption: {
+      closed: boolean;
+      audioSeen: boolean;
+      fallbackUsed: boolean;
+      text: string;
+      timer: number | null;
+    } = { closed: true, audioSeen: false, fallbackUsed: false, text: '', timer: null };
+
+    const clearAssistantFallback = (): void => {
+      if (assistantCaption.timer !== null) {
+        try {
+          window.clearTimeout(assistantCaption.timer);
+        } catch {
+          // El temporizador ya no existe.
+        }
+        assistantCaption.timer = null;
+      }
+    };
+
+    const beginAssistantResponse = (): void => {
+      if (!assistantCaption.closed) return;
+      clearAssistantFallback();
+      assistantCaption.closed = false;
+      assistantCaption.audioSeen = false;
+      assistantCaption.fallbackUsed = false;
+      assistantCaption.text = '';
+    };
+
+    const pushAssistantFallback = (): void => {
+      assistantCaption.timer = null;
+      if (assistantCaption.audioSeen || assistantCaption.fallbackUsed) return;
+      if (assistantCaption.text.trim().length === 0) return;
+      assistantCaption.fallbackUsed = true;
+      pushCaption({ role: 'assistant', action: 'completed', content: assistantCaption.text });
+    };
+
+    const rememberAssistantMessage = (message: {
+      action?: unknown;
+      content?: unknown;
+    }): void => {
+      if (typeof message.content !== 'string' || message.content.length === 0) return;
+      beginAssistantResponse();
+      if (assistantCaption.audioSeen || assistantCaption.fallbackUsed) return;
+      if (message.action === 'delta') assistantCaption.text += message.content;
+      else assistantCaption.text = message.content;
+      if (assistantCaption.timer === null) {
+        try {
+          assistantCaption.timer = window.setTimeout(pushAssistantFallback, AVATAR_CAPTION_FALLBACK_MS);
+        } catch {
+          // Sin temporizador, el siguiente mensaje completo sigue siendo respaldo.
+        }
+      }
+    };
+
+    const transcriptField = (data: Record<string, unknown>, keys: readonly string[]): string | null => {
+      for (const key of keys) {
+        if (typeof data[key] === 'string' && (data[key] as string).length > 0) return data[key] as string;
+      }
+      const message = data.message as { content?: unknown } | undefined;
+      return typeof message?.content === 'string' && message.content.length > 0 ? message.content : null;
+    };
+
+    const pushAudioTranscript = (text: string, delta: boolean): void => {
+      beginAssistantResponse();
+      if (assistantCaption.fallbackUsed) return;
+      assistantCaption.audioSeen = true;
+      clearAssistantFallback();
+      pushCaption({ role: 'assistant', action: delta ? 'delta' : 'completed', content: text });
     };
 
     const onData = (event: NapsterServerEvent): void => {
@@ -911,9 +1072,18 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
       const data = (event?.data ?? {}) as Record<string, unknown>;
       switch (event?.event) {
         case 'message_received': {
-          pushCaption(data.message);
-          // NAP-U1: el habla de la avatar marca «procesando» hasta el final.
           const incoming = data.message as { action?: unknown; content?: unknown; role?: unknown } | null;
+          if (incoming?.role === 'user') {
+            pushCaption(data.message);
+          } else if (
+            incoming &&
+            typeof incoming === 'object' &&
+            (incoming.role === 'assistant' || incoming.role === undefined)
+          ) {
+            // NAP-U23: no se pinta aún; espera la transcripción de la voz.
+            rememberAssistantMessage(incoming);
+          }
+          // NAP-U1: el habla de la avatar marca «procesando» hasta el final.
           // NAP-U13: si la persona habla antes del saludo, el saludo se cancela.
           if (
             !!incoming &&
@@ -962,6 +1132,26 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
             trySendGreeting();
             setVideoFailed(true);
           }
+          break;
+        case 'talk_state_changed': {
+          const state = typeof data.state === 'string' ? data.state : '';
+          if (state === 'started') setAvatarSpeaking(true);
+          else if (state === 'ended' || state === 'canceled') setAvatarSpeaking(false);
+          break;
+        }
+        case 'response.audio_transcript.delta': {
+          const text = transcriptField(data, ['delta', 'text']);
+          if (text) pushAudioTranscript(text, true);
+          break;
+        }
+        case 'response.audio_transcript.done': {
+          const text = transcriptField(data, ['transcript', 'text']);
+          if (text) pushAudioTranscript(text, false);
+          break;
+        }
+        case 'response.done':
+          // NAP-U23: cierra la respuesta; un posible respaldo pendiente aún sale.
+          assistantCaption.closed = true;
           break;
         case 'session_expired':
           toText();
@@ -1037,6 +1227,8 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     // pagehide (este último pasa por stop/onPageHide pero ejecuta el mismo código).
     return () => {
       cancelled = true;
+      clearAssistantFallback();
+      clearOwnTurns();
       uninstallFocusGuard();
       readyRef.current = false;
       clearGreetingTimer();

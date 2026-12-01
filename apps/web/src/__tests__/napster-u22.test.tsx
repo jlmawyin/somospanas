@@ -219,6 +219,10 @@ describe('NAP-U22', () => {
       event: 'message_received',
       data: { message: { action: 'completed', content: 'Hola', role: 'assistant' } },
     } as never);
+    onData?.({
+      event: 'response.audio_transcript.done',
+      data: { transcript: 'Hola' },
+    } as never);
     await screen.findByText('Hola');
     expect(card.scrollIntoView).toHaveBeenCalledTimes(1);
   });

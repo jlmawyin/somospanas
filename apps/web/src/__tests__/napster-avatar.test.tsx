@@ -259,6 +259,10 @@ describe('NapsterAvatar (NAP-F3)', () => {
         data: { message: { action: 'completed', content: 'Bienvenido a Somos Panas', role: 'assistant' } },
       } as unknown as ServerEvent);
       onData?.({
+        event: 'response.audio_transcript.done',
+        data: { transcript: 'Bienvenido a Somos Panas' },
+      } as unknown as ServerEvent);
+      onData?.({
         event: 'message_received',
         data: { message: { action: 'completed', content: 'Quiero ver eventos', role: 'user' } },
       } as unknown as ServerEvent);

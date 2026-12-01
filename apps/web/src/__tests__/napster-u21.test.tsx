@@ -280,12 +280,20 @@ describe('NAP-U21', () => {
         event: 'message_received',
         data: { message: { action: 'completed', content: JSON_TOOL, role: 'assistant' } },
       } as unknown as ServerEvent);
+      onData?.({
+        event: 'response.audio_transcript.done',
+        data: { transcript: JSON_TOOL },
+      } as unknown as ServerEvent);
     });
     expect(screen.getByTestId('napster-avatar-live').textContent ?? '').not.toContain('instruction');
     act(() => {
       onData?.({
         event: 'message_received',
         data: { message: { action: 'completed', content: 'Vamos a crear tu reunión', role: 'assistant' } },
+      } as unknown as ServerEvent);
+      onData?.({
+        event: 'response.audio_transcript.done',
+        data: { transcript: 'Vamos a crear tu reunión' },
       } as unknown as ServerEvent);
     });
     expect(screen.getByTestId('napster-avatar-live')).toHaveTextContent('Vamos a crear tu reunión');
@@ -315,6 +323,22 @@ describe('NAP-U21', () => {
       onData?.({
         event: 'message_received',
         data: { message: { action: 'completed', content: '¿Cómo se llama?', role: 'assistant' } },
+      } as unknown as ServerEvent);
+      onData?.({
+        event: 'response.audio_transcript.delta',
+        data: { delta: '{"instruction": "Answer' },
+      } as unknown as ServerEvent);
+      onData?.({
+        event: 'response.audio_transcript.done',
+        data: { transcript: JSON_TOOL },
+      } as unknown as ServerEvent);
+      onData?.({
+        event: 'response.audio_transcript.delta',
+        data: { delta: '¿Cómo se llama?' },
+      } as unknown as ServerEvent);
+      onData?.({
+        event: 'response.audio_transcript.done',
+        data: { transcript: '¿Cómo se llama?' },
       } as unknown as ServerEvent);
     });
     const live = screen.getByTestId('napster-avatar-live').textContent ?? '';
