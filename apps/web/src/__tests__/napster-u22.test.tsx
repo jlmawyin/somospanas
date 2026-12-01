@@ -473,17 +473,25 @@ describe('NAP-U22', () => {
     const card = screen.getByTestId('napster-avatar-live');
     const onData = capturedConfig?.onData;
     expect(onData).toBeTypeOf('function');
-    onData?.({
-      event: 'function_implicitly_called',
-      data: { call_id: 'u22b-3', name: 'show_on_screen', arguments: { target: 'report-problem' } },
-    } as never);
+    const tool = (callId: string): void => {
+      onData?.({
+        event: 'function_implicitly_called',
+        data: { call_id: callId, name: 'show_on_screen', arguments: { target: 'report-problem' } },
+      } as never);
+    };
+    // U23: la voz llega por audio_transcript; el primer delta restaura.
+    tool('u22b-i1-1');
     await waitFor(() => expect(card.className).toContain('napster-compact'));
-    onData?.({
-      event: 'message_received',
-      data: { message: { action: 'completed', content: '¿Qué fecha quieres?', role: 'assistant' } },
-    } as never);
+    onData?.({ event: 'response.audio_transcript.delta', data: { delta: '¿Qué fecha' } } as never);
+    onData?.({ event: 'response.audio_transcript.done', data: { transcript: '¿Qué fecha quieres?' } } as never);
     await screen.findByText('¿Qué fecha quieres?');
     await waitFor(() => expect(card.className).not.toContain('napster-compact'));
+    // Y talk_state started también restaura (lo primero que llegue).
+    tool('u22b-i1-2');
+    await waitFor(() => expect(card.className).toContain('napster-compact'));
+    onData?.({ event: 'talk_state_changed', data: { state: 'started' } } as never);
+    await waitFor(() => expect(card.className).not.toContain('napster-compact'));
+    onData?.({ event: 'talk_state_changed', data: { state: 'ended' } } as never);
   });
 
 });

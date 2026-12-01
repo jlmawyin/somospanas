@@ -57,6 +57,25 @@ const COMPACT_TOOL_NAMES = [
   'open_avatar_settings',
 ] as const;
 
+interface CompactCaption {
+  text: string;
+  done: boolean;
+}
+
+/**
+ * NAP-U22b-I1: huella de lo visible (largos, últimos textos y cierres). Con
+ * U23 la guía habla por deltas que crecen in situ: el conteo solo no ve el
+ * primer delta; el texto y el cierre sí.
+ */
+function captionSignature(caps: readonly CompactCaption[], texts: readonly CompactCaption[]): string {
+  const last = caps[caps.length - 1];
+  const lastText = texts[texts.length - 1];
+  return (
+    `${caps.length}|${last?.text ?? ''}|${last?.done === true ? '1' : '0'}|` +
+    `${texts.length}|${lastText?.text ?? ''}|${lastText?.done === true ? '1' : '0'}`
+  );
+}
+
 export interface NapsterAvatarProps {
   /** Slug del evento abierto; el servidor valida y decide `guest`. */
   eventSlug?: string;
@@ -167,9 +186,9 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   // sola con el siguiente mensaje, con la voz o a los 6 s. El teclado manda.
   const [compactTool, setCompactTool] = useState(false);
   const compactTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const compactMarkRef = useRef(0);
+  const compactSigRef = useRef('');
   const compactNameRef = useRef<string | null>(null);
-  const msgCountRef = useRef(0);
+  const captionSigRef = useRef('');
   const [draft, setDraft] = useState('');
   // NAP-U19: sin marca guardada, el reposo pide consentimiento antes de
   // iniciar. NAP-U19.3: el consentimiento es un diálogo modal nativo
@@ -195,9 +214,9 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
   if (!diagRef.current) {
     diagRef.current = createAvatarDiagnostics({ lang, visitor: 'public' });
   }
-  // NAP-U22b: achicar y restaurar la escena. La marca cuenta los mensajes
-  // al momento de la tool; solo un mensaje posterior restaura (el que
-  // acompaña a la tool no cuenta).
+  // NAP-U22b: achicar y restaurar la escena. La marca congela lo visible al
+  // momento de la tool; solo algo posterior restaura (lo que acompaña a la
+  // tool no cuenta).
   const disengageCompact = useCallback((): void => {
     if (compactTimerRef.current !== null) {
       clearTimeout(compactTimerRef.current);
@@ -210,7 +229,7 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     (name: string): void => {
       if (!(COMPACT_TOOL_NAMES as readonly string[]).includes(name)) return;
       compactNameRef.current = name;
-      compactMarkRef.current = msgCountRef.current;
+      compactSigRef.current = captionSigRef.current;
       if (compactTimerRef.current !== null) clearTimeout(compactTimerRef.current);
       compactTimerRef.current = setTimeout(() => {
         compactTimerRef.current = null;
@@ -268,11 +287,12 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     videoReady,
     videoFailed,
     mic,
+    avatarSpeaking,
     muted,
     notifyLocation,
   } = session;
-  // NAP-U22b: la tool marca cuántos mensajes hay; uno nuevo restaura.
-  msgCountRef.current = captions.length + textMessages.length;
+  // NAP-U22b-I1: huella de lo visible para detectar el primer delta o mensaje.
+  captionSigRef.current = captionSignature(captions, textMessages);
   // NAP-U19.3: abrir el diálogo fija el modo pendiente (video o texto) con la
   // casilla sin marcar; «Continuar» guarda la marca y arranca en el mismo
   // gesto; «Cancelar» cierra sin guardar ni iniciar.
@@ -579,16 +599,20 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
     };
   }, []);
 
-  // NAP-U22b: la escena vuelve sola a normal con el siguiente mensaje (de la
-  // persona o de la guía), con la voz o al terminar la sesión.
-  const captionCount = captions.length;
-  const textCount = textMessages.length;
+  // NAP-U22b-I1: la escena vuelve sola a normal con el primer subtítulo o
+  // delta de voz de la guía posterior a la tool, con la guía hablando, con
+  // la voz o mensaje de la persona, o al terminar la sesión (lo primero).
   useEffect(() => {
     if (!compactTool) return;
-    if (!dockKey || mic === 'listening' || captionCount + textCount > compactMarkRef.current) {
+    if (
+      !dockKey ||
+      mic === 'listening' ||
+      avatarSpeaking ||
+      captionSignature(captions, textMessages) !== compactSigRef.current
+    ) {
       disengageCompactRef.current();
     }
-  }, [compactTool, dockKey, mic, captionCount, textCount]);
+  }, [compactTool, dockKey, mic, avatarSpeaking, captions, textMessages]);
 
   // NAP-U22b: al achicar, lo afectado se ve completo debajo con su resaltado:
   // el router ya lo desplazó y resaltó; nearest solo ajusta si quedó tapado

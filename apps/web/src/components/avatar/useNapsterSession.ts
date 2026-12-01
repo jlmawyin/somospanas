@@ -303,6 +303,8 @@ export interface UseNapsterSession {
   videoFailed: boolean;
   /** NAP-U1: estado del botón del micrófono (video). */
   mic: NapsterMicState;
+  /** NAP-U23: la guía está hablando (talk_state_changed started). */
+  avatarSpeaking: boolean;
   /** NAP-U1: micrófono silenciado por la persona (muteMic del SDK). */
   muted: boolean;
   /** NAP-U1: silencia o reactiva el micrófono del video. */
@@ -372,6 +374,8 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   const greetingTimerRef = useRef<number | null>(null);
   // NAP-U23: turnos propios en cola mientras la guía habla.
   const avatarSpeakingRef = useRef(false);
+  // NAP-U22b-I1: la vista reacciona cuando la guía empieza a hablar.
+  const [avatarSpeaking, setAvatarSpeakingState] = useState(false);
   const ownTurnQueueRef = useRef<Array<{ run: () => void; timer: number | null }>>([]);
   const publishedSentRef = useRef(false);
   const degradedRef = useRef(false);
@@ -597,6 +601,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
   const setAvatarSpeaking = useCallback(
     (speaking: boolean): void => {
       avatarSpeakingRef.current = speaking;
+      setAvatarSpeakingState(speaking);
       if (!speaking) flushOwnTurns();
     },
     [flushOwnTurns],
@@ -614,6 +619,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
       }
     }
     avatarSpeakingRef.current = false;
+    setAvatarSpeakingState(false);
   }, []);
 
   /** Envía JSON por el socket de texto (doc channels/websockets). */
@@ -1474,6 +1480,7 @@ export function useNapsterSession(options: UseNapsterSessionOptions): UseNapster
     videoReady,
     videoFailed,
     mic,
+    avatarSpeaking,
     muted,
     toggleMute,
     micRetry,
