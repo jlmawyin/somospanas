@@ -314,6 +314,12 @@ describe('tarjeta con diagnóstico y reporte (NAP-U11 piezas 2 y 4)', () => {
         event: 'message_received',
         data: { message: { action: 'completed', content, role } },
       } as unknown as ServerEvent);
+      if (role === 'assistant') {
+        capturedConfig?.onData?.({
+          event: 'response.audio_transcript.done',
+          data: { transcript: content },
+        } as unknown as ServerEvent);
+      }
     });
   }
 

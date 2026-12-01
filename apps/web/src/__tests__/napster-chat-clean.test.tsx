@@ -174,6 +174,18 @@ describe('NapsterAvatar chat limpio (NAP-U1)', () => {
         event: 'message_received',
         data: { message: { action: 'completed', content: '¡Hola, soy tu guía!', role: 'assistant' } },
       } as unknown as ServerEvent);
+      onData?.({
+        event: 'response.audio_transcript.delta',
+        data: { delta: '¡Hola' },
+      } as unknown as ServerEvent);
+      onData?.({
+        event: 'response.audio_transcript.delta',
+        data: { delta: ', soy tu guía' },
+      } as unknown as ServerEvent);
+      onData?.({
+        event: 'response.audio_transcript.done',
+        data: { transcript: '¡Hola, soy tu guía!' },
+      } as unknown as ServerEvent);
     });
     expect(screen.getAllByText('¡Hola, soy tu guía!')).toHaveLength(1);
   });
@@ -198,6 +210,18 @@ describe('NapsterAvatar chat limpio (NAP-U1)', () => {
         data: {
           message: { action: 'completed', content: 'Anotado el 12 de diciembre. ¿Sigo?', role: 'assistant' },
         },
+      } as unknown as ServerEvent);
+      onData?.({
+        event: 'response.audio_transcript.delta',
+        data: { delta: 'Anotado el' },
+      } as unknown as ServerEvent);
+      onData?.({
+        event: 'response.audio_transcript.delta',
+        data: { delta: '12 de diciembre. ¿Sigo?' },
+      } as unknown as ServerEvent);
+      onData?.({
+        event: 'response.audio_transcript.done',
+        data: { transcript: 'Anotado el 12 de diciembre. ¿Sigo?' },
       } as unknown as ServerEvent);
     });
     expect(screen.getAllByText('Anotado el 12 de diciembre. ¿Sigo?')).toHaveLength(1);

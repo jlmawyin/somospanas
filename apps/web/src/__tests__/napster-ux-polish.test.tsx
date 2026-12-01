@@ -195,6 +195,10 @@ describe('NapsterAvatar pulido (NAP-U1)', () => {
         event: 'message_received',
         data: { message: { action: 'delta', content: 'Bienvenido', role: 'assistant' } },
       } as unknown as ServerEvent);
+      capturedConfig?.onData?.({
+        event: 'response.audio_transcript.delta',
+        data: { delta: 'Bienvenido' },
+      } as unknown as ServerEvent);
     });
     expect(screen.getByTestId('napster-avatar-captions').getAttribute('aria-live')).toBe('polite');
     expect(screen.getByText('Bienvenido')).toBeTruthy();
