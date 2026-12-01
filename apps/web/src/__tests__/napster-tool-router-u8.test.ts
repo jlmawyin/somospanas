@@ -104,20 +104,22 @@ describe('router avatar U8 (cupo, cuota, visibilidad y correo)', () => {
     expect(consumeGuideDraftProposal()).toMatchObject({ template: 'evento', suggested: [] });
   });
 
-  it('fill_event_draft sigue estricto con título o fecha inválidos', async () => {
+  it('fill_event_draft ignora título o fecha inválidos y conserva lo válido (S18)', async () => {
     const tool = createAvatarToolRouter({ visitor: 'creator', navigateTo });
     expect(
       await tool.route({ call_id: 'u8-7', name: 'fill_event_draft', arguments: { title: '' } }),
-    ).toEqual({ ok: false, error: 'not_allowed' });
+    ).toEqual({ ok: false, error: 'invalid_args' });
     expect(
       await tool.route({
         call_id: 'u8-8',
         name: 'fill_event_draft',
         arguments: { headcount: 10, startsAt: '2026-13-40T18:00' },
       }),
-    ).toEqual({ ok: false, error: 'not_allowed' });
-    expect(navigateTo).not.toHaveBeenCalled();
-    expect(consumeGuideDraftProposal()).toBeNull();
+    ).toEqual({ ok: true });
+    expect(navigateTo).toHaveBeenCalledWith('/create');
+    const proposal = consumeGuideDraftProposal();
+    expect(proposal).toMatchObject({ headcount: 10 });
+    expect(proposal).not.toHaveProperty('date');
   });
 
   it("show_on_screen recovery-email resalta la tarjeta sin escribir el correo", async () => {

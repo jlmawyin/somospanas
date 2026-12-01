@@ -305,13 +305,13 @@ describe('fill_event_draft acepta medios y lista (NAP-U14 pieza 1)', () => {
     });
   });
 
-  it('una clave desconocida sigue rechazada', async () => {
+  it('una clave desconocida se ignora y el campo válido se aplica (S18)', async () => {
     const output = await router().route({
       name: 'fill_event_draft',
       arguments: { step: 'guestList', inviteUrl: 'https://x.test' },
     });
-    expect(output).toEqual({ ok: false, error: 'not_allowed' });
-    expect(consumeGuideDraftProposal()).toBeNull();
+    expect(output).toEqual({ ok: true });
+    expect(consumeGuideDraftProposal()).toMatchObject({ step: 'guestList' });
   });
 });
 
