@@ -667,15 +667,32 @@ describe('POST /api/avatar-session (NAP-F2)', () => {
     await app.close();
   });
 
-  it('limita a 6 sesiones por IP cada 10 minutos', async () => {
-    vi.stubGlobal('fetch', successfulFetch());
+  /**
+   * NAP-S17: sin límite propio de sesiones por IP. Treinta pedidos seguidos de la misma IP
+   * deben llegar a Napster y responder 200; ningún 429 sale de nuestro servidor. Reloj falso
+   * para no esperar la serialización real de 1 conexión/s del cliente Napster.
+   */
+  it('NAP-S17: 30 pedidos seguidos de la misma IP no reciben 429 propio', async () => {
+    const fake = successfulFetch();
+    vi.stubGlobal('fetch', fake);
     const app = await appWith(fakePool());
-    for (let i = 0; i < 6; i += 1) {
-      expect((await post(app, '/api/avatar-session', { lang: 'es' })).statusCode).toBe(200);
+
+    vi.useFakeTimers({ now: Date.now() + 86_400_000 });
+    try {
+      const estados: number[] = [];
+      for (let i = 0; i < 30; i += 1) {
+        const respuesta = post(app, '/api/avatar-session', { lang: 'es' });
+        await vi.advanceTimersByTimeAsync(1_100);
+        const resuelta = await respuesta;
+        estados.push(resuelta.statusCode);
+        expect(resuelta.statusCode).toBe(200);
+      }
+      expect(estados.filter((estado) => estado === 429)).toHaveLength(0);
+      // Los 30 llegaron al cliente Napster falso: no hubo corte local.
+      expect(fake).toHaveBeenCalledTimes(30);
+    } finally {
+      vi.useRealTimers();
     }
-    const septima = await post(app, '/api/avatar-session', { lang: 'es' });
-    expect(septima.statusCode).toBe(429);
-    expect(septima.json<{ error: string }>().error).toBe('avatar_rate_limited');
     await app.close();
   }, 30_000);
 });

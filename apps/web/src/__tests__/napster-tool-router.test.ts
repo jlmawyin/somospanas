@@ -138,13 +138,13 @@ describe('createAvatarToolRouter (NAP-F3, público)', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('start_new_space rechaza un slug inválido por contrato sin tocar el formulario', async () => {
+  it('start_new_space ignora un slug inválido sin tumbar la acción (S18)', async () => {
     const output = await router().route({
       call_id: 'c12',
       name: 'start_new_space',
       arguments: { slug: 'MAL slug!' },
     });
-    expect(output).toEqual({ ok: false, error: 'not_allowed' });
+    expect(output).toEqual({ ok: true });
     expect((document.getElementById('portal-slug') as HTMLInputElement).value).toBe('');
   });
 
