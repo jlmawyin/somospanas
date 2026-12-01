@@ -14,6 +14,7 @@ import tutorial from '../../../../../contenido/tutorial.json';
 import { useI18n, useMessages } from '../../i18n/I18nContext';
 import { avatarCatalog } from '../../i18n/messages/avatar';
 import { legalCatalog } from '../../i18n/messages/legal';
+import { AiLabel } from '../legal/AiLabel';
 import { privacyHref } from '../../lib/privacidad';
 import { readConsent, saveConsent } from './consent';
 import { useNapsterSession, type NapsterSessionStatus } from './useNapsterSession';
@@ -622,7 +623,20 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
       : texts.welcomeTitle(firstName ?? guideName ?? undefined);
     // NAP-U19.3: sin marca guardada, los botones abren el diálogo modal de
     // consentimiento (sin token, SDK ni micrófono hasta «Continuar»).
+    // NAP-U20: «Política de privacidad» dentro de la frase ES el enlace,
+    // sin repetirlo (en inglés la frase lo escribe con mayúscula).
     if (!hasConsent) {
+      const policyHref = privacyHref(lang === 'en' ? 'en' : 'es');
+      const policyName = legal.demoNoticeLink;
+      const policyAt = legal.consentText.toLowerCase().indexOf(policyName.toLowerCase());
+      const consentLinked = policyAt >= 0;
+      const policyLink = (
+        <a href={policyHref} target="_blank" rel="noreferrer" data-testid="napster-consent-policy">
+          {consentLinked ? legal.consentText.slice(policyAt, policyAt + policyName.length) : policyName}
+        </a>
+      );
+      const consentBefore = consentLinked ? legal.consentText.slice(0, policyAt) : legal.consentText;
+      const consentAfter = consentLinked ? legal.consentText.slice(policyAt + policyName.length) : '';
       return (
         <>
           <section className="napster-card" data-testid="napster-avatar" aria-labelledby="napster-welcome">
@@ -647,9 +661,7 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
                 {texts.preferReading}
               </button>
             </div>
-            <p className="napster-ai-label" data-testid="napster-ai-label">
-              {legal.aiLabel}
-            </p>
+            <AiLabel testid="napster-ai-label" />
           </section>
           <dialog
             ref={dialogRef}
@@ -668,15 +680,17 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
                 onChange={(event) => setConsentChecked(event.target.checked)}
               />
               <label htmlFor="napster-consent-check" data-testid="napster-consent-label">
-                {legal.consentText}{' '}
-                <a
-                  href={privacyHref(lang === 'en' ? 'en' : 'es')}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-testid="napster-consent-policy"
-                >
-                  {legal.demoNoticeLink}
-                </a>
+                {consentLinked ? (
+                  <>
+                    {consentBefore}
+                    {policyLink}
+                    {consentAfter}
+                  </>
+                ) : (
+                  <>
+                    {legal.consentText} {policyLink}
+                  </>
+                )}
               </label>
             </div>
             <div className="napster-actions">
@@ -747,9 +761,7 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
             {texts.preferReading}
           </button>
         </div>
-        <p className="napster-ai-label" data-testid="napster-ai-label">
-          {legal.aiLabel}
-        </p>
+        <AiLabel testid="napster-ai-label" />
       </section>
     );
   }
@@ -859,9 +871,7 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
         <p className="napster-powered" data-testid="napster-powered">
           {texts.poweredBy}
         </p>
-        <p className="napster-ai-label" data-testid="napster-ai-label">
-          {legal.aiLabel}
-        </p>
+        <AiLabel testid="napster-ai-label" />
         <button
           type="button"
           className="napster-btn napster-btn-secondary napster-dock-back"
@@ -1003,9 +1013,7 @@ export const NapsterAvatar: React.FC<NapsterAvatarProps> = ({
       <p className="napster-powered" data-testid="napster-powered">
         {texts.poweredBy}
       </p>
-      <p className="napster-ai-label" data-testid="napster-ai-label">
-        {legal.aiLabel}
-      </p>
+      <AiLabel testid="napster-ai-label" />
       <button
         type="button"
         className="napster-btn napster-btn-secondary napster-dock-back"
