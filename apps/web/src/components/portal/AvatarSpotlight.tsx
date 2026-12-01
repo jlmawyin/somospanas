@@ -6,6 +6,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { DEFAULT_AVATAR_PREVIEW_URL } from '../avatar/NapsterAvatar';
+import { AiLabel } from '../legal/AiLabel';
 
 interface AvatarSpotlightProps {
   /** Saludo del globo, ya en el idioma activo. */
@@ -109,6 +110,7 @@ export const AvatarSpotlight: React.FC<AvatarSpotlightProps> = ({ saludo, previe
           alt={previewAlt}
         />
       )}
+      <AiLabel testid="portal-avatar-ai-label" />
     </figure>
   );
 };

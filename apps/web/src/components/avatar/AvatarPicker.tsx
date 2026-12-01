@@ -12,6 +12,7 @@ import { Camera } from 'lucide-react';
 import type { AvatarCatalogItem } from '../../api/client';
 import { useMessages } from '../../i18n/I18nContext';
 import { interviewCatalog } from '../../i18n/messages/interview';
+import { AiLabel } from '../legal/AiLabel';
 
 /** Visibles en la fila antes de «Ver todas». */
 export const AVATAR_ROW_VISIBLE = 5;
@@ -101,6 +102,7 @@ export const AvatarPicker: React.FC<AvatarPickerProps> = ({
   return (
     <section className="interview-picker" aria-label={m.pickerTitle} data-testid="avatar-picker">
       <h2 className="interview-picker-title">{m.pickerTitle}</h2>
+      <AiLabel testid="avatar-picker-ai-note" />
       {suggestedAvatars.length > 0 && suggestedTagLabel ? (
         <div className="interview-suggested" data-testid="avatar-suggested">
           <h3 className="interview-suggested-title" data-testid="avatar-suggested-title">
