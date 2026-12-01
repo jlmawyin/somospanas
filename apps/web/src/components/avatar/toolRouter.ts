@@ -4,8 +4,9 @@
  * (nombres, JSON Schema y listas por visitante) y de `guide/showOnScreen.ts`
  * para resaltados y borradores. La app ejecuta cada tool y responde con
  * `send_function_output`; el modelo nunca aporta URLs ni selectores. Toda tool
- * desconocida, de otro visitante o con argumentos inválidos responde
- * `{ok:false, error:'not_allowed'}` sin efectos.
+ * desconocida o de otro visitante responde `{ok:false, error:'not_allowed'}`
+ * sin efectos. S18: start_new_space y fill_event_draft toleran claves extra y
+ * campos opcionales inválidos (los descartan) en vez de tumbar la acción.
  */
 import {
   AVATAR_DRAFT_STEPS,
@@ -95,6 +96,11 @@ export interface AvatarToolRouterDeps {
    */
   reportTool?: (name: string, code: string, ms: number) => void;
   /**
+   * S18: estado adicional cuando una tool descartó claves o campos inválidos.
+   * Recibe el estado fijo y el nombre de la tool, nunca los valores.
+   */
+  reportStatus?: (name: string, tool?: string) => void;
+  /**
    * NAP-U12: abre la creación en línea de la portada; por defecto avisa con
    * el evento cuando la portada está montada. Inyectable en pruebas.
    */
@@ -121,7 +127,9 @@ function notAllowed(): AvatarToolOutput {
 function validateToolArgs(
   name: string,
   raw: unknown,
-): { ok: true; args: Record<string, unknown> } | { ok: false } {
+):
+  | { ok: true; args: Record<string, unknown>; ignored?: boolean; supplied?: number }
+  | { ok: false } {
   const args = raw === undefined ? {} : raw;
   if (!isRecord(args)) return { ok: false };
   switch (name) {
@@ -138,18 +146,32 @@ function validateToolArgs(
       return { ok: true, args };
     }
     case 'start_new_space': {
-      for (const key of Object.keys(args)) {
-        if (key !== 'slug' && key !== 'name') return { ok: false };
-      }
-      if (args.slug !== undefined) {
-        if (typeof args.slug !== 'string' || !/^[a-z0-9-]{3,40}$/.test(args.slug)) return { ok: false };
-      }
-      if (args.name !== undefined) {
-        if (typeof args.name !== 'string' || args.name.length < 1 || args.name.length > 80) {
-          return { ok: false };
+      // S18 (V9M6SN): los datos de arranque son pistas opcionales. Una clave
+      // extra o un slug/name inválido se descarta; nunca tumba la acción ni
+      // devuelve not_allowed por argumentos.
+      const clean: Record<string, unknown> = {};
+      let ignored = false;
+      for (const [key, value] of Object.entries(args)) {
+        if (key === 'title') {
+          // Pista de título para la creación en línea; no rellena el compositor.
+          if (
+            typeof value === 'string' &&
+            value.trim().length >= 1 &&
+            value.trim().length <= 120
+          ) {
+            clean.title = value;
+          } else ignored = true;
+        } else if (key === 'slug') {
+          if (typeof value === 'string' && /^[a-z0-9-]{3,40}$/.test(value)) clean.slug = value;
+          else ignored = true;
+        } else if (key === 'name') {
+          if (typeof value === 'string' && value.length >= 1 && value.length <= 80) clean.name = value;
+          else ignored = true;
+        } else {
+          ignored = true;
         }
       }
-      return { ok: true, args };
+      return { ok: true, args: clean, ignored, supplied: Object.keys(args).length };
     }
     case 'show_on_screen': {
       for (const key of Object.keys(args)) {
@@ -164,66 +186,84 @@ function validateToolArgs(
       return { ok: true, args };
     }
     case 'fill_event_draft': {
-      for (const key of Object.keys(args)) {
-        // NAP-U3: la entrevista trae step (sección en relleno).
-        // NAP-U8: cupo, cuota y visibilidad; cada paso manda solo su campo.
-        // NAP-13: medios de pago y lista reservada/participativa.
-        if (
-          key !== 'title' &&
-          key !== 'template' &&
-          key !== 'startsAt' &&
-          key !== 'place' &&
-          key !== 'description' &&
-          key !== 'step' &&
-          key !== 'headcount' &&
-          key !== 'perPersonCents' &&
-          key !== 'visibility' &&
-          key !== 'paymentMethods' &&
-          key !== 'guestList'
-        ) {
-          return { ok: false };
+      // S18 (V9M6SN): claves desconocidas y campos opcionales inválidos se
+      // descartan uno por uno; el resto del borrador sí se aplica. Solo si no
+      // queda ningún campo usable la tool responde invalid_args.
+      const clean: Record<string, unknown> = {};
+      let ignored = false;
+      for (const [key, value] of Object.entries(args)) {
+        switch (key) {
+          case 'title':
+            if (
+              typeof value === 'string' &&
+              value.length >= 1 &&
+              value.length <= 120 &&
+              value.trim().length > 0
+            ) {
+              clean.title = value;
+            } else ignored = true;
+            break;
+          case 'template':
+            if (value === 'comida' || value === 'casa' || value === 'viaje' || value === 'evento') {
+              clean.template = value;
+            } else ignored = true;
+            break;
+          case 'startsAt':
+            if (
+              typeof value === 'string' &&
+              /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) &&
+              isRealDate(value.slice(0, 10)) &&
+              isRealTime(value.slice(11, 16))
+            ) {
+              clean.startsAt = value;
+            } else ignored = true;
+            break;
+          case 'place':
+            if (typeof value === 'string' && value.trim().length > 0 && value.length <= 160) {
+              clean.place = value;
+            } else ignored = true;
+            break;
+          case 'description':
+            if (typeof value === 'string' && value.trim().length > 0 && value.length <= 500) {
+              clean.description = value;
+            } else ignored = true;
+            break;
+          case 'step':
+            if (
+              typeof value === 'string' &&
+              AVATAR_DRAFT_STEPS.includes(value as (typeof AVATAR_DRAFT_STEPS)[number])
+            ) {
+              clean.step = value;
+            } else ignored = true;
+            break;
+          case 'headcount':
+            if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 500) {
+              clean.headcount = value;
+            } else ignored = true;
+            break;
+          case 'perPersonCents':
+            if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 1) {
+              clean.perPersonCents = value;
+            } else ignored = true;
+            break;
+          case 'visibility':
+            if (value === 'public' || value === 'private') clean.visibility = value;
+            else ignored = true;
+            break;
+          case 'paymentMethods':
+            if (typeof value === 'string' && value.trim().length > 0 && value.length <= 500) {
+              clean.paymentMethods = value;
+            } else ignored = true;
+            break;
+          case 'guestList':
+            if (value === 'private' || value === 'participants') clean.guestList = value;
+            else ignored = true;
+            break;
+          default:
+            ignored = true;
         }
       }
-      if (
-        args.template !== undefined &&
-        (args.template !== 'comida' &&
-          args.template !== 'casa' &&
-          args.template !== 'viaje' &&
-          args.template !== 'evento')
-      ) {
-        return { ok: false };
-      }
-      if (
-        args.step !== undefined &&
-        (typeof args.step !== 'string' || !AVATAR_DRAFT_STEPS.includes(args.step as (typeof AVATAR_DRAFT_STEPS)[number]))
-      ) {
-        return { ok: false };
-      }
-      // NAP-U8: título e inicio opcionales pero estrictos cuando viajan.
-      if (
-        args.title !== undefined &&
-        (typeof args.title !== 'string' || args.title.length < 1 || args.title.length > 120)
-      ) {
-        return { ok: false };
-      }
-      if (
-        args.startsAt !== undefined &&
-        (typeof args.startsAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(args.startsAt))
-      ) {
-        return { ok: false };
-      }
-      if (args.place !== undefined && (typeof args.place !== 'string' || args.place.length > 160)) {
-        return { ok: false };
-      }
-      if (
-        args.description !== undefined &&
-        (typeof args.description !== 'string' || args.description.length > 500)
-      ) {
-        return { ok: false };
-      }
-      // NAP-U8: headcount/perPersonCents/visibility se validan al rellenar;
-      // un valor inválido se ignora sin romper el resto (nunca not_allowed).
-      return { ok: true, args };
+      return { ok: true, args: clean, ignored, supplied: Object.keys(args).length };
     }
     case 'draft_reminder': {
       const keys = Object.keys(args);
@@ -478,6 +518,16 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
   }
 
   async function startNewSpace(args: Record<string, unknown>): Promise<AvatarToolOutput> {
+    // S18: title o name son pistas de título para la creación en línea. Se
+    // entregan por el mismo pending que fill_event_draft usa para title; la
+    // entrevista no pisa lo que la persona ya escribió (aplica touched).
+    const draftTitle = (['title', 'name'] as const)
+      .map((key) => args[key])
+      .find(
+        (value): value is string =>
+          typeof value === 'string' && value.trim().length >= 1 && value.trim().length <= 120,
+      )
+      ?.trim();
     // Lleva al compositor de subdominio y lo resalta; la persona pulsa «Crear».
     // NAP-F3: esta tool jamás llama a POST /api/sites.
     // NAP-F4w: el compositor solo existe en la raíz; fuera de ella no aplica.
@@ -500,7 +550,18 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
       }
       if (onRoot) {
         const open = deps.openInlineCreate ?? defaultOpenInlineCreate;
-        if (open()) return { ok: true };
+        if (open()) {
+          if (draftTitle !== undefined) {
+            setGuideDraftProposal({
+              template: 'evento',
+              title: draftTitle.slice(0, 120),
+              suggested: ['title'],
+              includes: [],
+              source: 'rules',
+            });
+          }
+          return { ok: true };
+        }
       }
       return { ok: false, error: 'unavailable' };
     }
@@ -576,7 +637,15 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
    * NAP-U12: con la entrevista montada (de /create o en línea en la
    * portada) no navega; el borrador le llega por evento en la misma página.
    */
-  async function fillEventDraft(args: Record<string, unknown>): Promise<AvatarToolOutput> {
+  async function fillEventDraft(
+    args: Record<string, unknown>,
+    supplied = Object.keys(args).length,
+  ): Promise<AvatarToolOutput> {
+    // S18: si todo lo que llegó se descartó y no queda ningún campo usable,
+    // la tool responde invalid_args (nunca not_allowed por argumentos).
+    if (Object.keys(args).length === 0 && supplied > 0) {
+      return { ok: false, error: 'invalid_args' };
+    }
     const suggested: DraftEventProposal['suggested'] = [];
     const template =
       args.template === 'comida' || args.template === 'casa' || args.template === 'viaje' || args.template === 'evento'
@@ -586,19 +655,21 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
     let title: string | undefined;
     if (typeof args.title === 'string') {
       const clean = args.title.trim().slice(0, 120);
-      if (clean.length === 0) return notAllowed();
-      title = clean;
-      suggested.push('title');
+      if (clean.length > 0) {
+        title = clean;
+        suggested.push('title');
+      }
     }
     let date: string | undefined;
     let startTime: string | undefined;
     if (typeof args.startsAt === 'string') {
       const day = args.startsAt.slice(0, 10);
       const hour = args.startsAt.slice(11, 16);
-      if (!isRealDate(day) || !isRealTime(hour)) return notAllowed();
-      date = day;
-      startTime = hour;
-      suggested.push('date', 'startTime');
+      if (isRealDate(day) && isRealTime(hour)) {
+        date = day;
+        startTime = hour;
+        suggested.push('date', 'startTime');
+      }
     }
     const place = typeof args.place === 'string' && args.place.trim().length > 0
       ? args.place.trim().slice(0, 160)
@@ -791,6 +862,15 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
       if (!opened) return notAllowed();
       if (!(await waitInlineCreateMounted())) return { ok: false, error: 'unavailable' };
     }
+    // S18: estado de diagnóstico cuando hubo claves o campos descartados,
+    // con el nombre de la tool y sin ningún valor de los argumentos.
+    if (validated.ignored) {
+      try {
+        deps.reportStatus?.('tool.args_ignored', name);
+      } catch {
+        // Informar nunca rompe la tool.
+      }
+    }
     try {
       const work =
         name === 'list_open_events'
@@ -800,7 +880,10 @@ export function createAvatarToolRouter(deps: AvatarToolRouterDeps) {
             : name === 'start_new_space'
               ? startNewSpace(validated.args)
               : name === 'fill_event_draft'
-                ? fillEventDraft(validated.args)
+                ? fillEventDraft(
+                    validated.args,
+                    validated.supplied ?? Object.keys(validated.args).length,
+                  )
                 : name === 'draft_reminder'
                   ? draftReminder(validated.args)
                   : name === 'show_event_details'

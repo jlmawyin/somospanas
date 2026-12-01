@@ -54,15 +54,19 @@ describe('createAvatarToolRouter (NAP-F4w, invitado y creador)', () => {
     expect(consumeGuideDraftProposal()).toMatchObject({ step: 'location', location: 'Mi casa' });
   });
 
-  it('fill_event_draft rechaza un step fuera de la lista cerrada (NAP-U3)', async () => {
+  it('fill_event_draft ignora un step inválido y aplica el resto (S18)', async () => {
     const tool = createAvatarToolRouter({ visitor: 'creator', navigateTo });
     const output = await tool.route({
       call_id: 'c-bad',
       name: 'fill_event_draft',
       arguments: { title: 'Asado', startsAt: '2026-12-12T18:00', step: 'precio' },
     });
-    expect(output).toEqual({ ok: false, error: 'not_allowed' });
-    expect(consumeGuideDraftProposal()).toBeNull();
+    expect(output).toEqual({ ok: true });
+    expect(consumeGuideDraftProposal()).toMatchObject({
+      title: 'Asado',
+      date: '2026-12-12',
+      startTime: '18:00',
+    });
   });
 
   it('un invitado no puede ejecutar fill_event_draft', async () => {
@@ -125,28 +129,34 @@ describe('createAvatarToolRouter (NAP-F4w, invitado y creador)', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('fill_event_draft rechaza fecha u hora irreales aunque pasen el patrón', async () => {
+  it('fill_event_draft ignora fecha irreal y claves extra, y aplica lo válido (S18)', async () => {
     const tool = createAvatarToolRouter({ visitor: 'creator', navigateTo });
     const badDate = await tool.route({
       call_id: 'c2',
       name: 'fill_event_draft',
       arguments: { title: 'X', startsAt: '2026-13-40T18:00' },
     });
-    expect(badDate).toEqual({ ok: false, error: 'not_allowed' });
+    expect(badDate).toEqual({ ok: true });
+    expect(consumeGuideDraftProposal()).toMatchObject({ title: 'X' });
     const badTime = await tool.route({
       call_id: 'c3',
       name: 'fill_event_draft',
       arguments: { title: 'X', startsAt: '2026-12-01T99:99' },
     });
-    expect(badTime).toEqual({ ok: false, error: 'not_allowed' });
+    expect(badTime).toEqual({ ok: true });
+    expect(consumeGuideDraftProposal()).toMatchObject({ title: 'X' });
     const extra = await tool.route({
       call_id: 'c4',
       name: 'fill_event_draft',
       arguments: { title: 'X', startsAt: '2026-12-01T18:00', publish: true },
     });
-    expect(extra).toEqual({ ok: false, error: 'not_allowed' });
-    expect(navigateTo).not.toHaveBeenCalled();
-    expect(consumeGuideDraftProposal()).toBeNull();
+    expect(extra).toEqual({ ok: true });
+    expect(navigateTo).toHaveBeenCalledWith('/create');
+    expect(consumeGuideDraftProposal()).toMatchObject({
+      title: 'X',
+      date: '2026-12-01',
+      startTime: '18:00',
+    });
   });
 
   it('draft_reminder deja el texto en la vista sin enviarlo', async () => {
