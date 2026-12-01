@@ -126,7 +126,7 @@ export const createEventCatalog = defineCatalog({
     cancel: 'Cancelar',
     saving: 'Guardando...',
     createSubmit: 'Crear y Obtener Enlace de Invitación',
-    errTitle: 'Escribe un titulo.',
+    errTitle: 'Escribe un título.',
     errLocation: 'Escribe el lugar.',
     errStartFuture: 'El inicio debe ser en el futuro.',
     errEndAfterStart: 'La hora de fin debe ser posterior al inicio.',

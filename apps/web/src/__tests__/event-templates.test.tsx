@@ -31,7 +31,7 @@ describe('Event Templates & Agenda', () => {
     expect((screen.getByLabelText(/Título del Evento/i) as HTMLInputElement).value).toBe('');
     expect((screen.getByLabelText(/Lugar o Dirección/i) as HTMLInputElement).placeholder).toBe('Lugar o direccion');
     submitCreate();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Escribe un titulo.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Escribe un título.');
     expect(onSubmit).not.toHaveBeenCalled();
 
     fillBasics('25.00', '8');

@@ -112,6 +112,8 @@ export function captionsToTranscript(
   for (const caption of merged) {
     const text = caption.text.trim().slice(0, MAX_TEXT);
     if (text.length === 0) continue;
+    // NAP-U21: el JSON de tool nunca viaja en el reporte aunque llegue al buffer.
+    if (text.startsWith('{"') || text.startsWith('"{')) continue;
     lines.push({ role: caption.role === 'user' ? 'person' : 'guide', text });
   }
   return lines.slice(-MAX_TRANSCRIPT);

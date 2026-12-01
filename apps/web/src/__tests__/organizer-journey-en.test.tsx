@@ -47,7 +47,7 @@ const SPANISH_WITNESSES = [
   'Capacidad máxima',
   'Mínimo requerido',
   'Meta ideal',
-  'Escribe un titulo',
+  'Escribe un título',
   'Desayuno',
   'Almuerzo',
   'Cena',
